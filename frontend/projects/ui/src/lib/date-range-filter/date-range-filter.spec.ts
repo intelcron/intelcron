@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
+  allRange,
   DEFAULT_DATE_RANGE_PRESETS,
   type DateRange,
   DateRangeFilter,
@@ -12,10 +13,11 @@ const DAY = 86_400_000;
 
 @Component({
   imports: [DateRangeFilter],
-  template: `<ui-date-range-filter [(value)]="range" [now]="now" />`,
+  template: `<ui-date-range-filter [(value)]="range" [now]="now" [showAll]="showAll()" />`,
 })
 class Host {
   readonly now = NOW;
+  readonly showAll = signal(false);
   readonly range = signal<DateRange>(presetRange(DEFAULT_DATE_RANGE_PRESETS[1], NOW));
 }
 
@@ -51,6 +53,23 @@ describe('DateRangeFilter', () => {
     expect(value.preset).toBe('30d');
     expect(NOW.getTime() - value.from.getTime()).toBe(30 * DAY);
     expect(presetButton('Last 30 days')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('offers "All" only when asked, and selects everything up to now with it', async () => {
+    const { fixture, presetButton } = await setup();
+    expect(presetButton('All time')).toBeNull();
+    fixture.componentInstance.showAll.set(true);
+    await fixture.whenStable();
+    presetButton('All time')?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.range()).toEqual(allRange(NOW));
+    expect(allRange(NOW).from.getTime()).toBe(0);
+    expect(presetButton('All time')?.getAttribute('aria-pressed')).toBe('true');
+    expect(presetButton('Last 7 days')?.getAttribute('aria-pressed')).toBe('false');
+
+    presetButton('Last 7 days')?.click();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.range().preset).toBe('7d');
   });
 
   it('selects a custom range from the calendar and clears the preset', async () => {

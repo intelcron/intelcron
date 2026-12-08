@@ -1,13 +1,16 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import {
+  ALL_RANGE,
+  allRange,
   type ChartMarker,
   DEFAULT_DATE_RANGE_PRESETS,
   type DateRange,
   ExpandableText,
+  FEW_POINTS,
   presetRange,
   Stat,
   Stats,
@@ -21,6 +24,8 @@ import { LiveViewTab } from './live-view-tab';
 import { UnifiedViewContext } from './unified-view-context';
 
 const day = (d: Date) => d.toISOString().slice(0, 10);
+/** "All" asks for this many days, today included: the most the trend API gives in one request (both ends count). */
+const ALL_DAYS = 400;
 
 /**
  * The Overview tab of a real Unified view (U2): key numbers (distinct Observables, overlap, Observables new in the view in the
@@ -70,6 +75,7 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
           <app-trend-charts
             [(range)]="range"
             [now]="now"
+            [showAll]="true"
             [charts]="charts()"
             [markers]="markers()"
             emptyText="No Observables in this date range."
@@ -178,9 +184,17 @@ export class LiveViewOverview {
   private readonly ctx = inject(UnifiedViewContext);
 
   protected readonly now = new Date();
-  protected readonly range = signal<DateRange>(
-    presetRange(DEFAULT_DATE_RANGE_PRESETS[1], this.now),
-  );
+  /**
+   * "All" while the view has Observables on only a few days, so they sit in the middle of the chart; then the
+   * last 7 days. Decided once the "All" trend is in, and only changes when that crosses the line, so a picked
+   * range stays put.
+   */
+  protected readonly range = linkedSignal<boolean, DateRange>({
+    source: () =>
+      !this.allTrend.hasValue() || (this.allTrend.value()?.days.length ?? 0) <= FEW_POINTS,
+    computation: (few) =>
+      few ? allRange(this.now) : presetRange(DEFAULT_DATE_RANGE_PRESETS[1], this.now),
+  });
   protected readonly categoryLabels = EVENT_CATEGORY_LABELS;
   protected readonly abs = Math.abs;
   protected readonly view = this.ctx.value;
@@ -194,22 +208,37 @@ export class LiveViewOverview {
     this.summaryRes.hasValue() ? this.summaryRes.value() : undefined,
   );
 
-  private readonly trend = rxResource({
-    params: () => ({
-      id: this.ctx.viewId(),
-      version: this.ctx.etag(),
-      from: day(this.range().from),
-      to: day(this.range().to),
-    }),
+  /** The last `ALL_DAYS` days: the data of "All", and what picks the range the Overview opens on. */
+  private readonly allTrend = rxResource({
+    params: () => ({ id: this.ctx.viewId(), version: this.ctx.etag() }),
+    stream: ({ params }) =>
+      this.api.trend(
+        params.id,
+        day(new Date(this.now.getTime() - (ALL_DAYS - 1) * 86_400_000)),
+        day(this.now),
+      ),
+  });
+  /** The picked range; none for "All", which uses `allTrend`. */
+  private readonly rangeTrend = rxResource({
+    params: () =>
+      this.range().preset === ALL_RANGE
+        ? undefined
+        : {
+            id: this.ctx.viewId(),
+            version: this.ctx.etag(),
+            from: day(this.range().from),
+            to: day(this.range().to),
+          },
     stream: ({ params }) => this.api.trend(params.id, params.from, params.to),
   });
-  private readonly days = computed(() =>
-    (this.trend.hasValue() ? (this.trend.value()?.days ?? []) : []).map((d) => ({
+  private readonly days = computed(() => {
+    const trend = this.range().preset === ALL_RANGE ? this.allTrend : this.rangeTrend;
+    return (trend.hasValue() ? (trend.value()?.days ?? []) : []).map((d) => ({
       at: Date.parse(`${d.date}T00:00:00Z`),
       distinct: d.distinct,
       newObservables: d.new,
-    })),
-  );
+    }));
+  });
 
   private readonly events = rxResource({
     params: () => ({ id: this.ctx.viewId(), version: this.ctx.etag() }),

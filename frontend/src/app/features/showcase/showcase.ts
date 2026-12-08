@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideHistory } from '@ng-icons/lucide';
@@ -20,6 +21,9 @@ import {
   StatImports,
   ThemeService,
   ThemeToggle,
+  type TimeSeries,
+  TimeSeriesChart,
+  type TimeSpan,
 } from 'ui';
 
 /**
@@ -41,6 +45,8 @@ import {
     ExportButton,
     InfoTooltip,
     SearchBar,
+    TimeSeriesChart,
+    DatePipe,
   ],
   providers: [provideIcons({ lucideHistory })],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,6 +89,35 @@ import {
           <ui-stat label="Open alerts" value="2" tone="warning">need attention</ui-stat>
           <ui-stat label="Last Run" value="2 hours ago" tone="destructive" />
         </ui-stats>
+      </section>
+
+      <section aria-labelledby="chart-heading" class="space-y-4">
+        <h2 id="chart-heading" class="text-lg font-medium">TimeSeriesChart</h2>
+        <p class="text-muted-foreground text-sm">
+          Without a span (a trend card's "All") the axis fits the data: one Run sits in the middle,
+          two or three spread evenly. Sparse lines show their points as dots. Drag across a chart to
+          pick a span.
+        </p>
+        <div class="grid gap-4 md:grid-cols-3">
+          @for (example of chartExamples; track example.label) {
+            <ui-time-series-chart
+              [label]="example.label"
+              [description]="example.label"
+              [series]="example.series"
+              [height]="200"
+              [selectable]="true"
+              (spanSelect)="pickedSpan.set($event)"
+            />
+          }
+        </div>
+        <p class="text-sm" aria-live="polite">
+          Picked span:
+          @if (pickedSpan(); as span) {
+            {{ span.min | date: 'd MMM, HH:mm' }} – {{ span.max | date: 'd MMM, HH:mm' }}
+          } @else {
+            none yet
+          }
+        </p>
       </section>
 
       <section aria-labelledby="expandable-heading" class="space-y-4">
@@ -222,13 +257,41 @@ export class Showcase {
 
   protected readonly exporting = signal(false);
 
+  private static readonly chartEnd = Date.UTC(2026, 11, 8, 12);
+  protected readonly pickedSpan = signal<TimeSpan | null>(null);
+  protected readonly chartExamples = [1, 3, 14].map((runs) => {
+    const times = Array.from(
+      { length: runs },
+      (_, i) => Showcase.chartEnd - i * 12 * 3600_000,
+    ).reverse();
+    const series: TimeSeries[] = [
+      {
+        name: 'Results',
+        kind: 'area',
+        colorToken: '--chart-3',
+        data: times.map((t, i) => [t, 120 + ((i * 37) % 50)] as const),
+      },
+      {
+        name: 'New Observables',
+        kind: 'bar',
+        colorToken: '--chart-2',
+        secondaryAxis: true,
+        axisName: 'New',
+        data: times.map((t, i) => [t, (i * 3) % 5] as const),
+      },
+    ];
+    return { label: `${runs} ${runs === 1 ? 'Run' : 'Runs'}`, series };
+  });
+
   protected simulateExport(): void {
     this.exporting.set(true);
     setTimeout(() => this.exporting.set(false), 2000);
   }
 
   protected showErrorToast(): void {
-    toast.error("This Query's Connector is disabled. An Admin can enable it on the Connectors page.");
+    toast.error(
+      "This Query's Connector is disabled. An Admin can enable it on the Connectors page.",
+    );
   }
 
   protected readonly searchScopes: SearchScope[] = [

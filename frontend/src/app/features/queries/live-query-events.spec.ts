@@ -139,6 +139,51 @@ describe('Events on a real Query', () => {
     expect(button('Remove event NCSC advisory: patch AK-SM')).toBeUndefined();
   });
 
+  /** A complete Run n days ago. */
+  const runAgo = (n: number, id = `r${n}`): Run => ({
+    id,
+    scheduledFor: daysAgo(n),
+    status: 'succeeded',
+    startedAt: daysAgo(n),
+    finishedAt: daysAgo(n),
+    pagesDone: 1,
+    results: 100,
+    totalAvailable: 100,
+    capped: false,
+    partial: false,
+    quotaUsed: 1,
+    failedPage: null,
+    errorReason: null,
+    uniqueObservables: 10,
+    newObservables: 1,
+    trigger: 'schedule',
+  });
+  const pressed = (label: string) => button(label)?.getAttribute('aria-pressed');
+
+  it('opens the trend on "All" with a few complete Runs; a picked preset still applies', async () => {
+    await open('admin', [], [runAgo(1)]);
+    expect(pressed('All time')).toBe('true');
+    expect(pressed('Last 7 days')).toBe('false');
+    expect(root().querySelectorAll('ui-time-series-chart')).toHaveLength(2);
+
+    button('Last 7 days')?.click();
+    await settle();
+    expect(pressed('Last 7 days')).toBe('true');
+    expect(pressed('All time')).toBe('false');
+    // The Run is still in the 7 days, so the charts stay.
+    expect(root().querySelectorAll('ui-time-series-chart')).toHaveLength(2);
+  });
+
+  it('opens the trend on the last 7 days with more than a few complete Runs', async () => {
+    await open(
+      'admin',
+      [],
+      [1, 2, 3, 4].map((n) => runAgo(n)),
+    );
+    expect(pressed('Last 7 days')).toBe('true');
+    expect(pressed('All time')).toBe('false');
+  });
+
   it('marks an Event from today on the charts even when it is too early to compare', async () => {
     const yesterday = new Date(Date.now() - 86_400_000).toISOString();
     const run: Run = {

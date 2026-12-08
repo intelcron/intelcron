@@ -4,7 +4,6 @@ package domain
 
 import (
 	"crypto/sha256"
-	"encoding/binary"
 	"fmt"
 	"slices"
 	"strconv"
@@ -145,15 +144,16 @@ func ParseCron(expression, seed string) (Cron, error) {
 
 // pick returns a number derived from seed for CRON field i: the same for the same Query and field, spread evenly
 // over Queries, also over ids that differ in a few characters (SHA-256; FNV clustered them). An empty seed picks 0.
-func pick(seed string, i int) uint32 {
+func pick(seed string, i int) int {
 	if seed == "" {
 		return 0
 	}
 	sum := sha256.Sum256(fmt.Appendf(nil, "%s/%d", seed, i))
-	return binary.BigEndian.Uint32(sum[:4])
+	// 3 bytes: 0 to 16,777,215, an int on every platform, so the modulo below needs no conversion.
+	return int(sum[0])<<16 | int(sum[1])<<8 | int(sum[2])
 }
 
-func parseCronField(raw string, f cronField, hash uint32) ([]bool, error) {
+func parseCronField(raw string, f cronField, hash int) ([]bool, error) {
 	set := make([]bool, f.max+1)
 	for _, part := range strings.Split(raw, ",") {
 		rng, stepText, hasStep := strings.Cut(part, "/")
@@ -205,7 +205,7 @@ func parseCronField(raw string, f cronField, hash uint32) ([]bool, error) {
 
 // parseH returns the values from–to (with the step) that an H part of field f stands for: H, H(a-b), and with a
 // step H/n or H(a-b)/n, which start at an offset below n.
-func parseH(rng, part string, f cronField, step int, hasStep bool, hash uint32) (from, to int, err error) {
+func parseH(rng, part string, f cronField, step int, hasStep bool, hash int) (from, to int, err error) {
 	lo, hi := f.hMin, f.hMax
 	if rng != "H" {
 		inner, ok := strings.CutPrefix(rng, "H(")
@@ -226,7 +226,7 @@ func parseH(rng, part string, f cronField, step int, hasStep bool, hash uint32) 
 	}
 	size := hi - lo + 1
 	if !hasStep {
-		v := lo + int(hash%uint32(size)) //nolint:gosec // G115: size is at most 60
+		v := lo + hash%size
 		return v, v, nil
 	}
 	if step > size {
@@ -234,7 +234,7 @@ func parseH(rng, part string, f cronField, step int, hasStep bool, hash uint32) 
 			"The step in %q is larger than %s allows (at most %d).", part, f.name, size,
 		)}
 	}
-	return lo + int(hash%uint32(step)), hi, nil //nolint:gosec // G115: step is at most 60
+	return lo + hash%step, hi, nil
 }
 
 func digits(s string) bool {

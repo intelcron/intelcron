@@ -1,0 +1,7 @@
+name: kind
+in: path
+required: true
+description: The Channel kind whose bot token this is.
+schema:
+  type: string
+  enum: [slack, mattermost]

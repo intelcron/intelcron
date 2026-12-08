@@ -1,0 +1,16 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "IntelCron (dev)",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "intelcron",
+      "Username": "intelcron",
+      "PasswordExecCommand": "dev-password",
+      "ConnectionParameters": {
+        "sslmode": "disable"
+      }
+    }
+  }
+}

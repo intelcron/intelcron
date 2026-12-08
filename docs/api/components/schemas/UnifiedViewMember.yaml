@@ -1,0 +1,21 @@
+type: object
+description: A member Query of a Unified view, in brief.
+required: [id, name, connector, status, trackedTypes, addedAt]
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  connector:
+    $ref: ./ConnectorId.yaml
+  status:
+    $ref: ./QueryStatus.yaml
+  trackedTypes:
+    type: array
+    items:
+      $ref: ./ObservableType.yaml
+  addedAt:
+    type: string
+    format: date-time
+    description: When it joined the view; its Observables from before then count as already seen.

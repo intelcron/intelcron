@@ -1,0 +1,49 @@
+type: object
+description: |
+  A one-off search's outcome (glossary: Test search). Nothing of it is stored: no Results, Observables or Runs.
+required: [totalResults, quota, durationMs, keyUsed, observableCounts, sample]
+properties:
+  totalResults:
+    type: integer
+    description: All Results the platform has for the query (a Query's Run would fetch them page by page).
+  quota:
+    type: object
+    description: Quota in the Connector's unit.
+    required: [estimate]
+    properties:
+      estimate:
+        type: integer
+        description: The estimated cost of a Test search (shown up front).
+      used:
+        type: integer
+        description: |
+          Measured with the platform before and after, when it reports usage (Shodan). Other searches with the
+          same key at the same moment count too.
+  durationMs:
+    type: integer
+  keyUsed:
+    type: string
+    description: Which key ran the search.
+    enum: [personal, env, stored]
+  observableCounts:
+    type: array
+    description: Unique Observables per type in the first page of Results.
+    items:
+      type: object
+      required: [type, count]
+      properties:
+        type:
+          $ref: ./ObservableType.yaml
+        count:
+          type: integer
+  sample:
+    type: array
+    description: The first Results (up to 10), one line each.
+    items:
+      type: object
+      required: [indicator, context]
+      properties:
+        indicator:
+          type: string
+        context:
+          type: string

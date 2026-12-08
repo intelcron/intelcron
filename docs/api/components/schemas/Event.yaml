@@ -1,0 +1,38 @@
+type: object
+description: "A real-world occurrence marked on a Query's trend chart (glossary: Event)."
+required: [id, name, date, category, createdAt, updatedAt]
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  date:
+    type: string
+    format: date-time
+    description: When it happened, to the minute (RFC 3339, UTC).
+  category:
+    $ref: ./EventCategory.yaml
+  url:
+    type: string
+  note:
+    type: string
+  exposure:
+    type: object
+    description: >-
+      Average Results per complete Run in the 7 days before and after the Event, and the change in percent.
+      Left out when either side has no complete Run.
+    required: [before, after, pct]
+    properties:
+      before:
+        type: number
+      after:
+        type: number
+      pct:
+        type: integer
+  createdAt:
+    type: string
+    format: date-time
+  updatedAt:
+    type: string
+    format: date-time

@@ -1,0 +1,125 @@
+# CI (ADR-0011): the same `task …` checks as locally, one job each, on pull requests and pushes to main.
+# Third-party actions are pinned by commit SHA (version in the comment); Dependabot keeps them current.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # release-please opens its PRs with GITHUB_TOKEN, which starts no workflows; release-please.yml dispatches this
+  # workflow on the release branch instead, so the PR gets the same checks.
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Task version for every job; installed with `go install`, checked against the Go checksum database.
+  TASK_VERSION: v3.54.0
+
+jobs:
+  generated:
+    name: Spec lint and generated code
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: |
+            backend/go.sum
+            backend/go.tool.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: go install "github.com/go-task/task/v3/cmd/task@${TASK_VERSION}"
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      # Redocly lint + bundle, oapi-codegen, sqlc and ng-openapi-gen; fails when any generated file changes.
+      - run: task check:generated
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: go install "github.com/go-task/task/v3/cmd/task@${TASK_VERSION}"
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: task check:frontend
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: |
+            backend/go.sum
+            backend/go.tool.sum
+      - run: go install "github.com/go-task/task/v3/cmd/task@${TASK_VERSION}"
+      # fmt, vet, golangci-lint, tests incl. the testcontainers integration tests (Docker on the runner), build.
+      - run: task check:backend
+
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: |
+            backend/go.sum
+            backend/go.tool.sum
+      - run: go install "github.com/go-task/task/v3/cmd/task@${TASK_VERSION}"
+      - run: task check:vuln
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.tool.sum
+      - run: go install "github.com/go-task/task/v3/cmd/task@${TASK_VERSION}"
+      # shellcheck is preinstalled on the Ubuntu runners, so run: scripts are checked too.
+      - run: task check:actions

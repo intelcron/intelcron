@@ -1,0 +1,173 @@
+{
+  "results": [
+    {
+      "canonical": {
+        "task": {
+          "url": "example.com"
+        },
+        "page": {
+          "url": "example.com"
+        }
+      },
+      "task": {
+        "visibility": "public",
+        "method": "manual",
+        "domain": "example.com",
+        "apexDomain": "example.com",
+        "time": "2026-12-01T11:14:40.095Z",
+        "uuid": "00000000-0000-7000-8000-000000000004",
+        "url": "https://example.com/"
+      },
+      "stats": {
+        "uniqIPs": 1,
+        "uniqCountries": 1,
+        "dataLength": 2540,
+        "encodedDataLength": 2149,
+        "requests": 2
+      },
+      "page": {
+        "server": "cloudflare",
+        "ip": "198.51.100.20",
+        "apexDomainAgeDays": 4372,
+        "mimeType": "text/html",
+        "title": "Example Domain",
+        "url": "https://example.com/",
+        "tlsValidDays": 90,
+        "tlsAgeDays": 6,
+        "domainAgeDays": 4372,
+        "tlsValidFrom": "2026-11-24T23:48:34.000Z",
+        "domain": "example.com",
+        "umbrellaRank": 3429,
+        "apexDomain": "example.com",
+        "asnname": "CLOUDFLARENET - Cloudflare, Inc., US",
+        "asn": "AS13335",
+        "tlsIssuer": "Cloudflare TLS Issuing ECC CA 3",
+        "status": "200"
+      },
+      "labels": [],
+      "_id": "00000000-0000-7000-8000-000000000004",
+      "_score": null,
+      "sort": [
+        1796123680095,
+        "00000000-0000-7000-8000-000000000004"
+      ],
+      "result": "https://urlscan.io/api/v1/result/00000000-0000-7000-8000-000000000004/",
+      "screenshot": "https://urlscan.io/screenshots/00000000-0000-7000-8000-000000000004.png"
+    },
+    {
+      "submitter": {},
+      "canonical": {
+        "task": {
+          "url": "redirect.example.net"
+        },
+        "page": {
+          "url": "example.com/fallback"
+        }
+      },
+      "task": {
+        "visibility": "public",
+        "method": "api",
+        "domain": "redirect.example.net",
+        "apexDomain": "redirect.example.net",
+        "time": "2026-12-01T10:40:18.759Z",
+        "uuid": "00000000-0000-7000-8000-000000000005",
+        "url": "https://redirect.example.net/"
+      },
+      "stats": {
+        "uniqIPs": 3,
+        "uniqCountries": 2,
+        "dataLength": 3676,
+        "encodedDataLength": 3150,
+        "requests": 4
+      },
+      "page": {
+        "server": "cloudflare",
+        "redirected": "off-domain",
+        "ip": "198.51.100.20",
+        "apexDomainAgeDays": 4372,
+        "mimeType": "text/html",
+        "title": "Example Domain",
+        "url": "https://example.com/fallback",
+        "tlsValidDays": 90,
+        "tlsAgeDays": 6,
+        "domainAgeDays": 4372,
+        "tlsValidFrom": "2026-11-24T23:48:34.000Z",
+        "domain": "example.com",
+        "umbrellaRank": 3429,
+        "apexDomain": "example.com",
+        "asnname": "CLOUDFLARENET - Cloudflare, Inc., US",
+        "asn": "AS13335",
+        "tlsIssuer": "Cloudflare TLS Issuing ECC CA 3",
+        "status": "404"
+      },
+      "labels": [],
+      "_id": "00000000-0000-7000-8000-000000000005",
+      "_score": null,
+      "sort": [
+        1796121618759,
+        "00000000-0000-7000-8000-000000000005"
+      ],
+      "result": "https://urlscan.io/api/v1/result/00000000-0000-7000-8000-000000000005/",
+      "screenshot": "https://urlscan.io/screenshots/00000000-0000-7000-8000-000000000005.png"
+    },
+    {
+      "canonical": {
+        "task": {
+          "url": "example.com"
+        },
+        "page": {
+          "url": "example.com"
+        }
+      },
+      "task": {
+        "visibility": "public",
+        "method": "manual",
+        "domain": "example.com",
+        "apexDomain": "example.com",
+        "time": "2026-12-01T10:37:51.159Z",
+        "uuid": "00000000-0000-7000-8000-000000000006",
+        "url": "http://example.com/"
+      },
+      "stats": {
+        "uniqIPs": 1,
+        "uniqCountries": 1,
+        "dataLength": 2540,
+        "encodedDataLength": 2147,
+        "requests": 2
+      },
+      "page": {
+        "server": "cloudflare",
+        "redirected": "https-only",
+        "ip": "192.0.2.10",
+        "apexDomainAgeDays": 4372,
+        "mimeType": "text/html",
+        "title": "Example Domain",
+        "url": "https://example.com/",
+        "tlsValidDays": 90,
+        "tlsAgeDays": 6,
+        "domainAgeDays": 4372,
+        "tlsValidFrom": "2026-11-24T23:48:34.000Z",
+        "domain": "example.com",
+        "umbrellaRank": 3429,
+        "apexDomain": "example.com",
+        "asnname": "CLOUDFLARENET - Cloudflare, Inc., US",
+        "asn": "AS13335",
+        "tlsIssuer": "Cloudflare TLS Issuing ECC CA 3",
+        "status": "200"
+      },
+      "labels": [],
+      "_id": "00000000-0000-7000-8000-000000000006",
+      "_score": null,
+      "sort": [
+        1796121471159,
+        "00000000-0000-7000-8000-000000000006"
+      ],
+      "result": "https://urlscan.io/api/v1/result/00000000-0000-7000-8000-000000000006/",
+      "screenshot": "https://urlscan.io/screenshots/00000000-0000-7000-8000-000000000006.png"
+    }
+  ],
+  "total": 10000,
+  "took": 64,
+  "has_more": true,
+  "search_date_limit_days": 365
+}

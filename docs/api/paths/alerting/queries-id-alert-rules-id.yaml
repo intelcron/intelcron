@@ -1,0 +1,53 @@
+patch:
+  operationId: updateAlertRule
+  tags: [alerting]
+  summary: Change an Alert rule (incl. on / off)
+  description: Admins on any Query, Analysts on their own. Needs If-Match with the rule's version (428 without, 412 when stale).
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - $ref: ../../components/parameters/AlertRuleId.yaml
+    - name: If-Match
+      in: header
+      schema:
+        type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/AlertRuleChange.yaml
+  responses:
+    "200":
+      description: The changed rule.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/AlertRule.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "412":
+      $ref: ../../components/responses/Problem.yaml
+    "428":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+delete:
+  operationId: deleteAlertRule
+  tags: [alerting]
+  summary: Remove an Alert rule
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - $ref: ../../components/parameters/AlertRuleId.yaml
+  responses:
+    "204":
+      description: Removed.
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

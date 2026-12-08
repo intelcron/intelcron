@@ -1,0 +1,11 @@
+{
+  "certificate_v1": {
+    "resource": {
+      "fingerprint_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+      "names": [
+        "example.org"
+      ]
+    },
+    "extensions": {}
+  }
+}

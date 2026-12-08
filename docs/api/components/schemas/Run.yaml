@@ -1,0 +1,48 @@
+type: object
+description: "One execution of a Query (glossary: Run). Only complete Runs count; a failed Run is never extracted."
+required: [id, scheduledFor, status, startedAt, finishedAt, pagesDone, results, totalAvailable, capped, partial, quotaUsed, failedPage, errorReason, uniqueObservables, newObservables, trigger]
+properties:
+  id:
+    type: string
+    format: uuid
+  scheduledFor:
+    type: string
+    format: date-time
+  status:
+    type: string
+    enum: [queued, fetching, extracting, succeeded, failed, skipped]
+  startedAt:
+    type: [string, "null"]
+    format: date-time
+  finishedAt:
+    type: [string, "null"]
+    format: date-time
+  pagesDone:
+    type: integer
+  results:
+    type: integer
+    description: Results fetched (at most the Query's Max results).
+  totalAvailable:
+    type: [integer, "null"]
+    description: All Results the platform had for the query.
+  capped:
+    type: boolean
+    description: The Run stopped at Max results while the platform had more.
+  partial:
+    type: boolean
+    description: A failed Run after some pages were stored.
+  quotaUsed:
+    type: integer
+  failedPage:
+    type: [integer, "null"]
+  errorReason:
+    type: [string, "null"]
+    description: Why the Run failed or was skipped.
+  uniqueObservables:
+    type: integer
+  newObservables:
+    type: integer
+  trigger:
+    type: string
+    enum: [schedule, manual]
+    description: What started the Run, its Schedule or a user with Run now.

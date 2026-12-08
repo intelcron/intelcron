@@ -1,0 +1,59 @@
+get:
+  operationId: exportOrgObservables
+  tags: [intel]
+  summary: Export the Organization's Observables as CSV
+  description: >-
+    The Observables of `GET /observables` with the same filters and sort, one row per Query that found each (Queries
+    that are deleted are left out). Every signed-in user may export.
+  parameters:
+    - name: type
+      in: query
+      description: Comma-separated Observable types; with `q`, exactly one (as in `GET /observables`).
+      schema:
+        type: string
+    - name: connector
+      in: query
+      description: Comma-separated Connectors; an Observable matches when a Query on one of them found it.
+      schema:
+        type: string
+    - name: found
+      in: query
+      description: "Comma-separated buckets of how many Queries found it: `1`, `2-3`, `4+`."
+      schema:
+        type: string
+    - name: lastSeen
+      in: query
+      description: "Comma-separated Last observed buckets: `24h`, `7d`, `30d`, `older`."
+      schema:
+        type: string
+    - name: label
+      in: query
+      description: Comma-separated Labels; an Observable matches when a Query with one of them found it.
+      schema:
+        type: string
+    - name: fp
+      in: query
+      description: "False positives: `hide` (default), `include`, or `only`."
+      schema:
+        type: string
+        enum: [hide, include, only]
+    - name: q
+      in: query
+      description: Search in the values of the one type in `type` (case-insensitive).
+      schema:
+        type: string
+        maxLength: 200
+    - name: sort
+      in: query
+      description: As in `GET /observables`.
+      schema:
+        type: string
+  responses:
+    "200":
+      $ref: ../../components/responses/ObservableCsv.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "422":
+      $ref: ../../components/responses/ExportTooLarge.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

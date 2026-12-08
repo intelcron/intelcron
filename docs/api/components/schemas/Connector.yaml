@@ -1,0 +1,63 @@
+type: object
+description: "One platform IntelCron can query (glossary: Connector), with the Organization's settings and the signed-in user's own key."
+required: [id, name, description, website, statusUrl, quotaUnit, enabled, organizationKey, personalKey, queries, lastUsedAt]
+properties:
+  id:
+    $ref: ./ConnectorId.yaml
+  name:
+    type: string
+    examples: [Shodan]
+  description:
+    type: string
+  website:
+    type: string
+    format: uri
+  statusUrl:
+    description: The platform's public status page; null when it has none.
+    type: [string, "null"]
+    format: uri
+  quotaUnit:
+    $ref: ./QuotaUnit.yaml
+  enabled:
+    type: boolean
+    description: Off means its Queries do not run and Test searches on it are blocked (Queries keep their own status).
+  organizationKey:
+    type: object
+    description: The Organization's API key, shown only as its source and last 4 characters (ADR-0010).
+    required: [source, envVar]
+    properties:
+      source:
+        type: string
+        description: "`env`: from the environment variable (read-only here); `stored`: entered by an Admin; `none`."
+        enum: [env, stored, none]
+      last4:
+        type: string
+        description: The key's last 4 characters, when there is a key.
+      envVar:
+        type: string
+        description: The environment variable that may hold the key.
+        examples: [SHODAN_API_KEY]
+  personalKey:
+    type: object
+    description: The signed-in user's own key, used for their Runs and Test searches instead of the Organization key.
+    required: [set]
+    properties:
+      set:
+        type: boolean
+      last4:
+        type: string
+  queries:
+    type: object
+    description: The Organization's Queries on this Connector (deleted ones not counted), and how many are Active.
+    required: [total, active]
+    properties:
+      total:
+        type: integer
+        minimum: 0
+      active:
+        type: integer
+        minimum: 0
+  lastUsedAt:
+    description: When IntelCron last called the platform for a Run or a Test search; null when never (key checks do not count).
+    type: [string, "null"]
+    format: date-time

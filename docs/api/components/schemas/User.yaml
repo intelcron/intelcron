@@ -1,0 +1,25 @@
+type: object
+description: A user of the Organization, as Admins see it on the Users page.
+required: [id, email, displayName, role, status, signInMethods, createdAt]
+properties:
+  id:
+    type: string
+    format: uuid
+  email:
+    type: string
+    format: email
+  displayName:
+    type: string
+  role:
+    $ref: ./Role.yaml
+  status:
+    $ref: ./UserStatus.yaml
+  signInMethods:
+    type: array
+    description: How the user can sign in; empty for an invited user who has not set a password yet.
+    items:
+      type: string
+      enum: [password, sso]
+  createdAt:
+    type: string
+    format: date-time

@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies / build output
+node_modules/
+dist/
+# Live-reload builds (air, task dev:backend), and `go build` in cmd/intelcron
+backend/tmp/
+/backend/cmd/intelcron/intelcron
+# Embed folder for the UI build: only its README is tracked (see backend/internal/platform/webui/.gitignore).
+!backend/internal/platform/webui/dist/
+.angular/
+
+# Nx cache (created by the Spartan CLI)
+.nx/

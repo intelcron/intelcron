@@ -1,0 +1,11 @@
+type: object
+description: A filter value in use and how many items (Queries, Observables) have it.
+required: [value, label, count]
+properties:
+  value:
+    type: string
+  label:
+    type: string
+    description: Display text (e.g. the author's name for an author id).
+  count:
+    type: integer

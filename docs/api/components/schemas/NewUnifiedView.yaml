@@ -1,0 +1,25 @@
+type: object
+description: A new Unified view. Its member Queries' existing Observables count as already seen.
+required: [name, queryIds]
+additionalProperties: false
+properties:
+  name:
+    type: string
+    minLength: 1
+    maxLength: 100
+  description:
+    type: string
+    maxLength: 2000
+    description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
+  queryIds:
+    type: array
+    description: 2 to 50 distinct Queries of the Organization (any Connectors; not deleted).
+    minItems: 2
+    maxItems: 50
+    items:
+      type: string
+      format: uuid
+  folderId:
+    description: The Folder to put it in; null or absent for the top level.
+    type: [string, "null"]
+    format: uuid

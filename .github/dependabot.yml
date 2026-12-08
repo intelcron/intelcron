@@ -1,0 +1,83 @@
+# Dependency updates (ADR-0011): weekly, grouped, after a 7-day cooldown so brand-new releases settle first.
+# Not covered, update by hand:
+# - River (github.com/riverqueue/*), upgraded deliberately with its migrations (ADR-0008).
+# - Go tools in backend/go.tool.mod (golangci-lint, sqlc, oapi-codegen, air, govulncheck, actionlint): Dependabot
+#   only reads go.mod files.
+# - Versions that must move together: Node in .nvmrc and the Dockerfile, Go in backend/go.mod (toolchain) and the
+#   Dockerfile, Task in ci.yml (TASK_VERSION).
+version: 2
+
+updates:
+  - package-ecosystem: gomod
+    directory: /backend
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: github.com/riverqueue/*
+    groups:
+      go:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: fix(deps)
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*", "@schematics/angular", "angular-eslint", "@angular-eslint/*"]
+      spartan:
+        patterns: ["@spartan-ng/*"]
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    commit-message:
+      prefix: fix(deps)
+      prefix-development: chore(deps)
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: docker
+    directories: [/, /deploy/clickhouse, /deploy/dex, /deploy/pgadmin]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      docker:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore(deps)
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Built here from deploy/*/Dockerfile (covered above) or this project's own image.
+      - dependency-name: intelcron/*
+      - dependency-name: intelcron-dev/*
+      - dependency-name: ghcr.io/intelcron/intelcron
+    groups:
+      compose:
+        patterns: ["*"]
+    commit-message:
+      prefix: chore(deps)

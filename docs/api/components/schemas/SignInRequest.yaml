@@ -1,0 +1,9 @@
+type: object
+required: [email, password]
+properties:
+  email:
+    type: string
+    maxLength: 320
+  password:
+    type: string
+    maxLength: 128

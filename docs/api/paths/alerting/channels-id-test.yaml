@@ -1,0 +1,27 @@
+post:
+  operationId: testChannel
+  tags: [alerting]
+  summary: Send a test message to a Channel (Admins)
+  description: >-
+    Sends one short message through the Channel's kind (email over the instance's SMTP server, Slack or
+    Mattermost with the Organization's bot token), so an Admin can see that Alerts will arrive. 409 when that kind
+    is not set up yet; 502 when the platform refused the message or could not be reached (the detail says why).
+  parameters:
+    - $ref: ../../components/parameters/ChannelId.yaml
+  responses:
+    "200":
+      description: The message was accepted by the mail server or platform.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ChannelTestResult.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    "502":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

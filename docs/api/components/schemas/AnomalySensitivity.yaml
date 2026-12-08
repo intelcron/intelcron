@@ -1,0 +1,2 @@
+type: string
+enum: [low, medium, high]

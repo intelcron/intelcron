@@ -1,0 +1,13 @@
+type: object
+description: Which open Alerts to acknowledge, by id, or all of the Query's open Alerts.
+additionalProperties: false
+properties:
+  alertIds:
+    type: array
+    minItems: 1
+    maxItems: 500
+    items:
+      type: string
+      format: uuid
+  all:
+    type: boolean

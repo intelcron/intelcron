@@ -1,0 +1,5 @@
+name: folder
+in: query
+description: Comma-separated Folder ids (Queries directly in them).
+schema:
+  type: string

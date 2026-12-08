@@ -1,0 +1,6 @@
+type: object
+required: [acknowledged]
+properties:
+  acknowledged:
+    type: integer
+    description: How many open Alerts were acknowledged (already acknowledged ones are left as they were).

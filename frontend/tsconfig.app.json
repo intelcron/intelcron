@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": []
+  },
+  "include": ["src/**/*.ts", "projects/ui/src/**/*.ts", "projects/ui/src/lib/helm/**/src/**/*.ts"],
+  "exclude": ["src/**/*.spec.ts", "projects/**/*.spec.ts"]
+}

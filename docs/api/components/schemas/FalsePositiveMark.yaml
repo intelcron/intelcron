@@ -1,0 +1,26 @@
+type: object
+description: "A False positive mark (glossary: False positive)."
+required: [scope, reason, by, at]
+properties:
+  scope:
+    $ref: ./FalsePositiveScope.yaml
+  queryId:
+    type: string
+    format: uuid
+    description: The Query of a Query-scoped mark.
+  reason:
+    $ref: ./FalsePositiveReason.yaml
+  note:
+    type: string
+  by:
+    type: object
+    required: [id, displayName]
+    properties:
+      id:
+        type: string
+        format: uuid
+      displayName:
+        type: string
+  at:
+    type: string
+    format: date-time

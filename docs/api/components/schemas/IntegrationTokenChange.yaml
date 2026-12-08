@@ -1,0 +1,14 @@
+type: object
+description: A bot token to store (and, for Mattermost, its server's address).
+additionalProperties: false
+required: [token]
+properties:
+  token:
+    type: string
+    minLength: 1
+    maxLength: 512
+  serverUrl:
+    type: string
+    format: uri
+    maxLength: 2048
+    description: Mattermost only (required there), e.g. https://chat.example.org

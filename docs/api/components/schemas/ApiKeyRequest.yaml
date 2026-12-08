@@ -1,0 +1,9 @@
+type: object
+description: An API key to store encrypted. It is never returned; responses show only its last 4 characters.
+required: [apiKey]
+properties:
+  apiKey:
+    type: string
+    minLength: 1
+    maxLength: 1024
+    writeOnly: true

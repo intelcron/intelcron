@@ -1,0 +1,9 @@
+type: object
+required: [name]
+properties:
+  name:
+    type: string
+    maxLength: 100
+  parentId:
+    type: [string, "null"]
+    format: uuid

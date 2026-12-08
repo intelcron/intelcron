@@ -1,0 +1,6 @@
+{
+  "type": "about:blank",
+  "title": "Unprocessable Entity",
+  "status": 422,
+  "detail": "Invalid query: unexpected token at position 10"
+}

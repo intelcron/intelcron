@@ -1,0 +1,15 @@
+type: object
+required: [email, role]
+properties:
+  email:
+    type: string
+    maxLength: 320
+    description: |
+      An email address; case and surrounding spaces do not matter. A plain string (no `format: email`), so
+      an invalid address gets a 400 with a pointer to `/email` instead of a generic decoding error.
+  displayName:
+    type: string
+    maxLength: 200
+    description: Defaults to the email address.
+  role:
+    $ref: ./Role.yaml

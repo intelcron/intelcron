@@ -1,0 +1,4 @@
+description: Where the browser goes next.
+schema:
+  type: string
+  format: uri

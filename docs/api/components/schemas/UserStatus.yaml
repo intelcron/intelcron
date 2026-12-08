@@ -1,0 +1,5 @@
+type: string
+description: |
+  Derived from the user: `invited` until they set a password, then `active`; `deactivated` users cannot
+  sign in (docs/PRODUCT.md, User).
+enum: [invited, active, deactivated]

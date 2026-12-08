@@ -1,0 +1,11 @@
+type: object
+description: A member Query in brief, as it appears with a Unified view's Observable.
+required: [id, name, connector]
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  connector:
+    $ref: ./ConnectorId.yaml

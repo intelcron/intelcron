@@ -1,0 +1,56 @@
+get:
+  operationId: listRuns
+  tags: [monitoring]
+  summary: A Query's Runs
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - $ref: ../../components/parameters/Page.yaml
+    - $ref: ../../components/parameters/PageSize.yaml
+  responses:
+    "200":
+      description: One page of Runs, newest first.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/RunList.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+post:
+  operationId: runNow
+  tags: [monitoring]
+  summary: Run a Query now
+  description: >-
+    Queues a Run right away, outside the Schedule (which does not move). Admins run any Query, Analysts their
+    own. Spends quota, so it needs an Idempotency-Key: a retried request with the same key returns the Run it
+    already started. 409 when the Query already has a queued or running Run, is paused, or its Connector is
+    disabled. Poll the Runs list for its progress (ADR-0009).
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 200
+  responses:
+    "202":
+      description: The queued Run.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Run.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

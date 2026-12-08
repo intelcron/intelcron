@@ -1,0 +1,3 @@
+type: string
+description: A User's role (docs/PRODUCT.md, Users & roles).
+enum: [admin, analyst, viewer]

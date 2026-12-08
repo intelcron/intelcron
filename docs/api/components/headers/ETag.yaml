@@ -1,0 +1,3 @@
+description: The Query's version; send it back in If-Match to change the Query (ADR-0009).
+schema:
+  type: string

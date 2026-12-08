@@ -1,0 +1,18 @@
+type: object
+description: Changes to an Event; fields left out stay as they are. An empty url or note removes it.
+properties:
+  name:
+    type: string
+    maxLength: 200
+  date:
+    type: string
+    format: date-time
+    description: When it happened (RFC 3339); seconds are dropped. Not in the future (to the minute).
+  category:
+    $ref: ./EventCategory.yaml
+  url:
+    type: string
+    maxLength: 2048
+  note:
+    type: string
+    maxLength: 2000

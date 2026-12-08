@@ -1,0 +1,48 @@
+put:
+  operationId: setChannelIntegration
+  tags: [alerting]
+  summary: Set the Organization's Slack or Mattermost bot token (Admins)
+  description: >-
+    Stores the token encrypted (never shown again). 409 when an environment variable sets it, or when tokens cannot
+    be stored (no INTELCRON_SECRET_KEY).
+  parameters:
+    - $ref: ../../components/parameters/IntegrationKind.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/IntegrationTokenChange.yaml
+  responses:
+    "200":
+      description: The state per Channel kind after the change.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ChannelIntegrations.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+delete:
+  operationId: removeChannelIntegration
+  tags: [alerting]
+  summary: Remove the stored Slack or Mattermost bot token (Admins)
+  description: Channels of that kind cannot send until a token is set again. A token from an environment variable stays.
+  parameters:
+    - $ref: ../../components/parameters/IntegrationKind.yaml
+  responses:
+    "200":
+      description: The state per Channel kind after the change.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ChannelIntegrations.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

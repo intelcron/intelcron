@@ -1,0 +1,48 @@
+# sqlc (ADR-0008): typed Go from SQL. Schema = the goose migrations; one output package per context.
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations/postgres
+    queries: internal/identity/adapters/postgres/queries
+    gen:
+      go:
+        package: db
+        out: internal/identity/adapters/postgres/db
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+  - engine: postgresql
+    schema: migrations/postgres
+    queries: internal/collection/adapters/postgres/queries
+    gen:
+      go:
+        package: db
+        out: internal/collection/adapters/postgres/db
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+  - engine: postgresql
+    schema: migrations/postgres
+    queries: internal/monitoring/adapters/postgres/queries
+    gen:
+      go:
+        package: db
+        out: internal/monitoring/adapters/postgres/db
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+  - engine: postgresql
+    schema: migrations/postgres
+    queries: internal/alerting/adapters/postgres/queries
+    gen:
+      go:
+        package: db
+        out: internal/alerting/adapters/postgres/db
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+  - engine: postgresql
+    schema: migrations/postgres
+    queries: internal/intel/adapters/postgres/queries
+    gen:
+      go:
+        package: db
+        out: internal/intel/adapters/postgres/db
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true

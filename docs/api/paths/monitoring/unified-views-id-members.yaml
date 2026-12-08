@@ -1,0 +1,33 @@
+post:
+  operationId: addViewMembers
+  tags: [monitoring]
+  summary: Add Queries to a Unified view
+  description: >-
+    Its author or an Admin. Queries of the Organization that are not deleted and not members yet, up to 50 members
+    in all. Their existing Observables count as already seen in the view. Costs no quota.
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/AddViewMembers.yaml
+  responses:
+    "200":
+      description: The view with its members, with its new version in ETag.
+      headers:
+        ETag:
+          $ref: ../../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/UnifiedView.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

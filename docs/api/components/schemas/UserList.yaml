@@ -1,0 +1,14 @@
+type: object
+description: One page of users, ordered by display name.
+required: [items, page, pageSize, total]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./User.yaml
+  page:
+    type: integer
+  pageSize:
+    type: integer
+  total:
+    type: integer

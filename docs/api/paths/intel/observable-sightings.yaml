@@ -1,0 +1,30 @@
+get:
+  operationId: getObservableSightings
+  tags: [intel]
+  summary: Where one Observable was seen
+  description: The Queries of the Organization that found an Observable, with first and last seen and how often per Query.
+  parameters:
+    - name: type
+      in: query
+      required: true
+      schema:
+        $ref: ../../components/schemas/ObservableType.yaml
+    - name: value
+      in: query
+      required: true
+      schema:
+        type: string
+        maxLength: 2048
+  responses:
+    "200":
+      description: The Observable and its sightings per Query.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ObservableSightings.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

@@ -1,0 +1,46 @@
+patch:
+  operationId: updateEvent
+  tags: [monitoring]
+  summary: Change an Event
+  description: The Query's author or an Admin.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - $ref: ../../components/parameters/EventId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/EventChange.yaml
+  responses:
+    "200":
+      description: The changed Event.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Event.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+delete:
+  operationId: deleteEvent
+  tags: [monitoring]
+  summary: Remove an Event
+  description: The Query's author or an Admin.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - $ref: ../../components/parameters/EventId.yaml
+  responses:
+    "204":
+      description: Removed.
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

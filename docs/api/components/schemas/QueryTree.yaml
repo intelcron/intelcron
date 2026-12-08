@@ -1,0 +1,41 @@
+type: object
+description: All Folders, every Query and every Unified view in brief, for the sidebar tree.
+required: [folders, queries, views]
+properties:
+  folders:
+    type: array
+    items:
+      $ref: ./Folder.yaml
+  queries:
+    type: array
+    items:
+      type: object
+      required: [id, name, connector, status, folderId]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        connector:
+          $ref: ./ConnectorId.yaml
+        status:
+          $ref: ./QueryStatus.yaml
+        folderId:
+          type: [string, "null"]
+          format: uuid
+  views:
+    type: array
+    description: Every Unified view in brief; in the tree a view is one item (its members are not nested under it).
+    items:
+      type: object
+      required: [id, name, folderId]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        folderId:
+          type: [string, "null"]
+          format: uuid

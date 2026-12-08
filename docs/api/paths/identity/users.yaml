@@ -1,0 +1,45 @@
+get:
+  operationId: listUsers
+  tags: [identity]
+  summary: List the Organization's users
+  description: Admins only.
+  parameters:
+    - $ref: ../../components/parameters/Page.yaml
+    - $ref: ../../components/parameters/PageSize.yaml
+  responses:
+    "200":
+      description: One page of users.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/UserList.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+post:
+  operationId: inviteUser
+  tags: [identity]
+  summary: Invite a user with a role
+  description: |
+    Admins only. Creates the user (status `invited`) and a one-time invitation link that the Admin passes
+    on; the user chooses a password with it.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/InviteUserRequest.yaml
+  responses:
+    "201":
+      description: The new user and their invitation link.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/InvitedUser.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

@@ -1,0 +1,27 @@
+type: object
+description: |
+  What the platform says about the key your searches would use (your own key, else the Organization key). A
+  check spends no quota.
+required: [valid, keyUsed]
+properties:
+  valid:
+    type: boolean
+  keyUsed:
+    type: string
+    description: Which key was checked.
+    enum: [personal, env, stored]
+  plan:
+    type: string
+    description: The platform's name for the key's plan, when it says.
+  quota:
+    type: object
+    description: Usage this period, in the Connector's quota unit, when the platform reports it.
+    required: [used, limit]
+    properties:
+      used:
+        type: integer
+      limit:
+        type: integer
+  detail:
+    type: string
+    description: Why the key is not valid.

@@ -1,0 +1,13 @@
+# oapi-codegen config (ADR-0009): net/http strict server + models from the bundled spec.
+package: gen
+output: gen.go
+generate:
+  std-http-server: true
+  strict-server: true
+  models: true
+compatibility:
+  # ConnectorIdShodan instead of Shodan: avoids clashes between enums (ADR-0009 kebab-case values).
+  always-prefix-enum-values: true
+output-options:
+  # Go initialisms in generated names (SetOrganizationAPIKey, QueryID), as revive's var-naming expects.
+  name-normalizer: ToCamelCaseWithInitialisms

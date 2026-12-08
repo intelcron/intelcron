@@ -1,0 +1,5 @@
+name: label
+in: query
+description: Comma-separated Labels; a Query matches when it has any of them.
+schema:
+  type: string

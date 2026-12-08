@@ -1,0 +1,24 @@
+patch:
+  operationId: updateConnector
+  tags: [collection]
+  summary: Enable or disable a Connector for the Organization
+  description: Admins only.
+  parameters:
+    - $ref: ../../components/parameters/ConnectorIdPath.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/ConnectorUpdate.yaml
+  responses:
+    "200":
+      description: The Connector after the change.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Connector.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

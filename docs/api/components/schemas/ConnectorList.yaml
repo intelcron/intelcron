@@ -1,0 +1,10 @@
+type: object
+required: [items, keyStorage]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./Connector.yaml
+  keyStorage:
+    type: boolean
+    description: Whether API keys can be entered here (needs INTELCRON_SECRET_KEY); keys from environment variables always work.

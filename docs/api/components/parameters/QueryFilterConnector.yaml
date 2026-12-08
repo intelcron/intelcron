@@ -1,0 +1,5 @@
+name: connector
+in: query
+description: Comma-separated Connector ids (ADR-0009 filter format).
+schema:
+  type: string

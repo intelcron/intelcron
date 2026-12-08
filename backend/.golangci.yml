@@ -1,0 +1,281 @@
+# golangci-lint v2 (pinned in go.tool.mod; run: go tool -modfile=go.tool.mod golangci-lint run)
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - depguard
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - unconvert
+    # Step 2 of the backend review (ADR-0016 and the golang-* skills): stricter checks. Left out after a trial:
+    # contextcheck (flags closures that use the request's context), dupword (SQL argument lists such as "org, org")
+    # and errchkjson (response writes whose error cannot be acted on); goconst (mostly test data).
+    - copyloopvar
+    - errname
+    - exhaustive
+    - forcetypeassert
+    - gocritic
+    - godot
+    - intrange
+    - lll
+    - musttag
+    - nilerr
+    - nilnil
+    - nolintlint
+    - perfsprint
+    - prealloc
+    - predeclared
+    - revive
+    - sloglint
+    - thelper
+    - unparam
+    - usestdlibvars
+    - wrapcheck
+  exclusions:
+    rules:
+      # Tests may assert types directly: a wrong type fails the test either way.
+      - path: _test\.go
+        linters:
+          - forcetypeassert
+          - prealloc
+          - unparam
+          - wrapcheck
+  settings:
+    lll:
+      line-length: 120
+      tab-width: 4
+    exhaustive:
+      # A default case handles the remaining values on purpose.
+      default-signifies-exhaustive: true
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    revive:
+      rules:
+        # golang-documentation and golang-code-style: documented exports, Go naming, clear control flow.
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: early-return
+        - name: empty-block
+        - name: error-naming
+        - name: error-return
+        - name: error-strings
+        - name: errorf
+        - name: exported
+          arguments:
+            # query.QueryTree: "Query" is the glossary term, not a repeat of the package name (CQRS query side).
+            - disableStutteringCheck
+        - name: if-return
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: package-comments
+        - name: range
+        - name: receiver-naming
+        - name: redefines-builtin-id
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: unused-parameter
+        - name: var-naming
+    wrapcheck:
+      # golang-error-handling: errors from other modules get context where they enter ours. Errors between our own
+      # packages are checked in review, as most already carry their context (domain errors, %w at the adapters).
+      ignore-package-globs:
+        - github.com/intelcron/intelcron/*
+      # Returned as they are on purpose: the wrapcheck defaults, then context errors, River's snooze, our own errors
+      # coming back through pgx.BeginFunc and errgroup, pass-through wrappers (slog handler, ResponseWriter) and CLI
+      # output.
+      ignore-sigs:
+        - .Errorf(
+        - errors.New(
+        - errors.Unwrap(
+        - errors.Join(
+        - .Wrap(
+        - .Wrapf(
+        - .WithMessage(
+        - .WithMessagef(
+        - .WithStack(
+        - .Err() error
+        - river.JobSnooze(
+        - pgx/v5.BeginFunc(
+        - errgroup.Group).Wait()
+        - (log/slog.Handler).Handle(
+        - (net/http.ResponseWriter).Write(
+        - fmt.Fprint
+    sloglint:
+      # ADR-0016: lines carry the request's or job's fields from the context; snake_case keys; stable messages.
+      context: scope
+      key-naming-case: snake
+      static-msg: true
+    depguard:
+      rules:
+        monitoring-domain-stdlib-only:
+          # ADR-0007: domain packages use only the standard library and their own domain.
+          list-mode: strict
+          files:
+            - "**/internal/monitoring/domain/**"
+          allow:
+            - $gostd
+            - github.com/intelcron/intelcron/internal/monitoring/domain
+        collection-domain-stdlib-only:
+          # ADR-0007: domain packages use only the standard library and their own domain.
+          list-mode: strict
+          files:
+            - "**/internal/collection/domain/**"
+          allow:
+            - $gostd
+            - github.com/intelcron/intelcron/internal/collection/domain
+        intel-domain-stdlib-only:
+          # ADR-0007: domain packages use only the standard library and their own domain.
+          list-mode: strict
+          files:
+            - "**/internal/intel/domain/**"
+          allow:
+            - $gostd
+            - github.com/intelcron/intelcron/internal/intel/domain
+        alerting-domain-stdlib-only:
+          # ADR-0007: domain packages use only the standard library and their own domain.
+          list-mode: strict
+          files:
+            - "**/internal/alerting/domain/**"
+          allow:
+            - $gostd
+            - github.com/intelcron/intelcron/internal/alerting/domain
+        identity-domain-stdlib-only:
+          # ADR-0007: domain packages use only the standard library and their own domain.
+          list-mode: strict
+          files:
+            - "**/internal/identity/domain/**"
+          allow:
+            - $gostd
+            - github.com/intelcron/intelcron/internal/identity/domain
+        monitoring-boundaries:
+          files:
+            - "**/internal/monitoring/**"
+          deny:
+            - pkg: github.com/intelcron/intelcron/internal/collection/adapters
+              desc: ADR-0007 — use the collection app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/intel/adapters
+              desc: ADR-0007 — use the intel app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/alerting/adapters
+              desc: ADR-0007 — use the alerting app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/identity/adapters
+              desc: ADR-0007 — use the identity app layer through an interface or a River job, never its adapters
+        collection-boundaries:
+          files:
+            - "**/internal/collection/**"
+          deny:
+            - pkg: github.com/intelcron/intelcron/internal/monitoring/adapters
+              desc: ADR-0007 — use the monitoring app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/intel/adapters
+              desc: ADR-0007 — use the intel app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/alerting/adapters
+              desc: ADR-0007 — use the alerting app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/identity/adapters
+              desc: ADR-0007 — use the identity app layer through an interface or a River job, never its adapters
+        intel-boundaries:
+          files:
+            - "**/internal/intel/**"
+          deny:
+            - pkg: github.com/intelcron/intelcron/internal/monitoring/adapters
+              desc: ADR-0007 — use the monitoring app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/collection/adapters
+              desc: ADR-0007 — use the collection app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/alerting/adapters
+              desc: ADR-0007 — use the alerting app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/identity/adapters
+              desc: ADR-0007 — use the identity app layer through an interface or a River job, never its adapters
+        alerting-boundaries:
+          files:
+            - "**/internal/alerting/**"
+          deny:
+            - pkg: github.com/intelcron/intelcron/internal/monitoring/adapters
+              desc: ADR-0007 — use the monitoring app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/collection/adapters
+              desc: ADR-0007 — use the collection app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/intel/adapters
+              desc: ADR-0007 — use the intel app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/identity/adapters
+              desc: ADR-0007 — use the identity app layer through an interface or a River job, never its adapters
+        identity-boundaries:
+          files:
+            - "**/internal/identity/**"
+          deny:
+            - pkg: github.com/intelcron/intelcron/internal/monitoring/adapters
+              desc: ADR-0007 — use the monitoring app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/collection/adapters
+              desc: ADR-0007 — use the collection app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/intel/adapters
+              desc: ADR-0007 — use the intel app layer through an interface or a River job, never its adapters
+            - pkg: github.com/intelcron/intelcron/internal/alerting/adapters
+              desc: ADR-0007 — use the alerting app layer through an interface or a River job, never its adapters
+        contexts-never-import-connectors:
+          # ADR-0015: cmd/intelcron wires the Connector packages; contexts only declare the interfaces they need.
+          files:
+            - "**/internal/monitoring/**"
+            - "**/internal/collection/**"
+            - "**/internal/intel/**"
+            - "**/internal/alerting/**"
+            - "**/internal/identity/**"
+          deny:
+            - pkg: github.com/intelcron/intelcron/internal/connectors
+              desc: ADR-0015 — declare an interface and let cmd/intelcron hand in what the Connector packages provide
+        connector-boundaries:
+          # ADR-0015: a Connector package implements collection's and intel's interfaces with their domain types only.
+          files:
+            - "**/internal/connectors/**"
+          deny:
+            - pkg: github.com/intelcron/intelcron/internal/collection/adapters
+              desc: ADR-0015 — Connector packages use collection's domain types and app interfaces only
+            - pkg: github.com/intelcron/intelcron/internal/collection/ports
+              desc: ADR-0015 — Connector packages use collection's domain types and app interfaces only
+            - pkg: github.com/intelcron/intelcron/internal/intel/adapters
+              desc: ADR-0015 — Connector packages use intel's domain types only
+            - pkg: github.com/intelcron/intelcron/internal/intel/app
+              desc: ADR-0015 — Connector packages use intel's domain types only
+            - pkg: github.com/intelcron/intelcron/internal/intel/ports
+              desc: ADR-0015 — Connector packages use intel's domain types only
+            - pkg: github.com/intelcron/intelcron/internal/monitoring
+              desc: ADR-0015 — Connector packages know only collection and intel
+            - pkg: github.com/intelcron/intelcron/internal/alerting
+              desc: ADR-0015 — Connector packages know only collection and intel
+            - pkg: github.com/intelcron/intelcron/internal/identity
+              desc: ADR-0015 — Connector packages know only collection and intel
+        platform-has-no-business-logic:
+          # ADR-0007: platform is shared plumbing and never depends on a bounded context.
+          files:
+            - "**/internal/platform/**"
+          deny:
+            - pkg: github.com/intelcron/intelcron/internal/monitoring
+              desc: platform must not import bounded contexts
+            - pkg: github.com/intelcron/intelcron/internal/collection
+              desc: platform must not import bounded contexts
+            - pkg: github.com/intelcron/intelcron/internal/intel
+              desc: platform must not import bounded contexts
+            - pkg: github.com/intelcron/intelcron/internal/alerting
+              desc: platform must not import bounded contexts
+            - pkg: github.com/intelcron/intelcron/internal/identity
+              desc: platform must not import bounded contexts
+            - pkg: github.com/intelcron/intelcron/internal/connectors
+              desc: platform must not import Connector packages
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+    - golines
+  settings:
+    golines:
+      # golang-code-style: lines up to 120 characters; golines breaks long code lines, lll reports the rest (comments).
+      max-len: 120
+      tab-len: 4
+      reformat-tags: false
+    goimports:
+      local-prefixes:
+        - github.com/intelcron/intelcron

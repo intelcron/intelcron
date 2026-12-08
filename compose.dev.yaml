@@ -1,0 +1,81 @@
+# Development services (ADR-0011): PostgreSQL, ClickHouse, Mailpit and pgAdmin. Start with `task up`.
+# Dex (an OIDC identity provider, to try single sign-on) runs only with the `sso` profile: `task up:sso`.
+# Credentials here are for local development only; real installs set their own via .env.
+name: intelcron-dev
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: intelcron
+      POSTGRES_PASSWORD: intelcron
+      POSTGRES_DB: intelcron
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intelcron -d intelcron"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  clickhouse:
+    build: ./deploy/clickhouse # clickhouse-server 26.8 LTS + low-memory.xml
+    image: intelcron-dev/clickhouse:26.8.46.6
+    environment:
+      CLICKHOUSE_DB: intelcron
+      CLICKHOUSE_USER: intelcron
+      CLICKHOUSE_PASSWORD: intelcron
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:8123:8123" # HTTP
+      - "127.0.0.1:9000:9000" # native protocol (clickhouse-go)
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--user", "intelcron", "--password", "intelcron", "--query", "SELECT 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    ports:
+      - "127.0.0.1:1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web UI: http://localhost:8025
+
+  pgadmin:
+    build: ./deploy/pgadmin # pgAdmin 4 9.19.0 + the dev PostgreSQL registered (servers.json)
+    image: intelcron-dev/pgadmin:9.19.0
+    environment:
+      # pgAdmin signs in with an email address; password intelcron.
+      PGADMIN_DEFAULT_EMAIL: intelcron@example.com
+      PGADMIN_DEFAULT_PASSWORD: intelcron
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      # servers.json names this command; it prints the dev password, so pgAdmin connects without asking.
+      PGADMIN_CONFIG_SERVER_PASSEXEC_COMMANDS: '{"dev-password": ["echo", "intelcron"]}'
+      PGADMIN_SERVER_JSON_FILE: /pgadmin4/servers.json
+    ports:
+      - "127.0.0.1:5050:80" # web UI: http://localhost:5050
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dex:
+    profiles: [sso]
+    build: ./deploy/dex # Dex v2.46.1 + config.yaml (one dev user)
+    image: intelcron-dev/dex:v2.46.1
+    ports:
+      - "127.0.0.1:5556:5556" # issuer http://localhost:5556/dex
+
+volumes:
+  postgres-data:
+  clickhouse-data:
+  pgadmin-data:

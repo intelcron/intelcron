@@ -1,0 +1,7 @@
+name: viewId
+in: path
+required: true
+description: The Unified view's id.
+schema:
+  type: string
+  format: uuid

@@ -1,0 +1,48 @@
+{
+  "total": 4,
+  "matches": [
+    {
+      "ip_str": "198.51.100.7",
+      "port": 443,
+      "transport": "tcp",
+      "hostnames": ["portal.example.org", "Portal.Example.org."],
+      "domains": ["example.org"],
+      "asn": "AS64500",
+      "org": "Example Hosting B.V.",
+      "product": "nginx",
+      "location": { "country_code": "NL", "city": "Amsterdam" },
+      "ssl": { "cert": { "subject": { "CN": "*.example.org" } } },
+      "http": { "host": "portal.example.org", "title": "Danfoss AK-SM 800", "status": 200 },
+      "data": "HTTP/1.1 200 OK\r\nServer: nginx\r\n",
+      "timestamp": "2026-11-20T10:12:01.000000"
+    },
+    {
+      "ip_str": "192.0.2.10",
+      "port": 8080,
+      "transport": "tcp",
+      "hostnames": [],
+      "domains": [],
+      "asn": "AS64501",
+      "org": "Documentation Net",
+      "http": { "host": "192.0.2.10:8080", "title": "Login" },
+      "data": "HTTP/1.1 401 Unauthorized\r\n"
+    },
+    {
+      "ip_str": "2001:db8:0:0::1",
+      "port": 22,
+      "transport": "tcp",
+      "hostnames": ["ssh.example.net"],
+      "asn": "as64502",
+      "product": "OpenSSH",
+      "data": "SSH-2.0-OpenSSH_9.6\r\n"
+    },
+    {
+      "ip_str": "192.0.2.10",
+      "port": 161,
+      "transport": "udp",
+      "asn": "AS64501",
+      "product": "SNMP",
+      "data": "SNMP:\n  Versions: 2c\n"
+    }
+  ]
+}

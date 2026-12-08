@@ -1,0 +1,17 @@
+get:
+  operationId: getViewSummary
+  tags: [intel]
+  summary: A Unified view's key numbers and who found what
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+  responses:
+    "200":
+      description: The view's key numbers.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ViewSummary.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

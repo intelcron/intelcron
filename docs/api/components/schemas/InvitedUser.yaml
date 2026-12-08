@@ -1,0 +1,7 @@
+type: object
+required: [user, setupLink]
+properties:
+  user:
+    $ref: ./User.yaml
+  setupLink:
+    $ref: ./PasswordSetupLink.yaml

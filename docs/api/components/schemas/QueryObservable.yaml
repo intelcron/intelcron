@@ -1,0 +1,19 @@
+type: object
+description: "One unique Observable of a Query (glossary: Observable)."
+required: [type, value, firstSeen, lastSeen, timesSeen]
+properties:
+  type:
+    $ref: ./ObservableType.yaml
+  value:
+    type: string
+  firstSeen:
+    type: string
+    format: date-time
+  lastSeen:
+    type: string
+    format: date-time
+  timesSeen:
+    type: integer
+    description: In how many complete Runs the Observable was seen (approximate for very large counts).
+  falsePositive:
+    $ref: ./FalsePositiveMark.yaml

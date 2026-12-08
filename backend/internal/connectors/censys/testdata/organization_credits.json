@@ -1,0 +1,10 @@
+{
+  "result": {
+    "uid": "00000000-0000-4000-8000-000000000001",
+    "balance": 12500,
+    "credit_expirations": [],
+    "auto_replenish_config": {
+      "enabled": false
+    }
+  }
+}

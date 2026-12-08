@@ -1,0 +1,20 @@
+type: object
+description: "One unique Observable across the Organization (glossary: Observable)."
+required: [type, value, queries, firstSeen, lastSeen, falsePositive]
+properties:
+  type:
+    $ref: ./ObservableType.yaml
+  value:
+    type: string
+  queries:
+    type: integer
+    description: How many Queries found it.
+  firstSeen:
+    type: string
+    format: date-time
+  lastSeen:
+    type: string
+    format: date-time
+  falsePositive:
+    type: boolean
+    description: Marked for the Organization, or by every Query that found it.

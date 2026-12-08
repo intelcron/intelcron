@@ -1,0 +1,18 @@
+type: object
+description: One page of a Query's Alerts, newest first, and how many are open.
+required: [items, page, pageSize, total, open]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./Alert.yaml
+  page:
+    type: integer
+  pageSize:
+    type: integer
+  total:
+    type: integer
+    description: Alerts matching the status filter.
+  open:
+    type: integer
+    description: Open Alerts of the Query, whatever the filter.

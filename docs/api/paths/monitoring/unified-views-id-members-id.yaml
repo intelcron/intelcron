@@ -1,0 +1,27 @@
+delete:
+  operationId: removeViewMember
+  tags: [monitoring]
+  summary: Remove a Query from a Unified view
+  description: >-
+    Its author or an Admin. Only takes the Query out of the view (it keeps running). Not below 2 members: 409.
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+    - $ref: ../../components/parameters/MemberQueryId.yaml
+  responses:
+    "200":
+      description: The view with its remaining members, with its new version in ETag.
+      headers:
+        ETag:
+          $ref: ../../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/UnifiedView.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

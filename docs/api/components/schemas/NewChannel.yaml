@@ -1,0 +1,11 @@
+type: object
+required: [name, kind, target]
+properties:
+  name:
+    type: string
+    maxLength: 100
+  kind:
+    $ref: ./ChannelKind.yaml
+  target:
+    type: string
+    maxLength: 320

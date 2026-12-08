@@ -1,0 +1,34 @@
+type: object
+description: One page of Queries, plus the filter options across the whole Organization.
+required: [items, page, pageSize, total, facets]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./Query.yaml
+  page:
+    type: integer
+  pageSize:
+    type: integer
+  total:
+    type: integer
+  facets:
+    type: object
+    required: [connectors, authors, labels, statuses]
+    properties:
+      connectors:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      authors:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      labels:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      statuses:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml

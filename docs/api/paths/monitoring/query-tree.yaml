@@ -1,0 +1,13 @@
+get:
+  operationId: getQueryTree
+  tags: [monitoring]
+  summary: Folders and Queries for the "My queries" tree
+  responses:
+    "200":
+      description: All Folders and every Query in brief.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/QueryTree.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

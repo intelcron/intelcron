@@ -1,0 +1,64 @@
+# Releases (ADR-0011): release-please keeps a release PR (CHANGELOG.md, version.txt) up to date from the
+# Conventional Commits on main. Merging it creates the tag vX.Y.Z and the GitHub release; the image job then
+# publishes the container image with the version tags. Config: release-please-config.json and
+# .release-please-manifest.json.
+name: Release Please
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release PR and release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # release commits, tags and releases
+      pull-requests: write # the release PR
+      issues: write # labels on the release PR
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      version: ${{ steps.release.outputs.version }}
+      prs_created: ${{ steps.release.outputs.prs_created }}
+      pr: ${{ steps.release.outputs.pr }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # Changes pushed with GITHUB_TOKEN start no workflows, so the release PR would never get its required checks.
+  # A workflow_dispatch is the exception: run CI on the release branch, whose checks then show on the PR.
+  release-pr-ci:
+    name: CI for the release PR
+    needs: release-please
+    if: needs.release-please.outputs.prs_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # workflow_dispatch
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+
+  image:
+    name: Release image
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    uses: ./.github/workflows/image.yml
+    with:
+      version: ${{ needs.release-please.outputs.version }}

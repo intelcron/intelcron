@@ -1,0 +1,13 @@
+delete:
+  operationId: deleteCurrentSession
+  tags: [identity]
+  summary: Sign out
+  description: Ends the current session and clears the session cookie.
+  responses:
+    "204":
+      description: Signed out.
+      headers:
+        Set-Cookie:
+          $ref: ../../components/headers/SetSessionCookie.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

@@ -1,0 +1,44 @@
+type: object
+required: [name, connector, query, schedule]
+properties:
+  name:
+    type: string
+    maxLength: 200
+  description:
+    type: string
+    maxLength: 2000
+    description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
+  connector:
+    $ref: ./ConnectorId.yaml
+  query:
+    type: string
+    maxLength: 2000
+  schedule:
+    $ref: ./Schedule.yaml
+  trackedTypes:
+    type: array
+    description: Defaults per Connector when left out (Shodan and Censys IP + open port/service, urlscan URL + domain, VirusTotal hash).
+    items:
+      $ref: ./ObservableType.yaml
+  labels:
+    type: array
+    maxItems: 20
+    items:
+      type: string
+      maxLength: 50
+  folderId:
+    type: [string, "null"]
+    format: uuid
+  status:
+    $ref: ./QueryStatus.yaml
+  maxResults:
+    type: integer
+    minimum: 1
+    maximum: 10000
+    description: The most Results one Run fetches (default 100).
+  confidence:
+    $ref: ./Confidence.yaml
+    description: Medium when left out.
+  tlp:
+    $ref: ./TlpMarking.yaml
+    description: TLP:AMBER when left out.

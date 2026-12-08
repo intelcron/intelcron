@@ -1,0 +1,25 @@
+post:
+  operationId: checkApiKey
+  tags: [collection]
+  summary: Check the API key your searches would use
+  description: |
+    Analysts and Admins. Asks the platform about the key (your own, else the Organization key) without
+    spending quota, and returns its plan and usage. Shodan only for now (409 for the others, and when the
+    Connector is disabled or has no key); 502 when the platform cannot be reached.
+  parameters:
+    - $ref: ../../components/parameters/ConnectorIdPath.yaml
+  responses:
+    "200":
+      description: The check result (also when the platform rejects the key).
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/KeyCheck.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    "502":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

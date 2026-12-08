@@ -1,0 +1,80 @@
+get:
+  operationId: getUnifiedView
+  tags: [monitoring]
+  summary: One Unified view with its member Queries
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+  responses:
+    "200":
+      description: The Unified view, with its version in ETag.
+      headers:
+        ETag:
+          $ref: ../../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/UnifiedView.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+patch:
+  operationId: updateUnifiedView
+  tags: [monitoring]
+  summary: Rename a Unified view or move it to another Folder
+  description: >-
+    Its author or an Admin. Needs If-Match with the ETag from GET; without it 428, and 412 when the view changed
+    meanwhile (also by adding or removing a member).
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+    - name: If-Match
+      in: header
+      description: The ETag of the version this change is based on.
+      schema:
+        type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/UnifiedViewChange.yaml
+  responses:
+    "200":
+      description: The changed view, with its new version in ETag.
+      headers:
+        ETag:
+          $ref: ../../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/UnifiedView.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "412":
+      $ref: ../../components/responses/Problem.yaml
+    "428":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+delete:
+  operationId: deleteUnifiedView
+  tags: [monitoring]
+  summary: Delete a Unified view
+  description: >-
+    Its author or an Admin. Deletes only the view: its Queries, their Observables, Runs and marks stay. It cannot be
+    restored.
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+  responses:
+    "204":
+      description: Deleted.
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

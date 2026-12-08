@@ -1,0 +1,12 @@
+type: object
+description: Queries to add to a Unified view; their existing Observables count as already seen in it.
+required: [queryIds]
+additionalProperties: false
+properties:
+  queryIds:
+    type: array
+    minItems: 1
+    maxItems: 50
+    items:
+      type: string
+      format: uuid

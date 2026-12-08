@@ -1,0 +1,48 @@
+patch:
+  operationId: updateChannel
+  tags: [alerting]
+  summary: Change a Channel (Admins)
+  description: Alert rules using it send to the changed destination from then on.
+  parameters:
+    - $ref: ../../components/parameters/ChannelId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/ChannelChange.yaml
+  responses:
+    "200":
+      description: The changed Channel.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Channel.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+delete:
+  operationId: deleteChannel
+  tags: [alerting]
+  summary: Delete a Channel (Admins)
+  description: Not possible while Alert rules use it (409).
+  parameters:
+    - $ref: ../../components/parameters/ChannelId.yaml
+  responses:
+    "204":
+      description: Deleted.
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

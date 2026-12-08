@@ -1,0 +1,30 @@
+get:
+  operationId: startSsoSignIn
+  tags: [identity]
+  summary: Sign in with single sign-on (OIDC)
+  description: |
+    A browser navigation, not an API call: redirects to the Organization's identity provider (Authorization
+    Code flow with PKCE, state and nonce; ADR-0010) and sets a short-lived cookie that ties the sign-in to
+    this browser. When the identity provider cannot be reached, redirects to the sign-in page with
+    `ssoError=failed`.
+  security: []
+  parameters:
+    - name: returnUrl
+      in: query
+      description: Path in IntelCron to return to after signing in (anything else becomes `/`).
+      schema:
+        type: string
+  responses:
+    "302":
+      description: To the identity provider (or back to the sign-in page on an error).
+      headers:
+        Location:
+          $ref: ../../components/headers/Location.yaml
+        Set-Cookie:
+          description: The browser binding cookie (`__Host-intelcron_sso`; HttpOnly, Secure, SameSite=Lax, 10 minutes).
+          schema:
+            type: string
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

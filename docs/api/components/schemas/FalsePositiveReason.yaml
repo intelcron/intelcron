@@ -1,0 +1,3 @@
+type: string
+description: "Why an Observable is not a real hit (glossary: False positive): honeypot / sinkhole, our own infrastructure, CDN / shared hosting, not the targeted product, other."
+enum: [honeypot, own-infra, cdn, not-target, other]

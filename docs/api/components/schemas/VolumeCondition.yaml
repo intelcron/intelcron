@@ -1,0 +1,14 @@
+type: object
+description: The Result count rises, drops or either, by more than a percentage or a number of Results vs the previous Run.
+required: [direction, unit, threshold]
+properties:
+  direction:
+    type: string
+    enum: [increase, decrease, either]
+  unit:
+    type: string
+    enum: [pct, count]
+  threshold:
+    type: integer
+    minimum: 1
+    description: Percent (at most 99 for a drop) or Results.

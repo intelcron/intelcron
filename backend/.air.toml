@@ -1,0 +1,27 @@
+# Live reload for `task dev:backend` (air, pinned in go.tool.mod): rebuilds and restarts
+# `intelcron serve` when Go code, migrations or sqlc queries change. Generated code is not regenerated
+# here: run `task generate` after editing the OpenAPI spec or sqlc queries.
+root = "."
+tmp_dir = "tmp"
+
+[build]
+  cmd = "go build -o ./tmp/intelcron ./cmd/intelcron"
+  entrypoint = ["./tmp/intelcron", "serve"]
+  include_ext = ["go", "sql"]
+  exclude_dir = ["tmp", "testdata", "internal/platform/webui/dist"]
+  exclude_regex = ["_test\\.go$"]
+  # Batch quick successive saves (e.g. format on save) into one rebuild.
+  delay = 300
+  # SIGINT first, so the server shuts down gracefully and frees :8080 before the next start.
+  send_interrupt = true
+  kill_delay = "5s"
+  stop_on_error = false
+
+[log]
+  main_only = true
+
+[misc]
+  clean_on_exit = true
+
+[screen]
+  clear_on_rebuild = false

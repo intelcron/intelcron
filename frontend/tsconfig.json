@@ -1,0 +1,67 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "paths": {
+      "ui": ["./projects/ui/src/public-api.ts"],
+      "@spartan-ng/helm/button": ["./projects/ui/src/lib/helm/button/src/index.ts"],
+      "@spartan-ng/helm/utils": ["./projects/ui/src/lib/helm/utils/src/index.ts"],
+      "@spartan-ng/helm/sidebar": ["./projects/ui/src/lib/helm/sidebar/src/index.ts"],
+      "@spartan-ng/helm/input": ["./projects/ui/src/lib/helm/input/src/index.ts"],
+      "@spartan-ng/helm/separator": ["./projects/ui/src/lib/helm/separator/src/index.ts"],
+      "@spartan-ng/helm/sheet": ["./projects/ui/src/lib/helm/sheet/src/index.ts"],
+      "@spartan-ng/helm/skeleton": ["./projects/ui/src/lib/helm/skeleton/src/index.ts"],
+      "@spartan-ng/helm/tooltip": ["./projects/ui/src/lib/helm/tooltip/src/index.ts"],
+      "@spartan-ng/helm/dropdown-menu": ["./projects/ui/src/lib/helm/dropdown-menu/src/index.ts"],
+      "@spartan-ng/helm/avatar": ["./projects/ui/src/lib/helm/avatar/src/index.ts"],
+      "@spartan-ng/helm/collapsible": ["./projects/ui/src/lib/helm/collapsible/src/index.ts"],
+      "@spartan-ng/helm/card": ["./projects/ui/src/lib/helm/card/src/index.ts"],
+      "@spartan-ng/helm/badge": ["./projects/ui/src/lib/helm/badge/src/index.ts"],
+      "@spartan-ng/helm/table": ["./projects/ui/src/lib/helm/table/src/index.ts"],
+      "@spartan-ng/helm/switch": ["./projects/ui/src/lib/helm/switch/src/index.ts"],
+      "@spartan-ng/helm/breadcrumb": ["./projects/ui/src/lib/helm/breadcrumb/src/index.ts"],
+      "@spartan-ng/helm/date-picker": ["./projects/ui/src/lib/helm/date-picker/src/index.ts"],
+      "@spartan-ng/helm/calendar": ["./projects/ui/src/lib/helm/calendar/src/index.ts"],
+      "@spartan-ng/helm/select": ["./projects/ui/src/lib/helm/select/src/index.ts"],
+      "@spartan-ng/helm/popover": ["./projects/ui/src/lib/helm/popover/src/index.ts"],
+      "@spartan-ng/helm/input-group": ["./projects/ui/src/lib/helm/input-group/src/index.ts"],
+      "@spartan-ng/helm/textarea": ["./projects/ui/src/lib/helm/textarea/src/index.ts"],
+      "@spartan-ng/helm/toggle-group": ["./projects/ui/src/lib/helm/toggle-group/src/index.ts"],
+      "@spartan-ng/helm/toggle": ["./projects/ui/src/lib/helm/toggle/src/index.ts"],
+      "@spartan-ng/helm/dialog": ["./projects/ui/src/lib/helm/dialog/src/index.ts"],
+      "@spartan-ng/helm/label": ["./projects/ui/src/lib/helm/label/src/index.ts"],
+      "@spartan-ng/helm/checkbox": ["./projects/ui/src/lib/helm/checkbox/src/index.ts"],
+      "@spartan-ng/helm/empty": ["./projects/ui/src/lib/helm/empty/src/index.ts"],
+      "@spartan-ng/helm/sonner": ["./projects/ui/src/lib/helm/sonner/src/index.ts"]
+    }
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/ui/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/ui/tsconfig.spec.json"
+    }
+  ]
+}

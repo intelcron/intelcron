@@ -1,0 +1,48 @@
+get:
+  operationId: listUnifiedViews
+  tags: [monitoring]
+  summary: List the Organization's Unified views
+  description: >-
+    Everybody signed in sees all Unified views, newest first. Filters use the UI's URL format (ADR-0009): a
+    Connector filter matches views with a member on that Connector; the search matches view and member names.
+  parameters:
+    - $ref: ../../components/parameters/Page.yaml
+    - $ref: ../../components/parameters/PageSize.yaml
+    - $ref: ../../components/parameters/QueryFilterConnector.yaml
+    - $ref: ../../components/parameters/QueryFilterAuthor.yaml
+    - $ref: ../../components/parameters/SearchQ.yaml
+  responses:
+    "200":
+      description: One page of Unified views and the filter options.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/UnifiedViewList.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+post:
+  operationId: createUnifiedView
+  tags: [monitoring]
+  summary: Create a Unified view
+  description: Analysts and Admins. The signed-in user is the author. Costs no quota.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/NewUnifiedView.yaml
+  responses:
+    "201":
+      description: The new Unified view.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/UnifiedView.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

@@ -1,0 +1,14 @@
+type: object
+description: How the platform counts and limits quota.
+required: [singular, plural, period]
+properties:
+  singular:
+    type: string
+    examples: [query credit]
+  plural:
+    type: string
+    examples: [query credits]
+  period:
+    type: string
+    description: The period the platform's limit applies to.
+    enum: [month, day]

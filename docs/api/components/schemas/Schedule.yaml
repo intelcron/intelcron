@@ -1,0 +1,13 @@
+type: object
+description: |
+  How often a Query runs (glossary: Schedule): a preset, or a custom 5-field CRON expression in UTC
+  (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps).
+required: [kind, value]
+properties:
+  kind:
+    type: string
+    enum: [preset, cron]
+  value:
+    type: string
+    description: "A preset (`every-30-minutes`, `hourly`, `every-6-hours`, `every-12-hours`, `daily`) or a CRON expression."
+    examples: [daily, "0 6 * * 1-5"]

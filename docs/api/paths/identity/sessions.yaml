@@ -1,0 +1,48 @@
+post:
+  operationId: createSession
+  tags: [identity]
+  summary: Sign in with email and password
+  description: |
+    Checks the credentials and starts a session: the response sets the session cookie (ADR-0010).
+    Failed attempts are rate-limited per account and per client address; every failure gives the same
+    generic message.
+  security: []
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/SignInRequest.yaml
+  responses:
+    "200":
+      description: Signed in; the session cookie is set.
+      headers:
+        Set-Cookie:
+          $ref: ../../components/headers/SetSessionCookie.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Me.yaml
+    "401":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      description: |
+        Right password, but password sign-in is for Admins only (`INTELCRON_LOCAL_SIGNIN=admins`): sign in
+        with single sign-on.
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../components/schemas/Problem.yaml
+    "429":
+      description: Too many failed attempts; try again later.
+      headers:
+        Retry-After:
+          description: Seconds until a new attempt is allowed.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../components/schemas/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

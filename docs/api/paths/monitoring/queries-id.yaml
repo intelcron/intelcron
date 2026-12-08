@@ -1,0 +1,81 @@
+get:
+  operationId: getQuery
+  tags: [monitoring]
+  summary: One Query
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  responses:
+    "200":
+      description: The Query, with its version in ETag.
+      headers:
+        ETag:
+          $ref: ../../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Query.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+patch:
+  operationId: updateQuery
+  tags: [monitoring]
+  summary: Change a Query
+  description: >-
+    Admins change any Query, Analysts their own. Needs If-Match with the ETag from GET; without it 428, and
+    412 when the Query changed meanwhile.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - name: If-Match
+      in: header
+      description: The ETag of the version this change is based on.
+      schema:
+        type: string
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/QueryChange.yaml
+  responses:
+    "200":
+      description: The changed Query, with its new version in ETag.
+      headers:
+        ETag:
+          $ref: ../../components/headers/ETag.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Query.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "412":
+      $ref: ../../components/responses/Problem.yaml
+    "428":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+delete:
+  operationId: deleteQuery
+  tags: [monitoring]
+  summary: Delete a Query
+  description: >-
+    Admins delete any Query, Analysts their own. A soft delete: the Query is paused and marked deleted, it leaves
+    the Queries overview and its page cannot be opened anymore, but its Observables stay in the Observables overview and its
+    Runs, Alert rules, Events and False positive marks stay stored. It cannot be restored.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  responses:
+    "204":
+      description: Deleted.
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

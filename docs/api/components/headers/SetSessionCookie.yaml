@@ -1,0 +1,3 @@
+description: The session cookie (`__Host-intelcron_session`; HttpOnly, Secure, SameSite=Lax), or its removal.
+schema:
+  type: string

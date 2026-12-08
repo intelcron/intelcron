@@ -1,0 +1,48 @@
+get:
+  operationId: listQueries
+  tags: [monitoring]
+  summary: List the Organization's Queries
+  description: Everybody signed in sees all Queries. Filters and sort use the UI's URL format (ADR-0009).
+  parameters:
+    - $ref: ../../components/parameters/Page.yaml
+    - $ref: ../../components/parameters/PageSize.yaml
+    - $ref: ../../components/parameters/QueryFilterConnector.yaml
+    - $ref: ../../components/parameters/QueryFilterAuthor.yaml
+    - $ref: ../../components/parameters/QueryFilterLabel.yaml
+    - $ref: ../../components/parameters/QueryFilterStatus.yaml
+    - $ref: ../../components/parameters/QueryFilterFolder.yaml
+    - $ref: ../../components/parameters/SearchQ.yaml
+    - $ref: ../../components/parameters/QuerySort.yaml
+  responses:
+    "200":
+      description: One page of Queries and the filter options.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/QueryList.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+post:
+  operationId: createQuery
+  tags: [monitoring]
+  summary: Create a Query
+  description: Analysts and Admins. The signed-in user is the author.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/NewQuery.yaml
+  responses:
+    "201":
+      description: The new Query.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Query.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

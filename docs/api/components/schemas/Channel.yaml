@@ -1,0 +1,38 @@
+type: object
+description: "A named notification destination of the Organization (glossary: Channel)."
+required: [id, name, kind, target, createdAt, updatedAt]
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  kind:
+    $ref: ./ChannelKind.yaml
+  target:
+    type: string
+    description: An email address, a Slack channel name (with #) or a Mattermost channel id.
+  createdAt:
+    type: string
+    format: date-time
+  updatedAt:
+    type: string
+    format: date-time
+  rules:
+    type: integer
+    description: How many Alert rules use it (in the Channels list).
+  lastDelivery:
+    description: "Its latest delivery of Alerts (in the Channels list); null when nothing was sent yet."
+    type: [object, "null"]
+    required: [status, at]
+    properties:
+      status:
+        type: string
+        description: "`queued` (also while retrying), `sent` or `failed`."
+        enum: [queued, sent, failed]
+      at:
+        type: string
+        format: date-time
+      error:
+        type: string
+        description: Why it failed, or why the last attempt failed while retrying.

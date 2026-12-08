@@ -1,0 +1,7 @@
+type: object
+required: [query]
+properties:
+  query:
+    type: string
+    description: The query string in the platform's own syntax.
+    maxLength: 2000

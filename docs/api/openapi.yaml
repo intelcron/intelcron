@@ -1,0 +1,132 @@
+openapi: 3.1.0
+info:
+  title: IntelCron API
+  version: 0.1.0
+  summary: Scheduled threat-intel Queries, Observables, Unified views and Alerts.
+  description: |
+    Contract-first REST API (ADR-0009). This file is the source of truth; paths live per bounded
+    context in `paths/<context>/`. `openapi.bundled.yaml` is generated from it (`task generate`).
+  license:
+    name: FSL-1.1-ALv2
+    identifier: FSL-1.1-ALv2
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: alerting
+    description: Channels and Alert rules (bounded context `alerting`).
+  - name: collection
+    description: Connectors, fetching, rate limits and quota (bounded context `collection`).
+  - name: identity
+    description: Signing in, sessions and users (bounded context `identity`).
+  - name: intel
+    description: Observables, sightings and False positives (bounded context `intel`).
+  - name: monitoring
+    description: Queries, Schedules, Folders, Runs, Events and Unified views (bounded context `monitoring`).
+paths:
+  /channels:
+    $ref: paths/alerting/channels.yaml
+  /channels/{channelId}:
+    $ref: paths/alerting/channels-id.yaml
+  /channels/{channelId}/test:
+    $ref: paths/alerting/channels-id-test.yaml
+  /channel-integrations:
+    $ref: paths/alerting/channel-integrations.yaml
+  /channel-integrations/{kind}:
+    $ref: paths/alerting/channel-integrations-kind.yaml
+  /connectors:
+    $ref: paths/collection/connectors.yaml
+  /connectors/{connectorId}:
+    $ref: paths/collection/connectors-id.yaml
+  /connectors/{connectorId}/api-key:
+    $ref: paths/collection/connectors-id-api-key.yaml
+  /connectors/{connectorId}/my-api-key:
+    $ref: paths/collection/connectors-id-my-api-key.yaml
+  /connectors/{connectorId}/key-check:
+    $ref: paths/collection/connectors-id-key-check.yaml
+  /connectors/{connectorId}/test-search:
+    $ref: paths/collection/connectors-id-test-search.yaml
+  /queries:
+    $ref: paths/monitoring/queries.yaml
+  /queries/{queryId}:
+    $ref: paths/monitoring/queries-id.yaml
+  /queries/{queryId}/runs:
+    $ref: paths/monitoring/queries-id-runs.yaml
+  /queries/{queryId}/events:
+    $ref: paths/monitoring/queries-id-events.yaml
+  /queries/{queryId}/events/{eventId}:
+    $ref: paths/monitoring/queries-id-events-id.yaml
+  /queries/{queryId}/observables:
+    $ref: paths/intel/queries-id-observables.yaml
+  /queries/{queryId}/observables/export:
+    $ref: paths/intel/queries-id-observables-export.yaml
+  /queries/{queryId}/false-positives:
+    $ref: paths/intel/queries-id-false-positives.yaml
+  /queries/{queryId}/false-positives/remove:
+    $ref: paths/intel/queries-id-false-positives-remove.yaml
+  /queries/{queryId}/alert-rules:
+    $ref: paths/alerting/queries-id-alert-rules.yaml
+  /queries/{queryId}/alert-rules/{ruleId}:
+    $ref: paths/alerting/queries-id-alert-rules-id.yaml
+  /queries/{queryId}/alerts:
+    $ref: paths/alerting/queries-id-alerts.yaml
+  /queries/{queryId}/alerts/acknowledge:
+    $ref: paths/alerting/queries-id-alerts-acknowledge.yaml
+  /observables:
+    $ref: paths/intel/observables.yaml
+  /observables/export:
+    $ref: paths/intel/observables-export.yaml
+  /observable-sightings:
+    $ref: paths/intel/observable-sightings.yaml
+  /query-tree:
+    $ref: paths/monitoring/query-tree.yaml
+  /unified-views:
+    $ref: paths/monitoring/unified-views.yaml
+  /unified-views/{viewId}:
+    $ref: paths/monitoring/unified-views-id.yaml
+  /unified-views/{viewId}/members:
+    $ref: paths/monitoring/unified-views-id-members.yaml
+  /unified-views/{viewId}/members/{queryId}:
+    $ref: paths/monitoring/unified-views-id-members-id.yaml
+  /unified-views/{viewId}/observables:
+    $ref: paths/intel/unified-views-id-observables.yaml
+  /unified-views/{viewId}/observables/export:
+    $ref: paths/intel/unified-views-id-observables-export.yaml
+  /unified-views/{viewId}/summary:
+    $ref: paths/intel/unified-views-id-summary.yaml
+  /unified-views/{viewId}/trend:
+    $ref: paths/intel/unified-views-id-trend.yaml
+  /unified-views/{viewId}/events:
+    $ref: paths/monitoring/unified-views-id-events.yaml
+  /folders:
+    $ref: paths/monitoring/folders.yaml
+  /schedules/preview:
+    $ref: paths/monitoring/schedules-preview.yaml
+  /sessions:
+    $ref: paths/identity/sessions.yaml
+  /sessions/current:
+    $ref: paths/identity/sessions-current.yaml
+  /sessions/oidc:
+    $ref: paths/identity/sessions-oidc.yaml
+  /sessions/oidc/callback:
+    $ref: paths/identity/sessions-oidc-callback.yaml
+  /auth-config:
+    $ref: paths/identity/auth-config.yaml
+  /me:
+    $ref: paths/identity/me.yaml
+  /password-setup:
+    $ref: paths/identity/password-setup.yaml
+  /users:
+    $ref: paths/identity/users.yaml
+  /users/{userId}:
+    $ref: paths/identity/users-id.yaml
+  /users/{userId}/password-setup-links:
+    $ref: paths/identity/users-id-password-setup-links.yaml
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-intelcron_session
+      description: Server-side session cookie set at sign-in (ADR-0010).

@@ -1,0 +1,3 @@
+type: string
+description: "The condition an Alert rule watches (glossary: Alert rule)."
+enum: [new-hit, volume-change, anomaly, asset-hit]

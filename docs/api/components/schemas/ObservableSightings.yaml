@@ -1,0 +1,52 @@
+type: object
+description: An Observable and the Queries that found it.
+required: [type, value, firstSeen, lastSeen, queries]
+properties:
+  type:
+    $ref: ./ObservableType.yaml
+  value:
+    type: string
+  firstSeen:
+    type: string
+    format: date-time
+  lastSeen:
+    type: string
+    format: date-time
+  falsePositive:
+    $ref: ./FalsePositiveMark.yaml
+    description: The Organization-wide mark, if any.
+  queries:
+    type: array
+    items:
+      type: object
+      required: [id, name, connector, firstSeen, lastSeen, timesSeen, deleted]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        connector:
+          $ref: ./ConnectorId.yaml
+        firstSeen:
+          type: string
+          format: date-time
+        lastSeen:
+          type: string
+          format: date-time
+        timesSeen:
+          type: integer
+          description: In how many complete Runs of this Query it was seen.
+        deleted:
+          type: boolean
+          description: >-
+            The Query was deleted: shown for the record only (its page cannot be opened), and not counted in the
+            Observable's Queries, Found in or the Connector and Label facets.
+        falsePositive:
+          $ref: ./FalsePositiveMark.yaml
+        platformUrl:
+          type: string
+          format: uri
+          description: >-
+            The Observable's page on the Query's platform (e.g. its host on Shodan, or the urlscan scan it was last
+            seen in); absent when the platform has no page for this Observable type, or for a deleted Query.

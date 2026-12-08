@@ -1,0 +1,8 @@
+type: object
+required: [type, value]
+properties:
+  type:
+    $ref: ./ObservableType.yaml
+  value:
+    type: string
+    maxLength: 2048

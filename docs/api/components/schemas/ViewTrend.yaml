@@ -1,0 +1,21 @@
+type: object
+description: >-
+  A Unified view per UTC day in a range (only days with data), within the members' Tracked Observable types together and
+  without False positives.
+required: [days]
+properties:
+  days:
+    type: array
+    items:
+      type: object
+      required: [date, distinct, new]
+      properties:
+        date:
+          type: string
+          format: date
+        distinct:
+          type: integer
+          description: Distinct Observables seen that day by any member (complete Runs).
+        new:
+          type: integer
+          description: Observables new in the view that day (see ViewSummary.newObservables7d).

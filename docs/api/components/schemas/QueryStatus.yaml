@@ -1,0 +1,3 @@
+type: string
+description: Paused Queries do not run.
+enum: [active, paused]

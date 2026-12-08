@@ -1,0 +1,55 @@
+type: object
+description: >-
+  A named, read-only combination of two or more Queries showing their distinct Observables (glossary: Unified view).
+  Fewer than two members is possible only after a member Query was deleted; the view then asks for another Query.
+required: [id, name, description, folderId, author, members, connectors, createdAt, updatedAt]
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  description:
+    type: string
+    description: Plain text from the author, line breaks kept; empty when there is none.
+  folderId:
+    description: The Folder the view sits in; null at the top level.
+    type: [string, "null"]
+    format: uuid
+  author:
+    type: object
+    required: [id, displayName]
+    properties:
+      id:
+        type: string
+        format: uuid
+      displayName:
+        type: string
+  members:
+    type: array
+    description: The member Queries, by name.
+    items:
+      $ref: ./UnifiedViewMember.yaml
+  connectors:
+    type: array
+    description: The distinct Connectors of the members.
+    items:
+      $ref: ./ConnectorId.yaml
+  createdAt:
+    type: string
+    format: date-time
+  updatedAt:
+    type: string
+    format: date-time
+  observableCounts:
+    type: object
+    description: >-
+      In the overview list only: distinct Observables across the members and the share found by more than one (both
+      without False positives).
+    required: [distinct, overlapPct]
+    properties:
+      distinct:
+        type: integer
+      overlapPct:
+        type: integer
+        description: Percentage (0–100), rounded.

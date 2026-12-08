@@ -1,0 +1,42 @@
+type: object
+description: One page of the Organization's unique Observables, with facet counts over all of them.
+required: [items, page, pageSize, total, falsePositives, facets]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./OrgObservable.yaml
+  page:
+    type: integer
+  pageSize:
+    type: integer
+  total:
+    type: integer
+    description: Observables matching all filters.
+  falsePositives:
+    type: integer
+    description: False positives in the Organization, whatever the fp filter.
+  facets:
+    type: object
+    required: [types, connectors, found, lastSeen, labels]
+    properties:
+      types:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      connectors:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      found:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      lastSeen:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      labels:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml

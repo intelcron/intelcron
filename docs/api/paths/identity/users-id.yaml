@@ -1,0 +1,28 @@
+patch:
+  operationId: updateUser
+  tags: [identity]
+  summary: Change a user's role or deactivate / reactivate them
+  description: Admins only. At least one active Admin always remains.
+  parameters:
+    - $ref: ../../components/parameters/UserId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/UserUpdate.yaml
+  responses:
+    "200":
+      description: The user after the change.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/User.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

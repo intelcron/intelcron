@@ -1,0 +1,26 @@
+type: object
+description: One page of Unified views, plus the filter options across the whole Organization.
+required: [items, page, pageSize, total, facets]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./UnifiedView.yaml
+  page:
+    type: integer
+  pageSize:
+    type: integer
+  total:
+    type: integer
+  facets:
+    type: object
+    required: [connectors, authors]
+    properties:
+      connectors:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      authors:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml

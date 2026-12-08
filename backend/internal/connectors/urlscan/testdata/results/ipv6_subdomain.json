@@ -1,0 +1,56 @@
+{
+  "submitter": {},
+  "canonical": {
+    "task": {
+      "url": "captcha.casino.example.org"
+    },
+    "page": {
+      "url": "example.com"
+    }
+  },
+  "task": {
+    "visibility": "public",
+    "method": "api",
+    "domain": "captcha.casino.example.org",
+    "apexDomain": "casino.example.org",
+    "time": "2026-12-01T11:15:27.780Z",
+    "uuid": "00000000-0000-7000-8000-000000000003",
+    "url": "https://captcha.casino.example.org/"
+  },
+  "stats": {
+    "uniqIPs": 4,
+    "uniqCountries": 4,
+    "dataLength": 63519,
+    "encodedDataLength": 64166,
+    "requests": 6
+  },
+  "page": {
+    "server": "cloudflare",
+    "redirected": "off-domain",
+    "ip": "2001:db8::6814:179a",
+    "apexDomainAgeDays": 4372,
+    "mimeType": "text/html",
+    "title": "Example Domain",
+    "url": "https://example.com/",
+    "tlsValidDays": 90,
+    "tlsAgeDays": 6,
+    "domainAgeDays": 4372,
+    "tlsValidFrom": "2026-11-24T23:48:34.000Z",
+    "domain": "example.com",
+    "umbrellaRank": 3429,
+    "apexDomain": "example.com",
+    "asnname": "CLOUDFLARENET - Cloudflare, Inc., US",
+    "asn": "AS13335",
+    "tlsIssuer": "Cloudflare TLS Issuing ECC CA 3",
+    "status": "200"
+  },
+  "labels": [],
+  "_id": "00000000-0000-7000-8000-000000000003",
+  "_score": null,
+  "sort": [
+    1796123727780,
+    "00000000-0000-7000-8000-000000000003"
+  ],
+  "result": "https://urlscan.io/api/v1/result/00000000-0000-7000-8000-000000000003/",
+  "screenshot": "https://urlscan.io/screenshots/00000000-0000-7000-8000-000000000003.png"
+}

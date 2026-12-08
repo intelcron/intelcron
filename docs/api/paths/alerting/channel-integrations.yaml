@@ -1,0 +1,19 @@
+get:
+  operationId: getChannelIntegrations
+  tags: [alerting]
+  summary: How each Channel kind sends (Admins)
+  description: >-
+    Email uses the instance's SMTP server (environment variables only); Slack and Mattermost use a bot token of
+    the Organization, from an environment variable or entered by an Admin (stored encrypted, shown only as its last
+    4 characters).
+  responses:
+    "200":
+      description: The state per Channel kind.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ChannelIntegrations.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

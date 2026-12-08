@@ -1,0 +1,16 @@
+type: object
+description: Fields of a Unified view to change; absent fields stay as they are.
+additionalProperties: false
+properties:
+  name:
+    type: string
+    minLength: 1
+    maxLength: 100
+  description:
+    type: string
+    maxLength: 2000
+    description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
+  folderId:
+    type: string
+    maxLength: 36
+    description: A Folder id, or an empty string for the top level (left out keeps the Folder).

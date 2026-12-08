@@ -1,0 +1,9 @@
+type: object
+description: |
+  Fields to change; leave a field out to keep it. A role change or deactivation ends the user's sessions;
+  the last active Admin cannot be demoted or deactivated (409).
+properties:
+  role:
+    $ref: ./Role.yaml
+  active:
+    type: boolean

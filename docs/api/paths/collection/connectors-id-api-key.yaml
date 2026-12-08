@@ -1,0 +1,48 @@
+put:
+  operationId: setOrganizationApiKey
+  tags: [collection]
+  summary: Set the Organization's API key for a Connector
+  description: |
+    Admins only. Stored encrypted (ADR-0010). 409 when the key comes from an environment variable (change it
+    there) or when keys cannot be stored (INTELCRON_SECRET_KEY is not set).
+  parameters:
+    - $ref: ../../components/parameters/ConnectorIdPath.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/ApiKeyRequest.yaml
+  responses:
+    "200":
+      description: The Connector with the new key state.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Connector.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+delete:
+  operationId: removeOrganizationApiKey
+  tags: [collection]
+  summary: Remove the Organization's stored API key for a Connector
+  description: Admins only. A key from an environment variable stays.
+  parameters:
+    - $ref: ../../components/parameters/ConnectorIdPath.yaml
+  responses:
+    "200":
+      description: The Connector with the new key state.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Connector.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

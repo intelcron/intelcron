@@ -1,0 +1,31 @@
+{
+  "host_v1": {
+    "resource": {
+      "ip": "2001:db8::10",
+      "autonomous_system": {
+        "asn": 64501,
+        "name": "EXAMPLE-V6"
+      },
+      "services": [
+        {
+          "port": 443,
+          "transport_protocol": "quic",
+          "protocol": "HTTP"
+        },
+        {
+          "port": 0,
+          "transport_protocol": "icmp",
+          "protocol": "ICMP"
+        }
+      ]
+    },
+    "matched_services": [
+      {
+        "port": 443,
+        "transport_protocol": "quic",
+        "protocol": "HTTP"
+      }
+    ],
+    "extensions": {}
+  }
+}

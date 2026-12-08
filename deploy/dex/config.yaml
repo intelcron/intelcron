@@ -1,0 +1,29 @@
+# Dex for local development only: an OIDC identity provider at http://localhost:5556/dex with one user,
+# sso.dev@example.org / intelcron-dev-sso (a development-only credential, like the database passwords in
+# compose.dev.yaml). IntelCron reaches it with the settings in `task dev:sso`.
+issuer: http://localhost:5556/dex
+
+storage:
+  type: memory
+
+web:
+  http: 0.0.0.0:5556
+
+oauth2:
+  skipApprovalScreen: true
+
+staticClients:
+  - id: intelcron-dev
+    name: IntelCron (development)
+    secret: intelcron-dev-client-secret
+    redirectURIs:
+      - http://localhost:4200/api/v1/sessions/oidc/callback
+      - http://localhost:8080/api/v1/sessions/oidc/callback
+
+enablePasswordDB: true
+staticPasswords:
+  - email: sso.dev@example.org
+    username: Sam SSO
+    userID: 5f0c1c3e-8f2a-4d9b-9a51-6f0d2c1e7a10
+    # bcrypt of intelcron-dev-sso
+    hash: "$2a$10$uvVouFzfCPHpCt3QjtIiTO1P9jb6FPVnrkgfZTDMn72aZuk9blCQ."

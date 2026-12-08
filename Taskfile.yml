@@ -1,0 +1,189 @@
+# IntelCron command runner (ADR-0011). Install Task: https://taskfile.dev (e.g. `brew install go-task`).
+# `task --list` shows all tasks. Variables from .env are loaded when the file exists.
+version: "3"
+
+dotenv: [".env"]
+
+vars:
+  GOLANGCI: go tool -modfile=go.tool.mod golangci-lint
+
+env:
+  # The development databases (compose.dev.yaml). A value from .env or your shell wins; ports default in the app.
+  INTELCRON_POSTGRES_HOST: '{{.INTELCRON_POSTGRES_HOST | default "localhost"}}'
+  INTELCRON_POSTGRES_USER: '{{.INTELCRON_POSTGRES_USER | default "intelcron"}}'
+  INTELCRON_POSTGRES_PASSWORD: '{{.INTELCRON_POSTGRES_PASSWORD | default "intelcron"}}'
+  INTELCRON_POSTGRES_DATABASE: '{{.INTELCRON_POSTGRES_DATABASE | default "intelcron"}}'
+  INTELCRON_POSTGRES_SSLMODE: '{{.INTELCRON_POSTGRES_SSLMODE | default "disable"}}'
+  INTELCRON_CLICKHOUSE_HOST: '{{.INTELCRON_CLICKHOUSE_HOST | default "localhost"}}'
+  INTELCRON_CLICKHOUSE_USER: '{{.INTELCRON_CLICKHOUSE_USER | default "intelcron"}}'
+  INTELCRON_CLICKHOUSE_PASSWORD: '{{.INTELCRON_CLICKHOUSE_PASSWORD | default "intelcron"}}'
+  INTELCRON_CLICKHOUSE_DATABASE: '{{.INTELCRON_CLICKHOUSE_DATABASE | default "intelcron"}}'
+  # In development the UI runs on the Angular dev server, so links (e.g. password setup) point there.
+  INTELCRON_PUBLIC_URL: '{{.INTELCRON_PUBLIC_URL | default "http://localhost:4200"}}'
+  # Development-only master key for API keys entered in the UI (never use it for a real install).
+  INTELCRON_SECRET_KEY: '{{.INTELCRON_SECRET_KEY | default "aW50ZWxjcm9uLWRldi1vbmx5LXNlY3JldC1rZXktMzI="}}'
+  # Alert emails go to Mailpit in development (compose.dev.yaml; read them at http://localhost:8025).
+  INTELCRON_SMTP_HOST: '{{.INTELCRON_SMTP_HOST | default "localhost"}}'
+  INTELCRON_SMTP_PORT: '{{.INTELCRON_SMTP_PORT | default "1025"}}'
+  INTELCRON_SMTP_TLS: '{{.INTELCRON_SMTP_TLS | default "none"}}'
+  INTELCRON_SMTP_FROM: '{{.INTELCRON_SMTP_FROM | default "intelcron@example.org"}}'
+
+tasks:
+  up:
+    desc: Start the development databases, Mailpit and pgAdmin (compose.dev.yaml; pgAdmin on http://localhost:5050)
+    cmds:
+      - docker compose -f compose.dev.yaml up -d --build --wait
+
+  down:
+    desc: Stop the development services (data is kept in Docker volumes)
+    cmds:
+      - docker compose -f compose.dev.yaml --profile sso down
+
+  create-admin:
+    desc: "Create an Admin and print a password setup link, e.g. task create-admin -- --email you@example.org --organization 'Acme CTI'"
+    dir: backend
+    cmds:
+      - go run ./cmd/intelcron create-admin {{.CLI_ARGS}}
+
+  migrate:
+    desc: Apply PostgreSQL, River and ClickHouse migrations (run `task up` first)
+    dir: backend
+    cmds:
+      - go run ./cmd/intelcron migrate
+
+  generate:
+    desc: "API contract chain (ADR-0009): lint spec, bundle, Go server code, Angular client"
+    cmds:
+      - task: generate:spec
+      - task: generate:backend
+      - task: generate:frontend
+
+  generate:spec:
+    desc: Lint docs/api/openapi.yaml and bundle it into docs/api/openapi.bundled.yaml
+    dir: frontend
+    cmds:
+      - npm run api:lint
+      - npm run api:bundle
+
+  generate:backend:
+    desc: Go code from the bundled spec (oapi-codegen; later also sqlc)
+    dir: backend
+    cmds:
+      - go generate ./...
+
+  generate:frontend:
+    desc: Angular API client from the bundled spec (ng-openapi-gen)
+    dir: frontend
+    cmds:
+      - npm run api:client
+
+  check:generated:
+    desc: Fail when generated code is out of date (regenerating changes it); run `task generate` to fix
+    vars:
+      GENERATED: docs/api/openapi.bundled.yaml backend/internal/platform/httpapi/gen backend/internal/*/adapters/postgres/db frontend/src/app/api/generated
+      SUMS: '{{.TASK_TEMP_DIR | default "/tmp"}}/intelcron-generated.sha'
+    cmds:
+      # Checksums of the generated files as they are now, regenerate, then compare (works before committing too).
+      - find {{.GENERATED}} -type f | sort | xargs shasum > "{{.SUMS}}"
+      - task: generate
+      - find {{.GENERATED}} -type f | sort | xargs shasum | diff -u "{{.SUMS}}" - || (echo "Generated code was stale and has been regenerated; review and commit it." && exit 1)
+
+  dev:
+    desc: Run backend and frontend dev servers together (frontend proxies /api to the backend)
+    deps: [dev:backend, dev:frontend]
+
+  dev:backend:
+    desc: Run the backend (all roles) on INTELCRON_HTTP_ADDR (default :8080), rebuilt and restarted when files change
+    dir: backend
+    cmds:
+      - go tool -modfile=go.tool.mod air -c .air.toml
+
+  up:sso:
+    desc: Start Dex, a local OIDC identity provider (http://localhost:5556/dex), to try single sign-on
+    cmds:
+      - docker compose -f compose.dev.yaml --profile sso up -d --build dex
+
+  dev:sso:
+    desc: Like dev, with single sign-on through the local Dex (task up:sso first; user sso.dev@example.org / intelcron-dev-sso)
+    deps: [dev:backend:sso, dev:frontend]
+
+  dev:backend:sso:
+    desc: Like dev:backend, with single sign-on through the local Dex (task up:sso first)
+    dir: backend
+    env:
+      INTELCRON_OIDC_ISSUER: http://localhost:5556/dex
+      INTELCRON_OIDC_CLIENT_ID: intelcron-dev
+      INTELCRON_OIDC_CLIENT_SECRET: intelcron-dev-client-secret
+      INTELCRON_OIDC_NAME: Dex (development)
+    cmds:
+      - go tool -modfile=go.tool.mod air -c .air.toml
+
+  dev:backend:once:
+    desc: Run the backend once, without live reload
+    dir: backend
+    cmds:
+      - go run ./cmd/intelcron serve
+
+  dev:frontend:
+    desc: Run the Angular dev server on http://localhost:4200
+    dir: frontend
+    cmds:
+      - npm start
+
+  image:
+    desc: Build the IntelCron container image (UI embedded), tagged intelcron:dev
+    cmds:
+      - docker build -t intelcron:dev --build-arg VERSION={{.VERSION | default "dev"}} .
+
+  check:
+    desc: All lint, tests and builds, and generated code up to date (run before every commit)
+    cmds:
+      - task: check:generated
+      - task: check:backend
+      - task: check:frontend
+
+  check:backend:
+    desc: gofmt/goimports, go vet, golangci-lint, tests (incl. testcontainers; needs Docker) and build
+    dir: backend
+    cmds:
+      - "{{.GOLANGCI}} fmt --diff"
+      - go vet ./...
+      - "{{.GOLANGCI}} run ./..."
+      # -p 1: testcontainers' reaper can race when two packages start containers at the same moment.
+      - go test -p 1 ./...
+      - go build -o /dev/null ./cmd/intelcron
+
+  bench:overview:
+    desc: Time the Observables overview at 10 million Observables on the dev ClickHouse (ADR-0013 target under 1 s; run `task up` first)
+    dir: backend
+    env:
+      INTELCRON_BENCH: "1"
+      INTELCRON_CLICKHOUSE_DATABASE: intelcron_bench
+    cmds:
+      - go test -count=1 -run TestOverviewAt10MillionObservables -v ./internal/intel/adapters/clickhouse/
+
+  check:frontend:
+    desc: Lint, tests and build for the frontend
+    dir: frontend
+    cmds:
+      - npm run lint
+      - npm test -- --watch=false
+      - npm run build
+
+  check:vuln:
+    desc: Known vulnerabilities in the backend's dependencies and the Go standard library (govulncheck; needs the network)
+    dir: backend
+    cmds:
+      - go tool -modfile=go.tool.mod govulncheck ./...
+
+  check:actions:
+    desc: Lint the GitHub Actions workflows (actionlint; uses shellcheck for run scripts when it is installed)
+    cmds:
+      # Not in backend/go.tool.mod: actionlint needs a yaml/v4 release that conflicts with the other tools there.
+      - go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+  fmt:
+    desc: Format Go code (gofmt + goimports)
+    dir: backend
+    cmds:
+      - "{{.GOLANGCI}} fmt"

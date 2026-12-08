@@ -1,0 +1,30 @@
+get:
+  operationId: listViewEvents
+  tags: [monitoring]
+  summary: The Events of a Unified view's member Queries
+  description: By date and time, each with its Query and exposure change (Events belong to a Query). Every signed-in user may read them.
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+  responses:
+    "200":
+      description: The Events.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [items]
+            properties:
+              items:
+                type: array
+                items:
+                  type: object
+                  required: [query, event]
+                  properties:
+                    query:
+                      $ref: ../../components/schemas/ViewObservableQuery.yaml
+                    event:
+                      $ref: ../../components/schemas/Event.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

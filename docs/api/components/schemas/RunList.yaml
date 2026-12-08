@@ -1,0 +1,14 @@
+type: object
+description: One page of a Query's Runs, newest first.
+required: [items, page, pageSize, total]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./Run.yaml
+  page:
+    type: integer
+  pageSize:
+    type: integer
+  total:
+    type: integer

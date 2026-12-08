@@ -1,0 +1,25 @@
+type: object
+description: "One distinct Observable of a Unified view, across its member Queries (glossary: Unified view, Observable)."
+required: [type, value, firstSeen, lastSeen, foundBy, firstFoundBy, falsePositive]
+properties:
+  type:
+    $ref: ./ObservableType.yaml
+  value:
+    type: string
+  firstSeen:
+    type: string
+    format: date-time
+    description: The earliest first seen among the members that found it.
+  lastSeen:
+    type: string
+    format: date-time
+  foundBy:
+    type: array
+    description: The member Queries that found it, by name.
+    items:
+      $ref: ./ViewObservableQuery.yaml
+  firstFoundBy:
+    $ref: ./ViewObservableQuery.yaml
+  falsePositive:
+    type: boolean
+    description: Marked for the Organization, or by every member Query that found it.

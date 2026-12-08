@@ -1,0 +1,54 @@
+get:
+  operationId: exportQueryObservables
+  tags: [intel]
+  summary: Export a Query's Observables as CSV
+  description: >-
+    The Observables of `GET /queries/{queryId}/observables` with the same filters and sort, one row each. Every
+    signed-in user may export.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - name: show
+      in: query
+      description: "`tracked` (default): only the Query's Tracked Observable types; `all`: every type."
+      schema:
+        type: string
+        enum: [tracked, all]
+        default: tracked
+    - name: type
+      in: query
+      description: Comma-separated Observable types.
+      schema:
+        type: string
+    - name: lastSeen
+      in: query
+      description: "Comma-separated Last seen buckets: `24h`, `7d`, `30d`, `older`."
+      schema:
+        type: string
+    - name: fp
+      in: query
+      description: "False positives: `hide` (default), `include`, or `only`."
+      schema:
+        type: string
+        enum: [hide, include, only]
+    - name: q
+      in: query
+      description: Search in Observable values (case-insensitive).
+      schema:
+        type: string
+        maxLength: 200
+    - name: sort
+      in: query
+      description: As in `GET /queries/{queryId}/observables`.
+      schema:
+        type: string
+  responses:
+    "200":
+      $ref: ../../components/responses/ObservableCsv.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "422":
+      $ref: ../../components/responses/ExportTooLarge.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

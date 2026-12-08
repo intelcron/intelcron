@@ -1,0 +1,59 @@
+get:
+  operationId: listQueryObservables
+  tags: [intel]
+  summary: A Query's unique Observables
+  description: >-
+    The unique Observables (type, value) a Query found over its complete Runs, with first and last seen and in how many
+    Runs, and the False positive mark that applies. Filters work like the Observables tab's URL. Facets count the Observables
+    per type and per Last seen bucket after the `show` and `fp` filters.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - name: show
+      in: query
+      description: "`tracked` (default): only the Query's Tracked Observable types; `all`: every type."
+      schema:
+        type: string
+        enum: [tracked, all]
+        default: tracked
+    - name: type
+      in: query
+      description: Comma-separated Observable types (ip, domain, url, hash, asn, port).
+      schema:
+        type: string
+    - name: lastSeen
+      in: query
+      description: "Comma-separated Last seen buckets: `24h`, `7d` (1–7 days ago), `30d` (7–30 days), `older`."
+      schema:
+        type: string
+    - name: fp
+      in: query
+      description: "False positives: `hide` (default), `include`, or `only`."
+      schema:
+        type: string
+        enum: [hide, include, only]
+    - name: q
+      in: query
+      description: Search in Observable values (case-insensitive).
+      schema:
+        type: string
+        maxLength: 200
+    - name: sort
+      in: query
+      description: "`firstSeen.desc` (default: the newest Observables first); fields `observable`, `type`, `firstSeen`, `lastSeen`, `timesSeen`, each `.asc` or `.desc`."
+      schema:
+        type: string
+    - $ref: ../../components/parameters/Page.yaml
+    - $ref: ../../components/parameters/PageSize.yaml
+  responses:
+    "200":
+      description: One page of Observables.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/QueryObservableList.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

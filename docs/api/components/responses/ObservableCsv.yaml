@@ -1,0 +1,15 @@
+description: >-
+  The CSV (RFC 4180, UTF-8, header row), one row per Observable and Query that found it, in the list's sort order.
+  Columns: `observable_value`, `observable_type`, `first_seen` and `last_seen` (by that Query, RFC 3339 in UTC), the
+  Query's `query_id`, `name`, `connector`, `author`, `labels` (comma-separated in one field), `confidence` and `tlp`,
+  then `is_false_positive` (`true` when marked for the Organization or by that Query) and `times_seen` (in how many of that
+  Query's complete Runs). Types, Connectors, Confidence and TLP are their API values (e.g. `ip`, `shodan`,
+  `medium`, `amber-strict`). A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'`, so
+  spreadsheets do not run it as a formula. The rows are counted first: more than 100,000 gives 422 instead.
+headers:
+  Content-Disposition:
+    $ref: ../headers/ContentDisposition.yaml
+content:
+  text/csv:
+    schema:
+      type: string

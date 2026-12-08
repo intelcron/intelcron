@@ -1,0 +1,52 @@
+get:
+  operationId: listAlertRules
+  tags: [alerting]
+  summary: A Query's Alert rules
+  description: Oldest first. Every signed-in user may read them.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  responses:
+    "200":
+      description: The rules.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [items]
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../components/schemas/AlertRule.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+post:
+  operationId: createAlertRule
+  tags: [alerting]
+  summary: Add an Alert rule to a Query
+  description: Admins on any Query, Analysts on their own.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/NewAlertRule.yaml
+  responses:
+    "201":
+      description: The new rule.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/AlertRule.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

@@ -1,0 +1,7 @@
+name: queryId
+in: path
+required: true
+description: The member Query's id.
+schema:
+  type: string
+  format: uuid

@@ -1,0 +1,31 @@
+type: object
+description: An error, as RFC 9457 problem details (ADR-0009).
+required: [type, title, status]
+properties:
+  type:
+    type: string
+    format: uri-reference
+    description: Identifies the problem type; "about:blank" when only the HTTP status applies.
+  title:
+    type: string
+  status:
+    type: integer
+    minimum: 400
+    maximum: 599
+  detail:
+    type: string
+  instance:
+    type: string
+    format: uri-reference
+  errors:
+    type: array
+    description: Validation errors, each pointing at the offending part of the request.
+    items:
+      type: object
+      required: [pointer, detail]
+      properties:
+        pointer:
+          type: string
+          description: JSON Pointer into the request (RFC 6901).
+        detail:
+          type: string

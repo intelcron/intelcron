@@ -1,0 +1,70 @@
+get:
+  operationId: listOrgObservables
+  tags: [intel]
+  summary: The Organization's unique Observables
+  description: >-
+    Every unique Observable (type, value) found by any Query of the Organization, with how many Queries found it, first
+    seen and last observed. Filters are combined with AND, values within one filter with OR. Facets count all
+    Observables of the Organization after the `fp` filter only.
+  parameters:
+    - name: type
+      in: query
+      description: >-
+        Comma-separated Observable types (ip, domain, url, hash, asn, port). With `q`, exactly one type is required: a
+        search always looks in one type, so it reads only that type's Observables.
+      schema:
+        type: string
+    - name: connector
+      in: query
+      description: Comma-separated Connectors; an Observable matches when a Query on one of them found it.
+      schema:
+        type: string
+    - name: found
+      in: query
+      description: "Comma-separated buckets of how many Queries found it: `1`, `2-3`, `4+`."
+      schema:
+        type: string
+    - name: lastSeen
+      in: query
+      description: "Comma-separated Last observed buckets: `24h`, `7d` (1–7 days ago), `30d` (7–30 days), `older`."
+      schema:
+        type: string
+    - name: label
+      in: query
+      description: Comma-separated Labels; an Observable matches when a Query with one of them found it.
+      schema:
+        type: string
+    - name: fp
+      in: query
+      description: >-
+        False positives: `hide` (default), `include`, or `only`. An Observable counts as one when the Organization marked
+        it, or when every Query that found it marked it.
+      schema:
+        type: string
+        enum: [hide, include, only]
+    - name: q
+      in: query
+      description: >-
+        Search in the values of the Observables of the one type in `type` (case-insensitive). Without exactly one type
+        the request fails with 400 and the pointer `/type`.
+      schema:
+        type: string
+        maxLength: 200
+    - name: sort
+      in: query
+      description: "`lastSeen.desc` (default); fields `observable`, `type`, `queries`, `firstSeen`, `lastSeen`, each `.asc` or `.desc`."
+      schema:
+        type: string
+    - $ref: ../../components/parameters/Page.yaml
+    - $ref: ../../components/parameters/PageSize.yaml
+  responses:
+    "200":
+      description: One page of Observables.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/OrgObservableList.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

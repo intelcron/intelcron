@@ -1,0 +1,28 @@
+post:
+  operationId: acknowledgeQueryAlerts
+  tags: [alerting]
+  summary: Acknowledge open Alerts of a Query (its author and Admins)
+  description: By id, or all of the Query's open Alerts. Acknowledging cannot be undone (for now).
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/AcknowledgeAlerts.yaml
+  responses:
+    "200":
+      description: How many were acknowledged.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/AcknowledgeResult.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

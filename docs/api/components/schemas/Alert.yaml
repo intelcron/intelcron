@@ -1,0 +1,54 @@
+type: object
+description: >-
+  One fired Alert (glossary: Alert): a New hit per rule and Observable, a Volume change or Anomaly per rule and Run.
+  Its rule may since be removed (ruleId null).
+required: [id, type, ruleId, runId, firedAt, observable, summary, status, acknowledgedBy, acknowledgedAt, delivery]
+properties:
+  id:
+    type: string
+    format: uuid
+  type:
+    $ref: ./AlertRuleType.yaml
+  ruleId:
+    type: [string, "null"]
+    format: uuid
+  runId:
+    type: string
+    format: uuid
+  firedAt:
+    type: string
+    format: date-time
+  observable:
+    description: New hit only; null for Volume change and Anomaly.
+    oneOf:
+      - $ref: ./ObservableRef.yaml
+      - type: "null"
+  summary:
+    type: string
+    description: What happened, in one line (e.g. "Results rose from 10 to 30 (+200%) since the previous Run").
+  status:
+    $ref: ./AlertStatus.yaml
+  acknowledgedBy:
+    description: Who acknowledged it; null while open.
+    type: [object, "null"]
+    required: [id, displayName]
+    properties:
+      id:
+        type: string
+        format: uuid
+      displayName:
+        type: string
+  acknowledgedAt:
+    type: [string, "null"]
+    format: date-time
+  delivery:
+    description: The message its rule sent for this Run; null when there is none (e.g. the rule was removed).
+    type: [object, "null"]
+    required: [status]
+    properties:
+      status:
+        type: string
+        enum: [queued, sent, failed]
+      error:
+        type: string
+        description: Why it failed, or why the last attempt failed while retrying.

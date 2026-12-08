@@ -1,0 +1,64 @@
+type: object
+description: "A saved search on one Connector with its Schedule (glossary: Query)."
+required: [id, name, description, connector, query, schedule, trackedTypes, labels, folderId, status, maxResults, nextRunAt, lastRunAt, author, createdAt, updatedAt, confidence, tlp]
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  description:
+    type: string
+    description: Plain text from the author, line breaks kept; empty when there is none.
+  connector:
+    $ref: ./ConnectorId.yaml
+  query:
+    type: string
+    description: The query string in the platform's own syntax.
+  schedule:
+    $ref: ./Schedule.yaml
+  trackedTypes:
+    type: array
+    description: "The Observable types that count as new (glossary: Tracked Observable types)."
+    items:
+      $ref: ./ObservableType.yaml
+  labels:
+    type: array
+    items:
+      type: string
+  folderId:
+    description: The Folder the Query sits in; null at the top level.
+    type: [string, "null"]
+    format: uuid
+  status:
+    $ref: ./QueryStatus.yaml
+  maxResults:
+    type: integer
+    description: "The most Results one Run fetches; a Run that stops there is capped (glossary: Max results)."
+  nextRunAt:
+    description: When the next Run is queued (UTC); null when paused, or when the Schedule has no Run within a year.
+    type: [string, "null"]
+    format: date-time
+  lastRunAt:
+    description: When the Query's last Run ended, succeeded or failed (UTC); null when none has. Skipped Runs do not count.
+    type: [string, "null"]
+    format: date-time
+  author:
+    type: object
+    required: [id, displayName]
+    properties:
+      id:
+        type: string
+        format: uuid
+      displayName:
+        type: string
+  createdAt:
+    type: string
+    format: date-time
+  updatedAt:
+    type: string
+    format: date-time
+  confidence:
+    $ref: ./Confidence.yaml
+  tlp:
+    $ref: ./TlpMarking.yaml

@@ -1,0 +1,52 @@
+get:
+  operationId: listEvents
+  tags: [monitoring]
+  summary: A Query's Events
+  description: By date and time, each with its exposure change. Every signed-in user may read them.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  responses:
+    "200":
+      description: The Events.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [items]
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../components/schemas/Event.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+post:
+  operationId: createEvent
+  tags: [monitoring]
+  summary: Mark an Event on a Query
+  description: The Query's author or an Admin.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/NewEvent.yaml
+  responses:
+    "201":
+      description: The new Event.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Event.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

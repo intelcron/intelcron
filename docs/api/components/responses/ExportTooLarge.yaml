@@ -1,0 +1,6 @@
+description: >-
+  The export would have more than 100,000 rows; `detail` says how many. Narrow the filters and try again.
+content:
+  application/problem+json:
+    schema:
+      $ref: ../schemas/Problem.yaml

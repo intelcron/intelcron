@@ -1,0 +1,17 @@
+get:
+  operationId: listConnectors
+  tags: [collection]
+  summary: List the Connector catalog
+  description: |
+    The platforms IntelCron can query: name, description, links and quota unit, plus whether each is
+    enabled for the Organization, where its Organization API key comes from, and whether the signed-in
+    user has a personal key. Keys show only their last 4 characters. Any signed-in user may read it.
+  responses:
+    "200":
+      description: All Connectors, in a fixed order.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ConnectorList.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

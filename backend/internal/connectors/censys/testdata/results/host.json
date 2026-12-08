@@ -1,0 +1,48 @@
+{
+  "host_v1": {
+    "resource": {
+      "ip": "192.0.2.10",
+      "autonomous_system": {
+        "asn": 64500,
+        "name": "EXAMPLE-NET",
+        "bgp_prefix": "192.0.2.0/24",
+        "country_code": "NL"
+      },
+      "location": {
+        "country": "Netherlands",
+        "country_code": "NL"
+      },
+      "dns": {
+        "names": [
+          "plc.example.org"
+        ]
+      },
+      "service_count": 3,
+      "services": [
+        {
+          "port": 102,
+          "transport_protocol": "tcp",
+          "protocol": "S7"
+        },
+        {
+          "port": 443,
+          "transport_protocol": "tcp",
+          "protocol": "HTTP"
+        },
+        {
+          "port": 161,
+          "transport_protocol": "udp",
+          "protocol": "SNMP"
+        }
+      ]
+    },
+    "matched_services": [
+      {
+        "port": 102,
+        "transport_protocol": "tcp",
+        "protocol": "S7"
+      }
+    ],
+    "extensions": {}
+  }
+}

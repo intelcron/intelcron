@@ -1,0 +1,9 @@
+type: object
+required: [observables]
+properties:
+  observables:
+    type: array
+    minItems: 1
+    maxItems: 500
+    items:
+      $ref: ./ObservableRef.yaml

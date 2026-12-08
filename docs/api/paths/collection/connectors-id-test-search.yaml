@@ -1,0 +1,54 @@
+post:
+  operationId: runTestSearch
+  tags: [collection]
+  summary: Run a Test search
+  description: |
+    Analysts and Admins. Runs the first page of a search with your key (your own, else the Organization key)
+    through the Connector's shared rate limit, synchronously, within about 30 seconds (ADR-0009). Spends
+    quota; stores nothing. A repeated Idempotency-Key within 24 hours is refused (409), so a retried request
+    never spends quota twice. Shodan only for now.
+  parameters:
+    - $ref: ../../components/parameters/ConnectorIdPath.yaml
+    - name: Idempotency-Key
+      in: header
+      required: true
+      description: A new random value per Test search (e.g. a UUID).
+      schema:
+        type: string
+        maxLength: 255
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/TestSearchRequest.yaml
+  responses:
+    "200":
+      description: The Test search result.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/TestSearchResult.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    "429":
+      description: The Connector's shared rate limit is busy, or the platform is rate limiting.
+      headers:
+        Retry-After:
+          description: Seconds to wait.
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: ../../components/schemas/Problem.yaml
+    "502":
+      $ref: ../../components/responses/Problem.yaml
+    "504":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

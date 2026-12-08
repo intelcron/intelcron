@@ -1,0 +1,43 @@
+type: object
+description: >-
+  Changes to a Query; fields left out stay as they are. The Connector cannot change (Results and Observables depend
+  on it). Changing the query string keeps the history, which then covers both query strings. Changing the
+  Schedule sets the next Run to the new Schedule's next time; resuming a paused Query runs it at its next
+  Schedule time.
+properties:
+  name:
+    type: string
+    maxLength: 200
+  description:
+    type: string
+    maxLength: 2000
+    description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
+  query:
+    type: string
+    maxLength: 2000
+  schedule:
+    $ref: ./Schedule.yaml
+  trackedTypes:
+    type: array
+    items:
+      $ref: ./ObservableType.yaml
+  labels:
+    type: array
+    maxItems: 20
+    items:
+      type: string
+      maxLength: 50
+  folderId:
+    type: string
+    maxLength: 36
+    description: A Folder id, or an empty string for the top level (left out keeps the Folder).
+  status:
+    $ref: ./QueryStatus.yaml
+  maxResults:
+    type: integer
+    minimum: 1
+    maximum: 10000
+  confidence:
+    $ref: ./Confidence.yaml
+  tlp:
+    $ref: ./TlpMarking.yaml

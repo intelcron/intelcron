@@ -1,0 +1,26 @@
+post:
+  operationId: markFalsePositives
+  tags: [intel]
+  summary: Mark Observables of a Query as False positives
+  description: >-
+    For this Query (default) or the whole Organization. The Query's author or an Admin; an Organization-wide mark
+    may also be set by any Analyst who may mark on this Query. Marking again replaces the reason and note.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/MarkFalsePositives.yaml
+  responses:
+    "204":
+      description: Marked.
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

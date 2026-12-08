@@ -1,0 +1,24 @@
+post:
+  operationId: createFolder
+  tags: [monitoring]
+  summary: Create a Folder
+  description: Analysts and Admins. Folders are Organization-wide; names are unique within their parent (409).
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/NewFolder.yaml
+  responses:
+    "201":
+      description: The new Folder.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Folder.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

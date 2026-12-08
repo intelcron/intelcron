@@ -1,0 +1,28 @@
+get:
+  operationId: listQueryAlerts
+  tags: [alerting]
+  summary: The Alerts a Query's rules fired
+  description: Newest first; everyone who can read the Query.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+    - name: status
+      in: query
+      required: false
+      description: Only open or only acknowledged Alerts (default both).
+      schema:
+        $ref: ../../components/schemas/AlertStatus.yaml
+    - $ref: ../../components/parameters/Page.yaml
+    - $ref: ../../components/parameters/PageSize.yaml
+  responses:
+    "200":
+      description: One page of Alerts.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/AlertList.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

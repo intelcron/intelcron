@@ -1,0 +1,19 @@
+type: object
+required: [type, channelId]
+properties:
+  type:
+    $ref: ./AlertRuleType.yaml
+  channelId:
+    type: string
+    format: uuid
+  enabled:
+    type: boolean
+    description: On when left out.
+  newHitTypes:
+    type: array
+    items:
+      $ref: ./ObservableType.yaml
+  volume:
+    $ref: ./VolumeCondition.yaml
+  sensitivity:
+    $ref: ./AnomalySensitivity.yaml

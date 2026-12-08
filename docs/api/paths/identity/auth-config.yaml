@@ -1,0 +1,15 @@
+get:
+  operationId: getAuthConfig
+  tags: [identity]
+  summary: How users sign in
+  description: Whether single sign-on is on and who may sign in with a password. Public, for the sign-in page.
+  security: []
+  responses:
+    "200":
+      description: The sign-in options.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/AuthConfig.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

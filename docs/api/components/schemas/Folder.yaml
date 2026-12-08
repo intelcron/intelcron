@@ -1,0 +1,13 @@
+type: object
+description: "An Organization-wide, nestable grouping of Queries (glossary: Folder)."
+required: [id, name, parentId]
+properties:
+  id:
+    type: string
+    format: uuid
+  name:
+    type: string
+  parentId:
+    description: The parent Folder; null at the top level.
+    type: [string, "null"]
+    format: uuid

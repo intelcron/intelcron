@@ -1,0 +1,16 @@
+type: object
+description: How users sign in on this instance (ADR-0010), for the sign-in page.
+required: [passwordSignIn]
+properties:
+  passwordSignIn:
+    type: string
+    description: "`everyone`, or `admins` when only Admins may use a password (INTELCRON_LOCAL_SIGNIN=admins)."
+    enum: [everyone, admins]
+  sso:
+    type: object
+    description: Present when single sign-on is configured.
+    required: [name]
+    properties:
+      name:
+        type: string
+        description: For the button, "Sign in with <name>".

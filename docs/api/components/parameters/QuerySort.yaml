@@ -1,0 +1,5 @@
+name: sort
+in: query
+description: "`createdAt.desc` (default), `createdAt.asc`, `name.asc` or `name.desc`."
+schema:
+  type: string

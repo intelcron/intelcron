@@ -1,0 +1,19 @@
+type: object
+description: The Organization's bot token for Slack or Mattermost, shown only as its source and last 4 characters.
+required: [source, envVar]
+properties:
+  source:
+    type: string
+    description: "`env`: from the environment variable (read-only here); `stored`: entered by an Admin; `none`."
+    enum: [env, stored, none]
+  last4:
+    type: string
+    description: The token's last 4 characters, when there is a token.
+  envVar:
+    type: string
+    description: The environment variable that may hold the token.
+    examples: [SLACK_BOT_TOKEN]
+  serverUrl:
+    description: Mattermost only, the server's address; null for Slack or when not set.
+    type: [string, "null"]
+    format: uri

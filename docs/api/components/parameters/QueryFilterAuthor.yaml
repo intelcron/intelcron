@@ -1,0 +1,5 @@
+name: author
+in: query
+description: Comma-separated author (user) ids.
+schema:
+  type: string

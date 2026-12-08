@@ -1,0 +1,24 @@
+post:
+  operationId: unmarkFalsePositives
+  tags: [intel]
+  summary: Remove False positive marks from Observables of a Query
+  description: Removes the marks that apply on this Query, its own and the Organization's. Same people as marking.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/UnmarkFalsePositives.yaml
+  responses:
+    "204":
+      description: Unmarked.
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

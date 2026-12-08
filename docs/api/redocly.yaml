@@ -1,0 +1,10 @@
+# Redocly CLI config for the API spec (ADR-0009). Run via `task generate` / `npm run api:lint`.
+extends:
+  - recommended
+rules:
+  operation-operationId: error
+  operation-tag-defined: error
+  no-server-example.com: off
+  # Every operation has a `default` RFC 9457 problem response; explicit 4XX entries are added where an
+  # operation has specific client errors (validation, not found, conflict).
+  operation-4xx-response: off

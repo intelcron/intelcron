@@ -1,0 +1,45 @@
+get:
+  operationId: listChannels
+  tags: [alerting]
+  summary: The Organization's Channels
+  description: Every Channel, by name. All signed-in users may read them (Alert rules show their Channel).
+  responses:
+    "200":
+      description: All Channels.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [items]
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: ../../components/schemas/Channel.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+post:
+  operationId: createChannel
+  tags: [alerting]
+  summary: Add a Channel (Admins)
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/NewChannel.yaml
+  responses:
+    "201":
+      description: The new Channel.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Channel.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

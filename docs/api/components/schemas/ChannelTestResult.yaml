@@ -1,0 +1,7 @@
+type: object
+description: A test message that was accepted.
+required: [sentAt]
+properties:
+  sentAt:
+    type: string
+    format: date-time

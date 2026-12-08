@@ -1,0 +1,22 @@
+post:
+  operationId: previewSchedule
+  tags: [monitoring]
+  summary: Check a Schedule and preview its Runs
+  description: Runs per month and the next Run times, for the quota estimate on Create Query. Any signed-in user.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/Schedule.yaml
+  responses:
+    "200":
+      description: The preview.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/SchedulePreview.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

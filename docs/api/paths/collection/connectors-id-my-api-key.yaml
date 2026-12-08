@@ -1,0 +1,48 @@
+put:
+  operationId: setPersonalApiKey
+  tags: [collection]
+  summary: Set your own API key for a Connector
+  description: |
+    Analysts and Admins. Your Runs and Test searches use it instead of the Organization key. Stored
+    encrypted; 409 when keys cannot be stored (INTELCRON_SECRET_KEY is not set).
+  parameters:
+    - $ref: ../../components/parameters/ConnectorIdPath.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/ApiKeyRequest.yaml
+  responses:
+    "200":
+      description: The Connector with the new key state.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Connector.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+delete:
+  operationId: removePersonalApiKey
+  tags: [collection]
+  summary: Remove your own API key for a Connector
+  description: Analysts and Admins.
+  parameters:
+    - $ref: ../../components/parameters/ConnectorIdPath.yaml
+  responses:
+    "200":
+      description: The Connector with the new key state.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Connector.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

@@ -1,0 +1,270 @@
+{
+  "scope": "user",
+  "limits": {
+    "search": {
+      "day": {
+        "limit": 1000,
+        "percent": 0,
+        "remaining": 1000,
+        "used": 0
+      },
+      "hour": {
+        "limit": 1000,
+        "percent": 0,
+        "remaining": 1000,
+        "used": 0
+      },
+      "minute": {
+        "limit": 120,
+        "percent": 0,
+        "remaining": 120,
+        "used": 0
+      },
+      "lastIP": "203.0.113.7",
+      "lastActivity": "2026-11-30T11:22:06.161Z"
+    },
+    "multisearch": {
+      "day": {
+        "limit": 1000,
+        "percent": 0,
+        "remaining": 1000,
+        "used": 0
+      },
+      "hour": {
+        "limit": 1000,
+        "percent": 0,
+        "remaining": 1000,
+        "used": 0
+      },
+      "minute": {
+        "limit": 120,
+        "percent": 0,
+        "remaining": 120,
+        "used": 0
+      }
+    },
+    "retrieve": {
+      "day": {
+        "limit": 10000,
+        "percent": 0,
+        "remaining": 10000,
+        "used": 0
+      },
+      "hour": {
+        "limit": 5000,
+        "percent": 0,
+        "remaining": 5000,
+        "used": 0
+      },
+      "minute": {
+        "limit": 120,
+        "percent": 0,
+        "remaining": 120,
+        "used": 0
+      }
+    },
+    "public": {
+      "day": {
+        "limit": 5000,
+        "percent": 0,
+        "remaining": 5000,
+        "used": 0
+      },
+      "hour": {
+        "limit": 500,
+        "percent": 0,
+        "remaining": 500,
+        "used": 0
+      },
+      "minute": {
+        "limit": 60,
+        "percent": 0,
+        "remaining": 60,
+        "used": 0
+      }
+    },
+    "unlisted": {
+      "day": {
+        "limit": 1000,
+        "percent": 0,
+        "remaining": 1000,
+        "used": 0
+      },
+      "hour": {
+        "limit": 100,
+        "percent": 0,
+        "remaining": 100,
+        "used": 0
+      },
+      "minute": {
+        "limit": 60,
+        "percent": 0,
+        "remaining": 60,
+        "used": 0
+      }
+    },
+    "private": {
+      "day": {
+        "limit": 50,
+        "percent": 0,
+        "remaining": 50,
+        "used": 0
+      },
+      "hour": {
+        "limit": 50,
+        "percent": 0,
+        "remaining": 50,
+        "used": 0
+      },
+      "minute": {
+        "limit": 5,
+        "percent": 0,
+        "remaining": 5,
+        "used": 0
+      }
+    },
+    "files.public": {
+      "day": {
+        "limit": 5000,
+        "percent": 0,
+        "remaining": 5000,
+        "used": 0
+      },
+      "hour": {
+        "limit": 500,
+        "percent": 0,
+        "remaining": 500,
+        "used": 0
+      },
+      "minute": {
+        "limit": 60,
+        "percent": 0,
+        "remaining": 60,
+        "used": 0
+      }
+    },
+    "files.unlisted": {
+      "day": {
+        "limit": 1000,
+        "percent": 0,
+        "remaining": 1000,
+        "used": 0
+      },
+      "hour": {
+        "limit": 100,
+        "percent": 0,
+        "remaining": 100,
+        "used": 0
+      },
+      "minute": {
+        "limit": 60,
+        "percent": 0,
+        "remaining": 60,
+        "used": 0
+      }
+    },
+    "files.private": {
+      "day": {
+        "limit": 50,
+        "percent": 0,
+        "remaining": 50,
+        "used": 0
+      },
+      "hour": {
+        "limit": 50,
+        "percent": 0,
+        "remaining": 50,
+        "used": 0
+      },
+      "minute": {
+        "limit": 5,
+        "percent": 0,
+        "remaining": 5,
+        "used": 0
+      }
+    },
+    "livescan": {
+      "day": {
+        "limit": 0,
+        "percent": 100,
+        "remaining": 0,
+        "used": 0
+      },
+      "hour": {
+        "limit": 0,
+        "percent": 100,
+        "remaining": 0,
+        "used": 0
+      },
+      "minute": {
+        "limit": 0,
+        "percent": 100,
+        "remaining": 0,
+        "used": 0
+      }
+    },
+    "malicious": {
+      "day": {
+        "limit": 1440000,
+        "percent": 0,
+        "remaining": 1440000,
+        "used": 0
+      },
+      "hour": {
+        "limit": 60000,
+        "percent": 0,
+        "remaining": 60000,
+        "used": 0
+      },
+      "minute": {
+        "limit": 1000,
+        "percent": 0,
+        "remaining": 1000,
+        "used": 0
+      },
+      "lastIP": "203.0.113.7",
+      "lastActivity": "2026-11-30T11:22:06.186Z"
+    },
+    "features": [],
+    "queryVisibility": [
+      "public"
+    ],
+    "queryableFields": [
+      "asn",
+      "asnname.*",
+      "canonical.*",
+      "country",
+      "date",
+      "domain.*",
+      "filename.*",
+      "files.*",
+      "hash",
+      "indexedat",
+      "ip",
+      "page.*",
+      "server",
+      "stats.*",
+      "task.*",
+      "team",
+      "updatedat",
+      "user"
+    ],
+    "files.queryableFields": [
+      "date",
+      "fileName",
+      "fileSize",
+      "image.*",
+      "md5",
+      "mimeType",
+      "sha1",
+      "sha256",
+      "submissions.*",
+      "team",
+      "type",
+      "user",
+      "visibility"
+    ],
+    "products": [],
+    "maxSearchResults": 1000
+  }
+}

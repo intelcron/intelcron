@@ -1,0 +1,32 @@
+type: object
+description: >-
+  A Unified view's key numbers and who found what, within the members' Tracked Observable types together and without
+  False positives.
+required: [distinct, overlapPct, newObservables7d, members]
+properties:
+  distinct:
+    type: integer
+    description: Distinct Observables across the members.
+  overlapPct:
+    type: integer
+    description: Share (0–100, rounded) of distinct Observables found by more than one member.
+  newObservables7d:
+    type: integer
+    description: >-
+      Observables new in the view in the last 7 days: first seen by a member then, and not already seen by a member
+      before it joined the view.
+  members:
+    type: array
+    description: Per member Query, by name.
+    items:
+      type: object
+      required: [query, found, unique]
+      properties:
+        query:
+          $ref: ./ViewObservableQuery.yaml
+        found:
+          type: integer
+          description: Distinct Observables this member found.
+        unique:
+          type: integer
+          description: Of which no other member found.

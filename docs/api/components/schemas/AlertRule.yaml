@@ -1,0 +1,45 @@
+type: object
+description: >-
+  A condition on a Query that triggers Alerts, sent to one Channel (glossary: Alert rule). Only the fields of
+  its type are set. Evaluated when a Run completes; Asset hit fires once Assets exist.
+required: [id, type, enabled, channel, newHitTypes, version, createdAt, updatedAt]
+properties:
+  id:
+    type: string
+    format: uuid
+  type:
+    $ref: ./AlertRuleType.yaml
+  enabled:
+    type: boolean
+    description: Off rules are kept but do not fire.
+  channel:
+    $ref: ./Channel.yaml
+  newHitTypes:
+    type: array
+    description: New hit only; the Tracked Observable types it fires on (empty = all of the Query's tracked types).
+    items:
+      $ref: ./ObservableType.yaml
+  volume:
+    $ref: ./VolumeCondition.yaml
+  sensitivity:
+    $ref: ./AnomalySensitivity.yaml
+  version:
+    type: string
+    description: Send it as If-Match to change the rule (ADR-0009).
+  createdAt:
+    type: string
+    format: date-time
+  updatedAt:
+    type: string
+    format: date-time
+  learning:
+    description: >-
+      Anomaly only, while it cannot fire yet: how many complete Runs the Query has of the 14 it needs. Null
+      otherwise.
+    type: [object, "null"]
+    required: [runs, needed]
+    properties:
+      runs:
+        type: integer
+      needed:
+        type: integer

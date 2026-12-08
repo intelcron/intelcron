@@ -1,0 +1,3 @@
+type: string
+description: "Observable type (glossary: Observable): IP, domain, URL, hash, ASN, open port/service."
+enum: [ip, domain, url, hash, asn, port]

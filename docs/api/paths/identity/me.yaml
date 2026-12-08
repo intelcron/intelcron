@@ -1,0 +1,13 @@
+get:
+  operationId: getMe
+  tags: [identity]
+  summary: The signed-in user
+  responses:
+    "200":
+      description: The signed-in user and their role.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Me.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

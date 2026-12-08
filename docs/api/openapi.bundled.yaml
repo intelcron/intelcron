@@ -1,0 +1,4346 @@
+openapi: 3.1.0
+info:
+  title: IntelCron API
+  version: 0.1.0
+  summary: Scheduled threat-intel Queries, Observables, Unified views and Alerts.
+  description: |
+    Contract-first REST API (ADR-0009). This file is the source of truth; paths live per bounded
+    context in `paths/<context>/`. `openapi.bundled.yaml` is generated from it (`task generate`).
+  license:
+    name: FSL-1.1-ALv2
+    identifier: FSL-1.1-ALv2
+servers:
+  - url: /api/v1
+security:
+  - session: []
+tags:
+  - name: alerting
+    description: Channels and Alert rules (bounded context `alerting`).
+  - name: collection
+    description: Connectors, fetching, rate limits and quota (bounded context `collection`).
+  - name: identity
+    description: Signing in, sessions and users (bounded context `identity`).
+  - name: intel
+    description: Observables, sightings and False positives (bounded context `intel`).
+  - name: monitoring
+    description: Queries, Schedules, Folders, Runs, Events and Unified views (bounded context `monitoring`).
+paths:
+  /channels:
+    get:
+      operationId: listChannels
+      tags:
+        - alerting
+      summary: The Organization's Channels
+      description: Every Channel, by name. All signed-in users may read them (Alert rules show their Channel).
+      responses:
+        '200':
+          description: All Channels.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Channel'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createChannel
+      tags:
+        - alerting
+      summary: Add a Channel (Admins)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewChannel'
+      responses:
+        '201':
+          description: The new Channel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /channels/{channelId}:
+    patch:
+      operationId: updateChannel
+      tags:
+        - alerting
+      summary: Change a Channel (Admins)
+      description: Alert rules using it send to the changed destination from then on.
+      parameters:
+        - $ref: '#/components/parameters/ChannelId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelChange'
+      responses:
+        '200':
+          description: The changed Channel.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteChannel
+      tags:
+        - alerting
+      summary: Delete a Channel (Admins)
+      description: Not possible while Alert rules use it (409).
+      parameters:
+        - $ref: '#/components/parameters/ChannelId'
+      responses:
+        '204':
+          description: Deleted.
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /channels/{channelId}/test:
+    post:
+      operationId: testChannel
+      tags:
+        - alerting
+      summary: Send a test message to a Channel (Admins)
+      description: Sends one short message through the Channel's kind (email over the instance's SMTP server, Slack or Mattermost with the Organization's bot token), so an Admin can see that Alerts will arrive. 409 when that kind is not set up yet; 502 when the platform refused the message or could not be reached (the detail says why).
+      parameters:
+        - $ref: '#/components/parameters/ChannelId'
+      responses:
+        '200':
+          description: The message was accepted by the mail server or platform.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelTestResult'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /channel-integrations:
+    get:
+      operationId: getChannelIntegrations
+      tags:
+        - alerting
+      summary: How each Channel kind sends (Admins)
+      description: Email uses the instance's SMTP server (environment variables only); Slack and Mattermost use a bot token of the Organization, from an environment variable or entered by an Admin (stored encrypted, shown only as its last 4 characters).
+      responses:
+        '200':
+          description: The state per Channel kind.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelIntegrations'
+        '403':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /channel-integrations/{kind}:
+    put:
+      operationId: setChannelIntegration
+      tags:
+        - alerting
+      summary: Set the Organization's Slack or Mattermost bot token (Admins)
+      description: Stores the token encrypted (never shown again). 409 when an environment variable sets it, or when tokens cannot be stored (no INTELCRON_SECRET_KEY).
+      parameters:
+        - $ref: '#/components/parameters/IntegrationKind'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrationTokenChange'
+      responses:
+        '200':
+          description: The state per Channel kind after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelIntegrations'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removeChannelIntegration
+      tags:
+        - alerting
+      summary: Remove the stored Slack or Mattermost bot token (Admins)
+      description: Channels of that kind cannot send until a token is set again. A token from an environment variable stays.
+      parameters:
+        - $ref: '#/components/parameters/IntegrationKind'
+      responses:
+        '200':
+          description: The state per Channel kind after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelIntegrations'
+        '403':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /connectors:
+    get:
+      operationId: listConnectors
+      tags:
+        - collection
+      summary: List the Connector catalog
+      description: |
+        The platforms IntelCron can query: name, description, links and quota unit, plus whether each is
+        enabled for the Organization, where its Organization API key comes from, and whether the signed-in
+        user has a personal key. Keys show only their last 4 characters. Any signed-in user may read it.
+      responses:
+        '200':
+          description: All Connectors, in a fixed order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectorList'
+        default:
+          $ref: '#/components/responses/Problem'
+  /connectors/{connectorId}:
+    patch:
+      operationId: updateConnector
+      tags:
+        - collection
+      summary: Enable or disable a Connector for the Organization
+      description: Admins only.
+      parameters:
+        - $ref: '#/components/parameters/ConnectorIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectorUpdate'
+      responses:
+        '200':
+          description: The Connector after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connector'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /connectors/{connectorId}/api-key:
+    put:
+      operationId: setOrganizationApiKey
+      tags:
+        - collection
+      summary: Set the Organization's API key for a Connector
+      description: |
+        Admins only. Stored encrypted (ADR-0010). 409 when the key comes from an environment variable (change it
+        there) or when keys cannot be stored (INTELCRON_SECRET_KEY is not set).
+      parameters:
+        - $ref: '#/components/parameters/ConnectorIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiKeyRequest'
+      responses:
+        '200':
+          description: The Connector with the new key state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connector'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removeOrganizationApiKey
+      tags:
+        - collection
+      summary: Remove the Organization's stored API key for a Connector
+      description: Admins only. A key from an environment variable stays.
+      parameters:
+        - $ref: '#/components/parameters/ConnectorIdPath'
+      responses:
+        '200':
+          description: The Connector with the new key state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connector'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /connectors/{connectorId}/my-api-key:
+    put:
+      operationId: setPersonalApiKey
+      tags:
+        - collection
+      summary: Set your own API key for a Connector
+      description: |
+        Analysts and Admins. Your Runs and Test searches use it instead of the Organization key. Stored
+        encrypted; 409 when keys cannot be stored (INTELCRON_SECRET_KEY is not set).
+      parameters:
+        - $ref: '#/components/parameters/ConnectorIdPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApiKeyRequest'
+      responses:
+        '200':
+          description: The Connector with the new key state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connector'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removePersonalApiKey
+      tags:
+        - collection
+      summary: Remove your own API key for a Connector
+      description: Analysts and Admins.
+      parameters:
+        - $ref: '#/components/parameters/ConnectorIdPath'
+      responses:
+        '200':
+          description: The Connector with the new key state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connector'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /connectors/{connectorId}/key-check:
+    post:
+      operationId: checkApiKey
+      tags:
+        - collection
+      summary: Check the API key your searches would use
+      description: |
+        Analysts and Admins. Asks the platform about the key (your own, else the Organization key) without
+        spending quota, and returns its plan and usage. Shodan only for now (409 for the others, and when the
+        Connector is disabled or has no key); 502 when the platform cannot be reached.
+      parameters:
+        - $ref: '#/components/parameters/ConnectorIdPath'
+      responses:
+        '200':
+          description: The check result (also when the platform rejects the key).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeyCheck'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /connectors/{connectorId}/test-search:
+    post:
+      operationId: runTestSearch
+      tags:
+        - collection
+      summary: Run a Test search
+      description: |
+        Analysts and Admins. Runs the first page of a search with your key (your own, else the Organization key)
+        through the Connector's shared rate limit, synchronously, within about 30 seconds (ADR-0009). Spends
+        quota; stores nothing. A repeated Idempotency-Key within 24 hours is refused (409), so a retried request
+        never spends quota twice. Shodan only for now.
+      parameters:
+        - $ref: '#/components/parameters/ConnectorIdPath'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: A new random value per Test search (e.g. a UUID).
+          schema:
+            type: string
+            maxLength: 255
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestSearchRequest'
+      responses:
+        '200':
+          description: The Test search result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestSearchResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        '429':
+          description: The Connector's shared rate limit is busy, or the platform is rate limiting.
+          headers:
+            Retry-After:
+              description: Seconds to wait.
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '502':
+          $ref: '#/components/responses/Problem'
+        '504':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries:
+    get:
+      operationId: listQueries
+      tags:
+        - monitoring
+      summary: List the Organization's Queries
+      description: Everybody signed in sees all Queries. Filters and sort use the UI's URL format (ADR-0009).
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/QueryFilterConnector'
+        - $ref: '#/components/parameters/QueryFilterAuthor'
+        - $ref: '#/components/parameters/QueryFilterLabel'
+        - $ref: '#/components/parameters/QueryFilterStatus'
+        - $ref: '#/components/parameters/QueryFilterFolder'
+        - $ref: '#/components/parameters/SearchQ'
+        - $ref: '#/components/parameters/QuerySort'
+      responses:
+        '200':
+          description: One page of Queries and the filter options.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createQuery
+      tags:
+        - monitoring
+      summary: Create a Query
+      description: Analysts and Admins. The signed-in user is the author.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewQuery'
+      responses:
+        '201':
+          description: The new Query.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Query'
+        '400':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}:
+    get:
+      operationId: getQuery
+      tags:
+        - monitoring
+      summary: One Query
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      responses:
+        '200':
+          description: The Query, with its version in ETag.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Query'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateQuery
+      tags:
+        - monitoring
+      summary: Change a Query
+      description: Admins change any Query, Analysts their own. Needs If-Match with the ETag from GET; without it 428, and 412 when the Query changed meanwhile.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - name: If-Match
+          in: header
+          description: The ETag of the version this change is based on.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QueryChange'
+      responses:
+        '200':
+          description: The changed Query, with its new version in ETag.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Query'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '412':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteQuery
+      tags:
+        - monitoring
+      summary: Delete a Query
+      description: 'Admins delete any Query, Analysts their own. A soft delete: the Query is paused and marked deleted, it leaves the Queries overview and its page cannot be opened anymore, but its Observables stay in the Observables overview and its Runs, Alert rules, Events and False positive marks stay stored. It cannot be restored.'
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      responses:
+        '204':
+          description: Deleted.
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/runs:
+    get:
+      operationId: listRuns
+      tags:
+        - monitoring
+      summary: A Query's Runs
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of Runs, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: runNow
+      tags:
+        - monitoring
+      summary: Run a Query now
+      description: 'Queues a Run right away, outside the Schedule (which does not move). Admins run any Query, Analysts their own. Spends quota, so it needs an Idempotency-Key: a retried request with the same key returns the Run it already started. 409 when the Query already has a queued or running Run, is paused, or its Connector is disabled. Poll the Runs list for its progress (ADR-0009).'
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      responses:
+        '202':
+          description: The queued Run.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/events:
+    get:
+      operationId: listEvents
+      tags:
+        - monitoring
+      summary: A Query's Events
+      description: By date and time, each with its exposure change. Every signed-in user may read them.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      responses:
+        '200':
+          description: The Events.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Event'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createEvent
+      tags:
+        - monitoring
+      summary: Mark an Event on a Query
+      description: The Query's author or an Admin.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewEvent'
+      responses:
+        '201':
+          description: The new Event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/events/{eventId}:
+    patch:
+      operationId: updateEvent
+      tags:
+        - monitoring
+      summary: Change an Event
+      description: The Query's author or an Admin.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - $ref: '#/components/parameters/EventId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventChange'
+      responses:
+        '200':
+          description: The changed Event.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteEvent
+      tags:
+        - monitoring
+      summary: Remove an Event
+      description: The Query's author or an Admin.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - $ref: '#/components/parameters/EventId'
+      responses:
+        '204':
+          description: Removed.
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/observables:
+    get:
+      operationId: listQueryObservables
+      tags:
+        - intel
+      summary: A Query's unique Observables
+      description: The unique Observables (type, value) a Query found over its complete Runs, with first and last seen and in how many Runs, and the False positive mark that applies. Filters work like the Observables tab's URL. Facets count the Observables per type and per Last seen bucket after the `show` and `fp` filters.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - name: show
+          in: query
+          description: '`tracked` (default): only the Query''s Tracked Observable types; `all`: every type.'
+          schema:
+            type: string
+            enum:
+              - tracked
+              - all
+            default: tracked
+        - name: type
+          in: query
+          description: Comma-separated Observable types (ip, domain, url, hash, asn, port).
+          schema:
+            type: string
+        - name: lastSeen
+          in: query
+          description: 'Comma-separated Last seen buckets: `24h`, `7d` (1–7 days ago), `30d` (7–30 days), `older`.'
+          schema:
+            type: string
+        - name: fp
+          in: query
+          description: 'False positives: `hide` (default), `include`, or `only`.'
+          schema:
+            type: string
+            enum:
+              - hide
+              - include
+              - only
+        - name: q
+          in: query
+          description: Search in Observable values (case-insensitive).
+          schema:
+            type: string
+            maxLength: 200
+        - name: sort
+          in: query
+          description: '`firstSeen.desc` (default: the newest Observables first); fields `observable`, `type`, `firstSeen`, `lastSeen`, `timesSeen`, each `.asc` or `.desc`.'
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of Observables.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryObservableList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/observables/export:
+    get:
+      operationId: exportQueryObservables
+      tags:
+        - intel
+      summary: Export a Query's Observables as CSV
+      description: The Observables of `GET /queries/{queryId}/observables` with the same filters and sort, one row each. Every signed-in user may export.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - name: show
+          in: query
+          description: '`tracked` (default): only the Query''s Tracked Observable types; `all`: every type.'
+          schema:
+            type: string
+            enum:
+              - tracked
+              - all
+            default: tracked
+        - name: type
+          in: query
+          description: Comma-separated Observable types.
+          schema:
+            type: string
+        - name: lastSeen
+          in: query
+          description: 'Comma-separated Last seen buckets: `24h`, `7d`, `30d`, `older`.'
+          schema:
+            type: string
+        - name: fp
+          in: query
+          description: 'False positives: `hide` (default), `include`, or `only`.'
+          schema:
+            type: string
+            enum:
+              - hide
+              - include
+              - only
+        - name: q
+          in: query
+          description: Search in Observable values (case-insensitive).
+          schema:
+            type: string
+            maxLength: 200
+        - name: sort
+          in: query
+          description: As in `GET /queries/{queryId}/observables`.
+          schema:
+            type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservableCsv'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/ExportTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/false-positives:
+    post:
+      operationId: markFalsePositives
+      tags:
+        - intel
+      summary: Mark Observables of a Query as False positives
+      description: For this Query (default) or the whole Organization. The Query's author or an Admin; an Organization-wide mark may also be set by any Analyst who may mark on this Query. Marking again replaces the reason and note.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkFalsePositives'
+      responses:
+        '204':
+          description: Marked.
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/false-positives/remove:
+    post:
+      operationId: unmarkFalsePositives
+      tags:
+        - intel
+      summary: Remove False positive marks from Observables of a Query
+      description: Removes the marks that apply on this Query, its own and the Organization's. Same people as marking.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnmarkFalsePositives'
+      responses:
+        '204':
+          description: Unmarked.
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/alert-rules:
+    get:
+      operationId: listAlertRules
+      tags:
+        - alerting
+      summary: A Query's Alert rules
+      description: Oldest first. Every signed-in user may read them.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      responses:
+        '200':
+          description: The rules.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AlertRule'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createAlertRule
+      tags:
+        - alerting
+      summary: Add an Alert rule to a Query
+      description: Admins on any Query, Analysts on their own.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewAlertRule'
+      responses:
+        '201':
+          description: The new rule.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRule'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/alert-rules/{ruleId}:
+    patch:
+      operationId: updateAlertRule
+      tags:
+        - alerting
+      summary: Change an Alert rule (incl. on / off)
+      description: Admins on any Query, Analysts on their own. Needs If-Match with the rule's version (428 without, 412 when stale).
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - $ref: '#/components/parameters/AlertRuleId'
+        - name: If-Match
+          in: header
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AlertRuleChange'
+      responses:
+        '200':
+          description: The changed rule.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertRule'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '412':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteAlertRule
+      tags:
+        - alerting
+      summary: Remove an Alert rule
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - $ref: '#/components/parameters/AlertRuleId'
+      responses:
+        '204':
+          description: Removed.
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/alerts:
+    get:
+      operationId: listQueryAlerts
+      tags:
+        - alerting
+      summary: The Alerts a Query's rules fired
+      description: Newest first; everyone who can read the Query.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - name: status
+          in: query
+          required: false
+          description: Only open or only acknowledged Alerts (default both).
+          schema:
+            $ref: '#/components/schemas/AlertStatus'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of Alerts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/alerts/acknowledge:
+    post:
+      operationId: acknowledgeQueryAlerts
+      tags:
+        - alerting
+      summary: Acknowledge open Alerts of a Query (its author and Admins)
+      description: By id, or all of the Query's open Alerts. Acknowledging cannot be undone (for now).
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcknowledgeAlerts'
+      responses:
+        '200':
+          description: How many were acknowledged.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcknowledgeResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /observables:
+    get:
+      operationId: listOrgObservables
+      tags:
+        - intel
+      summary: The Organization's unique Observables
+      description: Every unique Observable (type, value) found by any Query of the Organization, with how many Queries found it, first seen and last observed. Filters are combined with AND, values within one filter with OR. Facets count all Observables of the Organization after the `fp` filter only.
+      parameters:
+        - name: type
+          in: query
+          description: 'Comma-separated Observable types (ip, domain, url, hash, asn, port). With `q`, exactly one type is required: a search always looks in one type, so it reads only that type''s Observables.'
+          schema:
+            type: string
+        - name: connector
+          in: query
+          description: Comma-separated Connectors; an Observable matches when a Query on one of them found it.
+          schema:
+            type: string
+        - name: found
+          in: query
+          description: 'Comma-separated buckets of how many Queries found it: `1`, `2-3`, `4+`.'
+          schema:
+            type: string
+        - name: lastSeen
+          in: query
+          description: 'Comma-separated Last observed buckets: `24h`, `7d` (1–7 days ago), `30d` (7–30 days), `older`.'
+          schema:
+            type: string
+        - name: label
+          in: query
+          description: Comma-separated Labels; an Observable matches when a Query with one of them found it.
+          schema:
+            type: string
+        - name: fp
+          in: query
+          description: 'False positives: `hide` (default), `include`, or `only`. An Observable counts as one when the Organization marked it, or when every Query that found it marked it.'
+          schema:
+            type: string
+            enum:
+              - hide
+              - include
+              - only
+        - name: q
+          in: query
+          description: Search in the values of the Observables of the one type in `type` (case-insensitive). Without exactly one type the request fails with 400 and the pointer `/type`.
+          schema:
+            type: string
+            maxLength: 200
+        - name: sort
+          in: query
+          description: '`lastSeen.desc` (default); fields `observable`, `type`, `queries`, `firstSeen`, `lastSeen`, each `.asc` or `.desc`.'
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of Observables.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrgObservableList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /observables/export:
+    get:
+      operationId: exportOrgObservables
+      tags:
+        - intel
+      summary: Export the Organization's Observables as CSV
+      description: The Observables of `GET /observables` with the same filters and sort, one row per Query that found each (Queries that are deleted are left out). Every signed-in user may export.
+      parameters:
+        - name: type
+          in: query
+          description: Comma-separated Observable types; with `q`, exactly one (as in `GET /observables`).
+          schema:
+            type: string
+        - name: connector
+          in: query
+          description: Comma-separated Connectors; an Observable matches when a Query on one of them found it.
+          schema:
+            type: string
+        - name: found
+          in: query
+          description: 'Comma-separated buckets of how many Queries found it: `1`, `2-3`, `4+`.'
+          schema:
+            type: string
+        - name: lastSeen
+          in: query
+          description: 'Comma-separated Last observed buckets: `24h`, `7d`, `30d`, `older`.'
+          schema:
+            type: string
+        - name: label
+          in: query
+          description: Comma-separated Labels; an Observable matches when a Query with one of them found it.
+          schema:
+            type: string
+        - name: fp
+          in: query
+          description: 'False positives: `hide` (default), `include`, or `only`.'
+          schema:
+            type: string
+            enum:
+              - hide
+              - include
+              - only
+        - name: q
+          in: query
+          description: Search in the values of the one type in `type` (case-insensitive).
+          schema:
+            type: string
+            maxLength: 200
+        - name: sort
+          in: query
+          description: As in `GET /observables`.
+          schema:
+            type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservableCsv'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/ExportTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /observable-sightings:
+    get:
+      operationId: getObservableSightings
+      tags:
+        - intel
+      summary: Where one Observable was seen
+      description: The Queries of the Organization that found an Observable, with first and last seen and how often per Query.
+      parameters:
+        - name: type
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ObservableType'
+        - name: value
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        '200':
+          description: The Observable and its sightings per Query.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservableSightings'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /query-tree:
+    get:
+      operationId: getQueryTree
+      tags:
+        - monitoring
+      summary: Folders and Queries for the "My queries" tree
+      responses:
+        '200':
+          description: All Folders and every Query in brief.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QueryTree'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views:
+    get:
+      operationId: listUnifiedViews
+      tags:
+        - monitoring
+      summary: List the Organization's Unified views
+      description: 'Everybody signed in sees all Unified views, newest first. Filters use the UI''s URL format (ADR-0009): a Connector filter matches views with a member on that Connector; the search matches view and member names.'
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/QueryFilterConnector'
+        - $ref: '#/components/parameters/QueryFilterAuthor'
+        - $ref: '#/components/parameters/SearchQ'
+      responses:
+        '200':
+          description: One page of Unified views and the filter options.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnifiedViewList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createUnifiedView
+      tags:
+        - monitoring
+      summary: Create a Unified view
+      description: Analysts and Admins. The signed-in user is the author. Costs no quota.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewUnifiedView'
+      responses:
+        '201':
+          description: The new Unified view.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnifiedView'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}:
+    get:
+      operationId: getUnifiedView
+      tags:
+        - monitoring
+      summary: One Unified view with its member Queries
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      responses:
+        '200':
+          description: The Unified view, with its version in ETag.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnifiedView'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateUnifiedView
+      tags:
+        - monitoring
+      summary: Rename a Unified view or move it to another Folder
+      description: Its author or an Admin. Needs If-Match with the ETag from GET; without it 428, and 412 when the view changed meanwhile (also by adding or removing a member).
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+        - name: If-Match
+          in: header
+          description: The ETag of the version this change is based on.
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnifiedViewChange'
+      responses:
+        '200':
+          description: The changed view, with its new version in ETag.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnifiedView'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '412':
+          $ref: '#/components/responses/Problem'
+        '428':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteUnifiedView
+      tags:
+        - monitoring
+      summary: Delete a Unified view
+      description: 'Its author or an Admin. Deletes only the view: its Queries, their Observables, Runs and marks stay. It cannot be restored.'
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      responses:
+        '204':
+          description: Deleted.
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}/members:
+    post:
+      operationId: addViewMembers
+      tags:
+        - monitoring
+      summary: Add Queries to a Unified view
+      description: Its author or an Admin. Queries of the Organization that are not deleted and not members yet, up to 50 members in all. Their existing Observables count as already seen in the view. Costs no quota.
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddViewMembers'
+      responses:
+        '200':
+          description: The view with its members, with its new version in ETag.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnifiedView'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}/members/{queryId}:
+    delete:
+      operationId: removeViewMember
+      tags:
+        - monitoring
+      summary: Remove a Query from a Unified view
+      description: 'Its author or an Admin. Only takes the Query out of the view (it keeps running). Not below 2 members: 409.'
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+        - $ref: '#/components/parameters/MemberQueryId'
+      responses:
+        '200':
+          description: The view with its remaining members, with its new version in ETag.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnifiedView'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}/observables:
+    get:
+      operationId: listViewObservables
+      tags:
+        - intel
+      summary: A Unified view's distinct Observables
+      description: The distinct Observables (type, value) of the view's member Queries, with the members that found each, the first to find it, and whether it is a False positive (marked for the Organization, or by every member that found it). Facets count after the `show` and `fp` filters.
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+        - name: show
+          in: query
+          description: '`tracked` (default): only the members'' Tracked Observable types together; `all`: every type.'
+          schema:
+            type: string
+            enum:
+              - tracked
+              - all
+            default: tracked
+        - name: type
+          in: query
+          description: Comma-separated Observable types.
+          schema:
+            type: string
+        - name: connector
+          in: query
+          description: Comma-separated Connectors; an Observable matches when a member on one of them found it.
+          schema:
+            type: string
+        - name: found
+          in: query
+          description: '`several` (found by more than one member Query) or `one`; comma-separated for both.'
+          schema:
+            type: string
+        - name: fp
+          in: query
+          description: 'False positives: `hide` (default), `include`, or `only`.'
+          schema:
+            type: string
+            enum:
+              - hide
+              - include
+              - only
+        - name: q
+          in: query
+          description: Search in Observable values (case-insensitive).
+          schema:
+            type: string
+            maxLength: 200
+        - name: sort
+          in: query
+          description: '`lastSeen.desc` (default); fields `observable`, `type`, `firstSeen`, `lastSeen`, `queries`, each `.asc` or `.desc`.'
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of Observables.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ViewObservableList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}/observables/export:
+    get:
+      operationId: exportViewObservables
+      tags:
+        - intel
+      summary: Export a Unified view's Observables as CSV
+      description: The Observables of `GET /unified-views/{viewId}/observables` with the same filters and sort, one row per member Query that found each. Every signed-in user may export.
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+        - name: show
+          in: query
+          description: '`tracked` (default): only the members'' Tracked Observable types together; `all`: every type.'
+          schema:
+            type: string
+            enum:
+              - tracked
+              - all
+            default: tracked
+        - name: type
+          in: query
+          description: Comma-separated Observable types.
+          schema:
+            type: string
+        - name: connector
+          in: query
+          description: Comma-separated Connectors; an Observable matches when a member on one of them found it.
+          schema:
+            type: string
+        - name: found
+          in: query
+          description: '`several` (found by more than one member Query) or `one`; comma-separated for both.'
+          schema:
+            type: string
+        - name: fp
+          in: query
+          description: 'False positives: `hide` (default), `include`, or `only`.'
+          schema:
+            type: string
+            enum:
+              - hide
+              - include
+              - only
+        - name: q
+          in: query
+          description: Search in Observable values (case-insensitive).
+          schema:
+            type: string
+            maxLength: 200
+        - name: sort
+          in: query
+          description: As in `GET /unified-views/{viewId}/observables`.
+          schema:
+            type: string
+      responses:
+        '200':
+          $ref: '#/components/responses/ObservableCsv'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/ExportTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}/summary:
+    get:
+      operationId: getViewSummary
+      tags:
+        - intel
+      summary: A Unified view's key numbers and who found what
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      responses:
+        '200':
+          description: The view's key numbers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ViewSummary'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}/trend:
+    get:
+      operationId: getViewTrend
+      tags:
+        - intel
+      summary: A Unified view's distinct and new Observables per day
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+        - name: from
+          in: query
+          required: true
+          description: First day (UTC), inclusive.
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          description: Last day (UTC), inclusive; at most 400 days after `from`.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The days with data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ViewTrend'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}/events:
+    get:
+      operationId: listViewEvents
+      tags:
+        - monitoring
+      summary: The Events of a Unified view's member Queries
+      description: By date and time, each with its Query and exposure change (Events belong to a Query). Every signed-in user may read them.
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      responses:
+        '200':
+          description: The Events.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        - query
+                        - event
+                      properties:
+                        query:
+                          $ref: '#/components/schemas/ViewObservableQuery'
+                        event:
+                          $ref: '#/components/schemas/Event'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /folders:
+    post:
+      operationId: createFolder
+      tags:
+        - monitoring
+      summary: Create a Folder
+      description: Analysts and Admins. Folders are Organization-wide; names are unique within their parent (409).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewFolder'
+      responses:
+        '201':
+          description: The new Folder.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /schedules/preview:
+    post:
+      operationId: previewSchedule
+      tags:
+        - monitoring
+      summary: Check a Schedule and preview its Runs
+      description: Runs per month and the next Run times, for the quota estimate on Create Query. Any signed-in user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Schedule'
+      responses:
+        '200':
+          description: The preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulePreview'
+        '400':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /sessions:
+    post:
+      operationId: createSession
+      tags:
+        - identity
+      summary: Sign in with email and password
+      description: |
+        Checks the credentials and starts a session: the response sets the session cookie (ADR-0010).
+        Failed attempts are rate-limited per account and per client address; every failure gives the same
+        generic message.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+      responses:
+        '200':
+          description: Signed in; the session cookie is set.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '401':
+          $ref: '#/components/responses/Problem'
+        '403':
+          description: |
+            Right password, but password sign-in is for Admins only (`INTELCRON_LOCAL_SIGNIN=admins`): sign in
+            with single sign-on.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Too many failed attempts; try again later.
+          headers:
+            Retry-After:
+              description: Seconds until a new attempt is allowed.
+              schema:
+                type: integer
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /sessions/current:
+    delete:
+      operationId: deleteCurrentSession
+      tags:
+        - identity
+      summary: Sign out
+      description: Ends the current session and clears the session cookie.
+      responses:
+        '204':
+          description: Signed out.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookie'
+        default:
+          $ref: '#/components/responses/Problem'
+  /sessions/oidc:
+    get:
+      operationId: startSsoSignIn
+      tags:
+        - identity
+      summary: Sign in with single sign-on (OIDC)
+      description: |
+        A browser navigation, not an API call: redirects to the Organization's identity provider (Authorization
+        Code flow with PKCE, state and nonce; ADR-0010) and sets a short-lived cookie that ties the sign-in to
+        this browser. When the identity provider cannot be reached, redirects to the sign-in page with
+        `ssoError=failed`.
+      security: []
+      parameters:
+        - name: returnUrl
+          in: query
+          description: Path in IntelCron to return to after signing in (anything else becomes `/`).
+          schema:
+            type: string
+      responses:
+        '302':
+          description: To the identity provider (or back to the sign-in page on an error).
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            Set-Cookie:
+              description: The browser binding cookie (`__Host-intelcron_sso`; HttpOnly, Secure, SameSite=Lax, 10 minutes).
+              schema:
+                type: string
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /sessions/oidc/callback:
+    get:
+      operationId: completeSsoSignIn
+      tags:
+        - identity
+      summary: Return from the identity provider
+      description: |
+        The redirect URI registered at the identity provider (`<INTELCRON_PUBLIC_URL>/api/v1/sessions/oidc/callback`).
+        Checks state and browser, exchanges the code, verifies the ID token, finds or creates the user (a new user
+        is a Viewer) and sets the session cookie, then redirects to the return path. On failure it redirects to
+        `/sign-in?ssoError=<code>` with `failed`, `cancelled`, `no-email`, `email-unverified`, `other-identity` or
+        `deactivated`.
+      security: []
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+        - name: state
+          in: query
+          schema:
+            type: string
+        - name: error
+          in: query
+          description: Set by the identity provider instead of `code`, e.g. `access_denied`.
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Signed in (to the return path), or not (to the sign-in page with `ssoError`).
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+            Set-Cookie:
+              $ref: '#/components/headers/SetSessionCookie'
+        default:
+          $ref: '#/components/responses/Problem'
+  /auth-config:
+    get:
+      operationId: getAuthConfig
+      tags:
+        - identity
+      summary: How users sign in
+      description: Whether single sign-on is on and who may sign in with a password. Public, for the sign-in page.
+      security: []
+      responses:
+        '200':
+          description: The sign-in options.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthConfig'
+        default:
+          $ref: '#/components/responses/Problem'
+  /me:
+    get:
+      operationId: getMe
+      tags:
+        - identity
+      summary: The signed-in user
+      responses:
+        '200':
+          description: The signed-in user and their role.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        default:
+          $ref: '#/components/responses/Problem'
+  /password-setup:
+    post:
+      operationId: completePasswordSetup
+      tags:
+        - identity
+      summary: Set a password with a one-time setup link
+      description: |
+        Sets the password of the user the one-time token belongs to (an invitation, a password reset, or the
+        first Admin's link from `intelcron create-admin`), uses up the token and ends the user's sessions. Passwords are 15–128 characters (docs/PRODUCT.md).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordSetupRequest'
+      responses:
+        '204':
+          description: Password set; the user can sign in.
+        '400':
+          $ref: '#/components/responses/Problem'
+        '410':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /users:
+    get:
+      operationId: listUsers
+      tags:
+        - identity
+      summary: List the Organization's users
+      description: Admins only.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: inviteUser
+      tags:
+        - identity
+      summary: Invite a user with a role
+      description: |
+        Admins only. Creates the user (status `invited`) and a one-time invitation link that the Admin passes
+        on; the user chooses a password with it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteUserRequest'
+      responses:
+        '201':
+          description: The new user and their invitation link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitedUser'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /users/{userId}:
+    patch:
+      operationId: updateUser
+      tags:
+        - identity
+      summary: Change a user's role or deactivate / reactivate them
+      description: Admins only. At least one active Admin always remains.
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: The user after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /users/{userId}/password-setup-links:
+    post:
+      operationId: createPasswordSetupLink
+      tags:
+        - identity
+      summary: Make a new one-time password link for a user
+      description: |
+        Admins only. A new invitation while the user never set a password, else a password reset. Earlier
+        unused links of the user stop working. Not for deactivated users (409).
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '201':
+          description: The new link.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordSetupLink'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-intelcron_session
+      description: Server-side session cookie set at sign-in (ADR-0010).
+  schemas:
+    Problem:
+      type: object
+      description: An error, as RFC 9457 problem details (ADR-0009).
+      required:
+        - type
+        - title
+        - status
+      properties:
+        type:
+          type: string
+          format: uri-reference
+          description: Identifies the problem type; "about:blank" when only the HTTP status applies.
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        errors:
+          type: array
+          description: Validation errors, each pointing at the offending part of the request.
+          items:
+            type: object
+            required:
+              - pointer
+              - detail
+            properties:
+              pointer:
+                type: string
+                description: JSON Pointer into the request (RFC 6901).
+              detail:
+                type: string
+    ChannelKind:
+      type: string
+      description: 'Where a Channel sends Alerts (glossary: Channel).'
+      enum:
+        - email
+        - slack
+        - mattermost
+    Channel:
+      type: object
+      description: 'A named notification destination of the Organization (glossary: Channel).'
+      required:
+        - id
+        - name
+        - kind
+        - target
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ChannelKind'
+        target:
+          type: string
+          description: An email address, a Slack channel name (with
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        rules:
+          type: integer
+          description: How many Alert rules use it (in the Channels list).
+        lastDelivery:
+          description: Its latest delivery of Alerts (in the Channels list); null when nothing was sent yet.
+          type:
+            - object
+            - 'null'
+          required:
+            - status
+            - at
+          properties:
+            status:
+              type: string
+              description: '`queued` (also while retrying), `sent` or `failed`.'
+              enum:
+                - queued
+                - sent
+                - failed
+            at:
+              type: string
+              format: date-time
+            error:
+              type: string
+              description: Why it failed, or why the last attempt failed while retrying.
+    NewChannel:
+      type: object
+      required:
+        - name
+        - kind
+        - target
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/ChannelKind'
+        target:
+          type: string
+          maxLength: 320
+    ChannelChange:
+      type: object
+      description: Changes to a Channel; fields left out stay as they are.
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        kind:
+          $ref: '#/components/schemas/ChannelKind'
+        target:
+          type: string
+          maxLength: 320
+    ChannelTestResult:
+      type: object
+      description: A test message that was accepted.
+      required:
+        - sentAt
+      properties:
+        sentAt:
+          type: string
+          format: date-time
+    TokenIntegration:
+      type: object
+      description: The Organization's bot token for Slack or Mattermost, shown only as its source and last 4 characters.
+      required:
+        - source
+        - envVar
+      properties:
+        source:
+          type: string
+          description: '`env`: from the environment variable (read-only here); `stored`: entered by an Admin; `none`.'
+          enum:
+            - env
+            - stored
+            - none
+        last4:
+          type: string
+          description: The token's last 4 characters, when there is a token.
+        envVar:
+          type: string
+          description: The environment variable that may hold the token.
+          examples:
+            - SLACK_BOT_TOKEN
+        serverUrl:
+          description: Mattermost only, the server's address; null for Slack or when not set.
+          type:
+            - string
+            - 'null'
+          format: uri
+    ChannelIntegrations:
+      type: object
+      description: 'How each Channel kind sends Alerts (docs/PRODUCT.md: Channel).'
+      required:
+        - email
+        - slack
+        - mattermost
+        - tokenStorage
+      properties:
+        email:
+          type: object
+          description: The instance's SMTP server, from INTELCRON_SMTP_* environment variables only.
+          required:
+            - configured
+            - from
+          properties:
+            configured:
+              type: boolean
+            from:
+              description: The sender address of Alert emails; null when not configured.
+              type:
+                - string
+                - 'null'
+        slack:
+          $ref: '#/components/schemas/TokenIntegration'
+        mattermost:
+          $ref: '#/components/schemas/TokenIntegration'
+        tokenStorage:
+          type: boolean
+          description: Whether tokens entered here can be stored (INTELCRON_SECRET_KEY is set).
+    IntegrationTokenChange:
+      type: object
+      description: A bot token to store (and, for Mattermost, its server's address).
+      additionalProperties: false
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          minLength: 1
+          maxLength: 512
+        serverUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: Mattermost only (required there), e.g. https://chat.example.org
+    ConnectorId:
+      type: string
+      description: Connector identifier.
+      enum:
+        - shodan
+        - censys
+        - urlscan
+        - virustotal
+    QuotaUnit:
+      type: object
+      description: How the platform counts and limits quota.
+      required:
+        - singular
+        - plural
+        - period
+      properties:
+        singular:
+          type: string
+          examples:
+            - query credit
+        plural:
+          type: string
+          examples:
+            - query credits
+        period:
+          type: string
+          description: The period the platform's limit applies to.
+          enum:
+            - month
+            - day
+    Connector:
+      type: object
+      description: 'One platform IntelCron can query (glossary: Connector), with the Organization''s settings and the signed-in user''s own key.'
+      required:
+        - id
+        - name
+        - description
+        - website
+        - statusUrl
+        - quotaUnit
+        - enabled
+        - organizationKey
+        - personalKey
+        - queries
+        - lastUsedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/ConnectorId'
+        name:
+          type: string
+          examples:
+            - Shodan
+        description:
+          type: string
+        website:
+          type: string
+          format: uri
+        statusUrl:
+          description: The platform's public status page; null when it has none.
+          type:
+            - string
+            - 'null'
+          format: uri
+        quotaUnit:
+          $ref: '#/components/schemas/QuotaUnit'
+        enabled:
+          type: boolean
+          description: Off means its Queries do not run and Test searches on it are blocked (Queries keep their own status).
+        organizationKey:
+          type: object
+          description: The Organization's API key, shown only as its source and last 4 characters (ADR-0010).
+          required:
+            - source
+            - envVar
+          properties:
+            source:
+              type: string
+              description: '`env`: from the environment variable (read-only here); `stored`: entered by an Admin; `none`.'
+              enum:
+                - env
+                - stored
+                - none
+            last4:
+              type: string
+              description: The key's last 4 characters, when there is a key.
+            envVar:
+              type: string
+              description: The environment variable that may hold the key.
+              examples:
+                - SHODAN_API_KEY
+        personalKey:
+          type: object
+          description: The signed-in user's own key, used for their Runs and Test searches instead of the Organization key.
+          required:
+            - set
+          properties:
+            set:
+              type: boolean
+            last4:
+              type: string
+        queries:
+          type: object
+          description: The Organization's Queries on this Connector (deleted ones not counted), and how many are Active.
+          required:
+            - total
+            - active
+          properties:
+            total:
+              type: integer
+              minimum: 0
+            active:
+              type: integer
+              minimum: 0
+        lastUsedAt:
+          description: When IntelCron last called the platform for a Run or a Test search; null when never (key checks do not count).
+          type:
+            - string
+            - 'null'
+          format: date-time
+    ConnectorList:
+      type: object
+      required:
+        - items
+        - keyStorage
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Connector'
+        keyStorage:
+          type: boolean
+          description: Whether API keys can be entered here (needs INTELCRON_SECRET_KEY); keys from environment variables always work.
+    ConnectorUpdate:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+    ApiKeyRequest:
+      type: object
+      description: An API key to store encrypted. It is never returned; responses show only its last 4 characters.
+      required:
+        - apiKey
+      properties:
+        apiKey:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          writeOnly: true
+    KeyCheck:
+      type: object
+      description: |
+        What the platform says about the key your searches would use (your own key, else the Organization key). A
+        check spends no quota.
+      required:
+        - valid
+        - keyUsed
+      properties:
+        valid:
+          type: boolean
+        keyUsed:
+          type: string
+          description: Which key was checked.
+          enum:
+            - personal
+            - env
+            - stored
+        plan:
+          type: string
+          description: The platform's name for the key's plan, when it says.
+        quota:
+          type: object
+          description: Usage this period, in the Connector's quota unit, when the platform reports it.
+          required:
+            - used
+            - limit
+          properties:
+            used:
+              type: integer
+            limit:
+              type: integer
+        detail:
+          type: string
+          description: Why the key is not valid.
+    TestSearchRequest:
+      type: object
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          description: The query string in the platform's own syntax.
+          maxLength: 2000
+    ObservableType:
+      type: string
+      description: 'Observable type (glossary: Observable): IP, domain, URL, hash, ASN, open port/service.'
+      enum:
+        - ip
+        - domain
+        - url
+        - hash
+        - asn
+        - port
+    TestSearchResult:
+      type: object
+      description: |
+        A one-off search's outcome (glossary: Test search). Nothing of it is stored: no Results, Observables or Runs.
+      required:
+        - totalResults
+        - quota
+        - durationMs
+        - keyUsed
+        - observableCounts
+        - sample
+      properties:
+        totalResults:
+          type: integer
+          description: All Results the platform has for the query (a Query's Run would fetch them page by page).
+        quota:
+          type: object
+          description: Quota in the Connector's unit.
+          required:
+            - estimate
+          properties:
+            estimate:
+              type: integer
+              description: The estimated cost of a Test search (shown up front).
+            used:
+              type: integer
+              description: |
+                Measured with the platform before and after, when it reports usage (Shodan). Other searches with the
+                same key at the same moment count too.
+        durationMs:
+          type: integer
+        keyUsed:
+          type: string
+          description: Which key ran the search.
+          enum:
+            - personal
+            - env
+            - stored
+        observableCounts:
+          type: array
+          description: Unique Observables per type in the first page of Results.
+          items:
+            type: object
+            required:
+              - type
+              - count
+            properties:
+              type:
+                $ref: '#/components/schemas/ObservableType'
+              count:
+                type: integer
+        sample:
+          type: array
+          description: The first Results (up to 10), one line each.
+          items:
+            type: object
+            required:
+              - indicator
+              - context
+            properties:
+              indicator:
+                type: string
+              context:
+                type: string
+    Schedule:
+      type: object
+      description: |
+        How often a Query runs (glossary: Schedule): a preset, or a custom 5-field CRON expression in UTC
+        (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps).
+      required:
+        - kind
+        - value
+      properties:
+        kind:
+          type: string
+          enum:
+            - preset
+            - cron
+        value:
+          type: string
+          description: A preset (`every-30-minutes`, `hourly`, `every-6-hours`, `every-12-hours`, `daily`) or a CRON expression.
+          examples:
+            - daily
+            - 0 6 * * 1-5
+    QueryStatus:
+      type: string
+      description: Paused Queries do not run.
+      enum:
+        - active
+        - paused
+    Confidence:
+      type: string
+      description: 'How much the analyst trusts a Query''s hits (glossary: Confidence).'
+      enum:
+        - low
+        - medium
+        - high
+    TlpMarking:
+      type: string
+      description: 'Traffic Light Protocol 2.0 label of a Query (glossary: TLP marking); amber-strict is TLP:AMBER+STRICT.'
+      enum:
+        - clear
+        - green
+        - amber
+        - amber-strict
+        - red
+    Query:
+      type: object
+      description: 'A saved search on one Connector with its Schedule (glossary: Query).'
+      required:
+        - id
+        - name
+        - description
+        - connector
+        - query
+        - schedule
+        - trackedTypes
+        - labels
+        - folderId
+        - status
+        - maxResults
+        - nextRunAt
+        - lastRunAt
+        - author
+        - createdAt
+        - updatedAt
+        - confidence
+        - tlp
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          description: Plain text from the author, line breaks kept; empty when there is none.
+        connector:
+          $ref: '#/components/schemas/ConnectorId'
+        query:
+          type: string
+          description: The query string in the platform's own syntax.
+        schedule:
+          $ref: '#/components/schemas/Schedule'
+        trackedTypes:
+          type: array
+          description: 'The Observable types that count as new (glossary: Tracked Observable types).'
+          items:
+            $ref: '#/components/schemas/ObservableType'
+        labels:
+          type: array
+          items:
+            type: string
+        folderId:
+          description: The Folder the Query sits in; null at the top level.
+          type:
+            - string
+            - 'null'
+          format: uuid
+        status:
+          $ref: '#/components/schemas/QueryStatus'
+        maxResults:
+          type: integer
+          description: 'The most Results one Run fetches; a Run that stops there is capped (glossary: Max results).'
+        nextRunAt:
+          description: When the next Run is queued (UTC); null when paused, or when the Schedule has no Run within a year.
+          type:
+            - string
+            - 'null'
+          format: date-time
+        lastRunAt:
+          description: When the Query's last Run ended, succeeded or failed (UTC); null when none has. Skipped Runs do not count.
+          type:
+            - string
+            - 'null'
+          format: date-time
+        author:
+          type: object
+          required:
+            - id
+            - displayName
+          properties:
+            id:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        confidence:
+          $ref: '#/components/schemas/Confidence'
+        tlp:
+          $ref: '#/components/schemas/TlpMarking'
+    FacetValue:
+      type: object
+      description: A filter value in use and how many items (Queries, Observables) have it.
+      required:
+        - value
+        - label
+        - count
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+          description: Display text (e.g. the author's name for an author id).
+        count:
+          type: integer
+    QueryList:
+      type: object
+      description: One page of Queries, plus the filter options across the whole Organization.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+        - facets
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Query'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        facets:
+          type: object
+          required:
+            - connectors
+            - authors
+            - labels
+            - statuses
+          properties:
+            connectors:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            authors:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            labels:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            statuses:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+    NewQuery:
+      type: object
+      required:
+        - name
+        - connector
+        - query
+        - schedule
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+          description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
+        connector:
+          $ref: '#/components/schemas/ConnectorId'
+        query:
+          type: string
+          maxLength: 2000
+        schedule:
+          $ref: '#/components/schemas/Schedule'
+        trackedTypes:
+          type: array
+          description: Defaults per Connector when left out (Shodan and Censys IP + open port/service, urlscan URL + domain, VirusTotal hash).
+          items:
+            $ref: '#/components/schemas/ObservableType'
+        labels:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 50
+        folderId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        status:
+          $ref: '#/components/schemas/QueryStatus'
+        maxResults:
+          type: integer
+          minimum: 1
+          maximum: 10000
+          description: The most Results one Run fetches (default 100).
+        confidence:
+          $ref: '#/components/schemas/Confidence'
+          description: Medium when left out.
+        tlp:
+          $ref: '#/components/schemas/TlpMarking'
+          description: TLP:AMBER when left out.
+    QueryChange:
+      type: object
+      description: Changes to a Query; fields left out stay as they are. The Connector cannot change (Results and Observables depend on it). Changing the query string keeps the history, which then covers both query strings. Changing the Schedule sets the next Run to the new Schedule's next time; resuming a paused Query runs it at its next Schedule time.
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+          description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
+        query:
+          type: string
+          maxLength: 2000
+        schedule:
+          $ref: '#/components/schemas/Schedule'
+        trackedTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObservableType'
+        labels:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 50
+        folderId:
+          type: string
+          maxLength: 36
+          description: A Folder id, or an empty string for the top level (left out keeps the Folder).
+        status:
+          $ref: '#/components/schemas/QueryStatus'
+        maxResults:
+          type: integer
+          minimum: 1
+          maximum: 10000
+        confidence:
+          $ref: '#/components/schemas/Confidence'
+        tlp:
+          $ref: '#/components/schemas/TlpMarking'
+    Run:
+      type: object
+      description: 'One execution of a Query (glossary: Run). Only complete Runs count; a failed Run is never extracted.'
+      required:
+        - id
+        - scheduledFor
+        - status
+        - startedAt
+        - finishedAt
+        - pagesDone
+        - results
+        - totalAvailable
+        - capped
+        - partial
+        - quotaUsed
+        - failedPage
+        - errorReason
+        - uniqueObservables
+        - newObservables
+        - trigger
+      properties:
+        id:
+          type: string
+          format: uuid
+        scheduledFor:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+            - queued
+            - fetching
+            - extracting
+            - succeeded
+            - failed
+            - skipped
+        startedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        finishedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        pagesDone:
+          type: integer
+        results:
+          type: integer
+          description: Results fetched (at most the Query's Max results).
+        totalAvailable:
+          type:
+            - integer
+            - 'null'
+          description: All Results the platform had for the query.
+        capped:
+          type: boolean
+          description: The Run stopped at Max results while the platform had more.
+        partial:
+          type: boolean
+          description: A failed Run after some pages were stored.
+        quotaUsed:
+          type: integer
+        failedPage:
+          type:
+            - integer
+            - 'null'
+        errorReason:
+          type:
+            - string
+            - 'null'
+          description: Why the Run failed or was skipped.
+        uniqueObservables:
+          type: integer
+        newObservables:
+          type: integer
+        trigger:
+          type: string
+          enum:
+            - schedule
+            - manual
+          description: What started the Run, its Schedule or a user with Run now.
+    RunList:
+      type: object
+      description: One page of a Query's Runs, newest first.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Run'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+    EventCategory:
+      type: string
+      enum:
+        - vulnerability
+        - advisory
+        - incident
+        - other
+    Event:
+      type: object
+      description: 'A real-world occurrence marked on a Query''s trend chart (glossary: Event).'
+      required:
+        - id
+        - name
+        - date
+        - category
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        date:
+          type: string
+          format: date-time
+          description: When it happened, to the minute (RFC 3339, UTC).
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        url:
+          type: string
+        note:
+          type: string
+        exposure:
+          type: object
+          description: Average Results per complete Run in the 7 days before and after the Event, and the change in percent. Left out when either side has no complete Run.
+          required:
+            - before
+            - after
+            - pct
+          properties:
+            before:
+              type: number
+            after:
+              type: number
+            pct:
+              type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    NewEvent:
+      type: object
+      required:
+        - name
+        - date
+        - category
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        date:
+          type: string
+          format: date-time
+          description: When it happened (RFC 3339); seconds are dropped. Not in the future (to the minute).
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        url:
+          type: string
+          maxLength: 2048
+          description: An http(s) link.
+        note:
+          type: string
+          maxLength: 2000
+    EventChange:
+      type: object
+      description: Changes to an Event; fields left out stay as they are. An empty url or note removes it.
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        date:
+          type: string
+          format: date-time
+          description: When it happened (RFC 3339); seconds are dropped. Not in the future (to the minute).
+        category:
+          $ref: '#/components/schemas/EventCategory'
+        url:
+          type: string
+          maxLength: 2048
+        note:
+          type: string
+          maxLength: 2000
+    FalsePositiveScope:
+      type: string
+      description: One Query, or the whole Organization.
+      enum:
+        - query
+        - org
+    FalsePositiveReason:
+      type: string
+      description: 'Why an Observable is not a real hit (glossary: False positive): honeypot / sinkhole, our own infrastructure, CDN / shared hosting, not the targeted product, other.'
+      enum:
+        - honeypot
+        - own-infra
+        - cdn
+        - not-target
+        - other
+    FalsePositiveMark:
+      type: object
+      description: 'A False positive mark (glossary: False positive).'
+      required:
+        - scope
+        - reason
+        - by
+        - at
+      properties:
+        scope:
+          $ref: '#/components/schemas/FalsePositiveScope'
+        queryId:
+          type: string
+          format: uuid
+          description: The Query of a Query-scoped mark.
+        reason:
+          $ref: '#/components/schemas/FalsePositiveReason'
+        note:
+          type: string
+        by:
+          type: object
+          required:
+            - id
+            - displayName
+          properties:
+            id:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+        at:
+          type: string
+          format: date-time
+    QueryObservable:
+      type: object
+      description: 'One unique Observable of a Query (glossary: Observable).'
+      required:
+        - type
+        - value
+        - firstSeen
+        - lastSeen
+        - timesSeen
+      properties:
+        type:
+          $ref: '#/components/schemas/ObservableType'
+        value:
+          type: string
+        firstSeen:
+          type: string
+          format: date-time
+        lastSeen:
+          type: string
+          format: date-time
+        timesSeen:
+          type: integer
+          description: In how many complete Runs the Observable was seen (approximate for very large counts).
+        falsePositive:
+          $ref: '#/components/schemas/FalsePositiveMark'
+    QueryObservableList:
+      type: object
+      description: One page of a Query's unique Observables, with facet counts.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+        - falsePositives
+        - facets
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueryObservable'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+          description: Observables matching all filters.
+        falsePositives:
+          type: integer
+          description: False positives among the shown types (tracked or all), whatever the fp filter.
+        facets:
+          type: object
+          required:
+            - types
+            - lastSeen
+          properties:
+            types:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            lastSeen:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+    ObservableRef:
+      type: object
+      required:
+        - type
+        - value
+      properties:
+        type:
+          $ref: '#/components/schemas/ObservableType'
+        value:
+          type: string
+          maxLength: 2048
+    MarkFalsePositives:
+      type: object
+      required:
+        - observables
+        - reason
+      properties:
+        observables:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ObservableRef'
+        scope:
+          $ref: '#/components/schemas/FalsePositiveScope'
+        reason:
+          $ref: '#/components/schemas/FalsePositiveReason'
+        note:
+          type: string
+          maxLength: 1000
+    UnmarkFalsePositives:
+      type: object
+      required:
+        - observables
+      properties:
+        observables:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/ObservableRef'
+    AlertRuleType:
+      type: string
+      description: 'The condition an Alert rule watches (glossary: Alert rule).'
+      enum:
+        - new-hit
+        - volume-change
+        - anomaly
+        - asset-hit
+    VolumeCondition:
+      type: object
+      description: The Result count rises, drops or either, by more than a percentage or a number of Results vs the previous Run.
+      required:
+        - direction
+        - unit
+        - threshold
+      properties:
+        direction:
+          type: string
+          enum:
+            - increase
+            - decrease
+            - either
+        unit:
+          type: string
+          enum:
+            - pct
+            - count
+        threshold:
+          type: integer
+          minimum: 1
+          description: Percent (at most 99 for a drop) or Results.
+    AnomalySensitivity:
+      type: string
+      enum:
+        - low
+        - medium
+        - high
+    AlertRule:
+      type: object
+      description: 'A condition on a Query that triggers Alerts, sent to one Channel (glossary: Alert rule). Only the fields of its type are set. Evaluated when a Run completes; Asset hit fires once Assets exist.'
+      required:
+        - id
+        - type
+        - enabled
+        - channel
+        - newHitTypes
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/AlertRuleType'
+        enabled:
+          type: boolean
+          description: Off rules are kept but do not fire.
+        channel:
+          $ref: '#/components/schemas/Channel'
+        newHitTypes:
+          type: array
+          description: New hit only; the Tracked Observable types it fires on (empty = all of the Query's tracked types).
+          items:
+            $ref: '#/components/schemas/ObservableType'
+        volume:
+          $ref: '#/components/schemas/VolumeCondition'
+        sensitivity:
+          $ref: '#/components/schemas/AnomalySensitivity'
+        version:
+          type: string
+          description: Send it as If-Match to change the rule (ADR-0009).
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        learning:
+          description: 'Anomaly only, while it cannot fire yet: how many complete Runs the Query has of the 14 it needs. Null otherwise.'
+          type:
+            - object
+            - 'null'
+          required:
+            - runs
+            - needed
+          properties:
+            runs:
+              type: integer
+            needed:
+              type: integer
+    NewAlertRule:
+      type: object
+      required:
+        - type
+        - channelId
+      properties:
+        type:
+          $ref: '#/components/schemas/AlertRuleType'
+        channelId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+          description: On when left out.
+        newHitTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObservableType'
+        volume:
+          $ref: '#/components/schemas/VolumeCondition'
+        sensitivity:
+          $ref: '#/components/schemas/AnomalySensitivity'
+    AlertRuleChange:
+      type: object
+      description: Changes to an Alert rule; fields left out stay as they are. Changing the type keeps only the new type's fields.
+      properties:
+        type:
+          $ref: '#/components/schemas/AlertRuleType'
+        channelId:
+          type: string
+          format: uuid
+        enabled:
+          type: boolean
+        newHitTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObservableType'
+        volume:
+          $ref: '#/components/schemas/VolumeCondition'
+        sensitivity:
+          $ref: '#/components/schemas/AnomalySensitivity'
+    AlertStatus:
+      type: string
+      description: 'Open until the Query''s author or an Admin acknowledges it (glossary: Alert).'
+      enum:
+        - open
+        - acknowledged
+    Alert:
+      type: object
+      description: 'One fired Alert (glossary: Alert): a New hit per rule and Observable, a Volume change or Anomaly per rule and Run. Its rule may since be removed (ruleId null).'
+      required:
+        - id
+        - type
+        - ruleId
+        - runId
+        - firedAt
+        - observable
+        - summary
+        - status
+        - acknowledgedBy
+        - acknowledgedAt
+        - delivery
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/AlertRuleType'
+        ruleId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        runId:
+          type: string
+          format: uuid
+        firedAt:
+          type: string
+          format: date-time
+        observable:
+          description: New hit only; null for Volume change and Anomaly.
+          oneOf:
+            - $ref: '#/components/schemas/ObservableRef'
+            - type: 'null'
+        summary:
+          type: string
+          description: What happened, in one line (e.g. "Results rose from 10 to 30 (+200%) since the previous Run").
+        status:
+          $ref: '#/components/schemas/AlertStatus'
+        acknowledgedBy:
+          description: Who acknowledged it; null while open.
+          type:
+            - object
+            - 'null'
+          required:
+            - id
+            - displayName
+          properties:
+            id:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+        acknowledgedAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        delivery:
+          description: The message its rule sent for this Run; null when there is none (e.g. the rule was removed).
+          type:
+            - object
+            - 'null'
+          required:
+            - status
+          properties:
+            status:
+              type: string
+              enum:
+                - queued
+                - sent
+                - failed
+            error:
+              type: string
+              description: Why it failed, or why the last attempt failed while retrying.
+    AlertList:
+      type: object
+      description: One page of a Query's Alerts, newest first, and how many are open.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+        - open
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+          description: Alerts matching the status filter.
+        open:
+          type: integer
+          description: Open Alerts of the Query, whatever the filter.
+    AcknowledgeAlerts:
+      type: object
+      description: Which open Alerts to acknowledge, by id, or all of the Query's open Alerts.
+      additionalProperties: false
+      properties:
+        alertIds:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: string
+            format: uuid
+        all:
+          type: boolean
+    AcknowledgeResult:
+      type: object
+      required:
+        - acknowledged
+      properties:
+        acknowledged:
+          type: integer
+          description: How many open Alerts were acknowledged (already acknowledged ones are left as they were).
+    OrgObservable:
+      type: object
+      description: 'One unique Observable across the Organization (glossary: Observable).'
+      required:
+        - type
+        - value
+        - queries
+        - firstSeen
+        - lastSeen
+        - falsePositive
+      properties:
+        type:
+          $ref: '#/components/schemas/ObservableType'
+        value:
+          type: string
+        queries:
+          type: integer
+          description: How many Queries found it.
+        firstSeen:
+          type: string
+          format: date-time
+        lastSeen:
+          type: string
+          format: date-time
+        falsePositive:
+          type: boolean
+          description: Marked for the Organization, or by every Query that found it.
+    OrgObservableList:
+      type: object
+      description: One page of the Organization's unique Observables, with facet counts over all of them.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+        - falsePositives
+        - facets
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrgObservable'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+          description: Observables matching all filters.
+        falsePositives:
+          type: integer
+          description: False positives in the Organization, whatever the fp filter.
+        facets:
+          type: object
+          required:
+            - types
+            - connectors
+            - found
+            - lastSeen
+            - labels
+          properties:
+            types:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            connectors:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            found:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            lastSeen:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            labels:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+    ObservableSightings:
+      type: object
+      description: An Observable and the Queries that found it.
+      required:
+        - type
+        - value
+        - firstSeen
+        - lastSeen
+        - queries
+      properties:
+        type:
+          $ref: '#/components/schemas/ObservableType'
+        value:
+          type: string
+        firstSeen:
+          type: string
+          format: date-time
+        lastSeen:
+          type: string
+          format: date-time
+        falsePositive:
+          $ref: '#/components/schemas/FalsePositiveMark'
+          description: The Organization-wide mark, if any.
+        queries:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - name
+              - connector
+              - firstSeen
+              - lastSeen
+              - timesSeen
+              - deleted
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              connector:
+                $ref: '#/components/schemas/ConnectorId'
+              firstSeen:
+                type: string
+                format: date-time
+              lastSeen:
+                type: string
+                format: date-time
+              timesSeen:
+                type: integer
+                description: In how many complete Runs of this Query it was seen.
+              deleted:
+                type: boolean
+                description: 'The Query was deleted: shown for the record only (its page cannot be opened), and not counted in the Observable''s Queries, Found in or the Connector and Label facets.'
+              falsePositive:
+                $ref: '#/components/schemas/FalsePositiveMark'
+              platformUrl:
+                type: string
+                format: uri
+                description: The Observable's page on the Query's platform (e.g. its host on Shodan, or the urlscan scan it was last seen in); absent when the platform has no page for this Observable type, or for a deleted Query.
+    Folder:
+      type: object
+      description: 'An Organization-wide, nestable grouping of Queries (glossary: Folder).'
+      required:
+        - id
+        - name
+        - parentId
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        parentId:
+          description: The parent Folder; null at the top level.
+          type:
+            - string
+            - 'null'
+          format: uuid
+    QueryTree:
+      type: object
+      description: All Folders, every Query and every Unified view in brief, for the sidebar tree.
+      required:
+        - folders
+        - queries
+        - views
+      properties:
+        folders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Folder'
+        queries:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - name
+              - connector
+              - status
+              - folderId
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              connector:
+                $ref: '#/components/schemas/ConnectorId'
+              status:
+                $ref: '#/components/schemas/QueryStatus'
+              folderId:
+                type:
+                  - string
+                  - 'null'
+                format: uuid
+        views:
+          type: array
+          description: Every Unified view in brief; in the tree a view is one item (its members are not nested under it).
+          items:
+            type: object
+            required:
+              - id
+              - name
+              - folderId
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              folderId:
+                type:
+                  - string
+                  - 'null'
+                format: uuid
+    UnifiedViewMember:
+      type: object
+      description: A member Query of a Unified view, in brief.
+      required:
+        - id
+        - name
+        - connector
+        - status
+        - trackedTypes
+        - addedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        connector:
+          $ref: '#/components/schemas/ConnectorId'
+        status:
+          $ref: '#/components/schemas/QueryStatus'
+        trackedTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObservableType'
+        addedAt:
+          type: string
+          format: date-time
+          description: When it joined the view; its Observables from before then count as already seen.
+    UnifiedView:
+      type: object
+      description: 'A named, read-only combination of two or more Queries showing their distinct Observables (glossary: Unified view). Fewer than two members is possible only after a member Query was deleted; the view then asks for another Query.'
+      required:
+        - id
+        - name
+        - description
+        - folderId
+        - author
+        - members
+        - connectors
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          description: Plain text from the author, line breaks kept; empty when there is none.
+        folderId:
+          description: The Folder the view sits in; null at the top level.
+          type:
+            - string
+            - 'null'
+          format: uuid
+        author:
+          type: object
+          required:
+            - id
+            - displayName
+          properties:
+            id:
+              type: string
+              format: uuid
+            displayName:
+              type: string
+        members:
+          type: array
+          description: The member Queries, by name.
+          items:
+            $ref: '#/components/schemas/UnifiedViewMember'
+        connectors:
+          type: array
+          description: The distinct Connectors of the members.
+          items:
+            $ref: '#/components/schemas/ConnectorId'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        observableCounts:
+          type: object
+          description: 'In the overview list only: distinct Observables across the members and the share found by more than one (both without False positives).'
+          required:
+            - distinct
+            - overlapPct
+          properties:
+            distinct:
+              type: integer
+            overlapPct:
+              type: integer
+              description: Percentage (0–100), rounded.
+    UnifiedViewList:
+      type: object
+      description: One page of Unified views, plus the filter options across the whole Organization.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+        - facets
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnifiedView'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        facets:
+          type: object
+          required:
+            - connectors
+            - authors
+          properties:
+            connectors:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            authors:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+    NewUnifiedView:
+      type: object
+      description: A new Unified view. Its member Queries' existing Observables count as already seen.
+      required:
+        - name
+        - queryIds
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 2000
+          description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
+        queryIds:
+          type: array
+          description: 2 to 50 distinct Queries of the Organization (any Connectors; not deleted).
+          minItems: 2
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+        folderId:
+          description: The Folder to put it in; null or absent for the top level.
+          type:
+            - string
+            - 'null'
+          format: uuid
+    UnifiedViewChange:
+      type: object
+      description: Fields of a Unified view to change; absent fields stay as they are.
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 2000
+          description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
+        folderId:
+          type: string
+          maxLength: 36
+          description: A Folder id, or an empty string for the top level (left out keeps the Folder).
+    AddViewMembers:
+      type: object
+      description: Queries to add to a Unified view; their existing Observables count as already seen in it.
+      required:
+        - queryIds
+      additionalProperties: false
+      properties:
+        queryIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            format: uuid
+    ViewObservableQuery:
+      type: object
+      description: A member Query in brief, as it appears with a Unified view's Observable.
+      required:
+        - id
+        - name
+        - connector
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        connector:
+          $ref: '#/components/schemas/ConnectorId'
+    ViewObservable:
+      type: object
+      description: 'One distinct Observable of a Unified view, across its member Queries (glossary: Unified view, Observable).'
+      required:
+        - type
+        - value
+        - firstSeen
+        - lastSeen
+        - foundBy
+        - firstFoundBy
+        - falsePositive
+      properties:
+        type:
+          $ref: '#/components/schemas/ObservableType'
+        value:
+          type: string
+        firstSeen:
+          type: string
+          format: date-time
+          description: The earliest first seen among the members that found it.
+        lastSeen:
+          type: string
+          format: date-time
+        foundBy:
+          type: array
+          description: The member Queries that found it, by name.
+          items:
+            $ref: '#/components/schemas/ViewObservableQuery'
+        firstFoundBy:
+          $ref: '#/components/schemas/ViewObservableQuery'
+        falsePositive:
+          type: boolean
+          description: Marked for the Organization, or by every member Query that found it.
+    ViewObservableList:
+      type: object
+      description: One page of a Unified view's distinct Observables, with facet counts.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+        - falsePositives
+        - facets
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ViewObservable'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+          description: Observables matching all filters.
+        falsePositives:
+          type: integer
+          description: False positives among the shown types (tracked or all), whatever the fp filter.
+        facets:
+          type: object
+          required:
+            - types
+            - connectors
+            - found
+          properties:
+            types:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            connectors:
+              type: array
+              description: Per Connector, the Observables found by a member on it.
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            found:
+              type: array
+              description: '`several` (found by more than one member) and `one`.'
+              items:
+                $ref: '#/components/schemas/FacetValue'
+    ViewSummary:
+      type: object
+      description: A Unified view's key numbers and who found what, within the members' Tracked Observable types together and without False positives.
+      required:
+        - distinct
+        - overlapPct
+        - newObservables7d
+        - members
+      properties:
+        distinct:
+          type: integer
+          description: Distinct Observables across the members.
+        overlapPct:
+          type: integer
+          description: Share (0–100, rounded) of distinct Observables found by more than one member.
+        newObservables7d:
+          type: integer
+          description: 'Observables new in the view in the last 7 days: first seen by a member then, and not already seen by a member before it joined the view.'
+        members:
+          type: array
+          description: Per member Query, by name.
+          items:
+            type: object
+            required:
+              - query
+              - found
+              - unique
+            properties:
+              query:
+                $ref: '#/components/schemas/ViewObservableQuery'
+              found:
+                type: integer
+                description: Distinct Observables this member found.
+              unique:
+                type: integer
+                description: Of which no other member found.
+    ViewTrend:
+      type: object
+      description: A Unified view per UTC day in a range (only days with data), within the members' Tracked Observable types together and without False positives.
+      required:
+        - days
+      properties:
+        days:
+          type: array
+          items:
+            type: object
+            required:
+              - date
+              - distinct
+              - new
+            properties:
+              date:
+                type: string
+                format: date
+              distinct:
+                type: integer
+                description: Distinct Observables seen that day by any member (complete Runs).
+              new:
+                type: integer
+                description: Observables new in the view that day (see ViewSummary.newObservables7d).
+    NewFolder:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        parentId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+    SchedulePreview:
+      type: object
+      required:
+        - runsPerMonth
+        - nextRuns
+      properties:
+        runsPerMonth:
+          type: integer
+          description: Runs in the next 30 days (from today, UTC).
+        nextRuns:
+          type: array
+          description: The next 3 Run times (UTC).
+          items:
+            type: string
+            format: date-time
+    SignInRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          maxLength: 320
+        password:
+          type: string
+          maxLength: 128
+    Role:
+      type: string
+      description: A User's role (docs/PRODUCT.md, Users & roles).
+      enum:
+        - admin
+        - analyst
+        - viewer
+    Me:
+      type: object
+      description: The signed-in user.
+      required:
+        - id
+        - email
+        - displayName
+        - role
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+    AuthConfig:
+      type: object
+      description: How users sign in on this instance (ADR-0010), for the sign-in page.
+      required:
+        - passwordSignIn
+      properties:
+        passwordSignIn:
+          type: string
+          description: '`everyone`, or `admins` when only Admins may use a password (INTELCRON_LOCAL_SIGNIN=admins).'
+          enum:
+            - everyone
+            - admins
+        sso:
+          type: object
+          description: Present when single sign-on is configured.
+          required:
+            - name
+          properties:
+            name:
+              type: string
+              description: For the button, "Sign in with <name>".
+    PasswordSetupRequest:
+      type: object
+      required:
+        - token
+        - password
+      properties:
+        token:
+          type: string
+          description: The token from the one-time setup link.
+          maxLength: 128
+        password:
+          type: string
+          minLength: 15
+          maxLength: 128
+    UserStatus:
+      type: string
+      description: |
+        Derived from the user: `invited` until they set a password, then `active`; `deactivated` users cannot
+        sign in (docs/PRODUCT.md, User).
+      enum:
+        - invited
+        - active
+        - deactivated
+    User:
+      type: object
+      description: A user of the Organization, as Admins see it on the Users page.
+      required:
+        - id
+        - email
+        - displayName
+        - role
+        - status
+        - signInMethods
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        signInMethods:
+          type: array
+          description: How the user can sign in; empty for an invited user who has not set a password yet.
+          items:
+            type: string
+            enum:
+              - password
+              - sso
+        createdAt:
+          type: string
+          format: date-time
+    UserList:
+      type: object
+      description: One page of users, ordered by display name.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+    InviteUserRequest:
+      type: object
+      required:
+        - email
+        - role
+      properties:
+        email:
+          type: string
+          maxLength: 320
+          description: |
+            An email address; case and surrounding spaces do not matter. A plain string (no `format: email`), so
+            an invalid address gets a 400 with a pointer to `/email` instead of a generic decoding error.
+        displayName:
+          type: string
+          maxLength: 200
+          description: Defaults to the email address.
+        role:
+          $ref: '#/components/schemas/Role'
+    PasswordSetupLink:
+      type: object
+      description: |
+        A one-time link to set a password: an invitation (valid 7 days) for a user who never set one, else a
+        password reset (valid 24 hours). Shown once to the Admin to pass on; it is never stored or shown again.
+      required:
+        - url
+        - purpose
+        - expiresAt
+      properties:
+        url:
+          type: string
+          format: uri
+        purpose:
+          type: string
+          enum:
+            - invite
+            - reset
+        expiresAt:
+          type: string
+          format: date-time
+    InvitedUser:
+      type: object
+      required:
+        - user
+        - setupLink
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        setupLink:
+          $ref: '#/components/schemas/PasswordSetupLink'
+    UserUpdate:
+      type: object
+      description: |
+        Fields to change; leave a field out to keep it. A role change or deactivation ends the user's sessions;
+        the last active Admin cannot be demoted or deactivated (409).
+      properties:
+        role:
+          $ref: '#/components/schemas/Role'
+        active:
+          type: boolean
+  responses:
+    Problem:
+      description: Error (RFC 9457 problem details).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    ObservableCsv:
+      description: 'The CSV (RFC 4180, UTF-8, header row), one row per Observable and Query that found it, in the list''s sort order. Columns: `observable_value`, `observable_type`, `first_seen` and `last_seen` (by that Query, RFC 3339 in UTC), the Query''s `query_id`, `name`, `connector`, `author`, `labels` (comma-separated in one field), `confidence` and `tlp`, then `is_false_positive` (`true` when marked for the Organization or by that Query) and `times_seen` (in how many of that Query''s complete Runs). Types, Connectors, Confidence and TLP are their API values (e.g. `ip`, `shodan`, `medium`, `amber-strict`). A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `''`, so spreadsheets do not run it as a formula. The rows are counted first: more than 100,000 gives 422 instead.'
+      headers:
+        Content-Disposition:
+          $ref: '#/components/headers/ContentDisposition'
+      content:
+        text/csv:
+          schema:
+            type: string
+    ExportTooLarge:
+      description: The export would have more than 100,000 rows; `detail` says how many. Narrow the filters and try again.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  parameters:
+    ChannelId:
+      name: channelId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IntegrationKind:
+      name: kind
+      in: path
+      required: true
+      description: The Channel kind whose bot token this is.
+      schema:
+        type: string
+        enum:
+          - slack
+          - mattermost
+    ConnectorIdPath:
+      name: connectorId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/ConnectorId'
+    Page:
+      name: page
+      in: query
+      description: Page number, starting at 1 (ADR-0009).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      description: Items per page (ADR-0009).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    QueryFilterConnector:
+      name: connector
+      in: query
+      description: Comma-separated Connector ids (ADR-0009 filter format).
+      schema:
+        type: string
+    QueryFilterAuthor:
+      name: author
+      in: query
+      description: Comma-separated author (user) ids.
+      schema:
+        type: string
+    QueryFilterLabel:
+      name: label
+      in: query
+      description: Comma-separated Labels; a Query matches when it has any of them.
+      schema:
+        type: string
+    QueryFilterStatus:
+      name: status
+      in: query
+      description: Comma-separated statuses (active, paused).
+      schema:
+        type: string
+    QueryFilterFolder:
+      name: folder
+      in: query
+      description: Comma-separated Folder ids (Queries directly in them).
+      schema:
+        type: string
+    SearchQ:
+      name: q
+      in: query
+      description: Search in names and query strings.
+      schema:
+        type: string
+        maxLength: 200
+    QuerySort:
+      name: sort
+      in: query
+      description: '`createdAt.desc` (default), `createdAt.asc`, `name.asc` or `name.desc`.'
+      schema:
+        type: string
+    QueryId:
+      name: queryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AlertRuleId:
+      name: ruleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ViewId:
+      name: viewId
+      in: path
+      required: true
+      description: The Unified view's id.
+      schema:
+        type: string
+        format: uuid
+    MemberQueryId:
+      name: queryId
+      in: path
+      required: true
+      description: The member Query's id.
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  headers:
+    ETag:
+      description: The Query's version; send it back in If-Match to change the Query (ADR-0009).
+      schema:
+        type: string
+    ContentDisposition:
+      description: '`attachment` with the file name, e.g. `attachment; filename="intelcron-observables-20261203-1015.csv"`.'
+      schema:
+        type: string
+    SetSessionCookie:
+      description: The session cookie (`__Host-intelcron_session`; HttpOnly, Secure, SameSite=Lax), or its removal.
+      schema:
+        type: string
+    Location:
+      description: Where the browser goes next.
+      schema:
+        type: string
+        format: uri

@@ -1,0 +1,3 @@
+type: string
+description: "Where a Channel sends Alerts (glossary: Channel)."
+enum: [email, slack, mattermost]

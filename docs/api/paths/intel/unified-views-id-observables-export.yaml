@@ -1,0 +1,59 @@
+get:
+  operationId: exportViewObservables
+  tags: [intel]
+  summary: Export a Unified view's Observables as CSV
+  description: >-
+    The Observables of `GET /unified-views/{viewId}/observables` with the same filters and sort, one row per member
+    Query that found each. Every signed-in user may export.
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+    - name: show
+      in: query
+      description: "`tracked` (default): only the members' Tracked Observable types together; `all`: every type."
+      schema:
+        type: string
+        enum: [tracked, all]
+        default: tracked
+    - name: type
+      in: query
+      description: Comma-separated Observable types.
+      schema:
+        type: string
+    - name: connector
+      in: query
+      description: Comma-separated Connectors; an Observable matches when a member on one of them found it.
+      schema:
+        type: string
+    - name: found
+      in: query
+      description: "`several` (found by more than one member Query) or `one`; comma-separated for both."
+      schema:
+        type: string
+    - name: fp
+      in: query
+      description: "False positives: `hide` (default), `include`, or `only`."
+      schema:
+        type: string
+        enum: [hide, include, only]
+    - name: q
+      in: query
+      description: Search in Observable values (case-insensitive).
+      schema:
+        type: string
+        maxLength: 200
+    - name: sort
+      in: query
+      description: As in `GET /unified-views/{viewId}/observables`.
+      schema:
+        type: string
+  responses:
+    "200":
+      $ref: ../../components/responses/ObservableCsv.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "422":
+      $ref: ../../components/responses/ExportTooLarge.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

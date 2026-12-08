@@ -1,0 +1,18 @@
+type: object
+description: Changes to an Alert rule; fields left out stay as they are. Changing the type keeps only the new type's fields.
+properties:
+  type:
+    $ref: ./AlertRuleType.yaml
+  channelId:
+    type: string
+    format: uuid
+  enabled:
+    type: boolean
+  newHitTypes:
+    type: array
+    items:
+      $ref: ./ObservableType.yaml
+  volume:
+    $ref: ./VolumeCondition.yaml
+  sensitivity:
+    $ref: ./AnomalySensitivity.yaml

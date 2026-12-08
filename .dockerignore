@@ -1,0 +1,12 @@
+# Keep the Docker build context small and free of secrets.
+.git
+.env
+.env.*
+**/node_modules
+frontend/dist
+frontend/.angular
+frontend/.nx
+backend/internal/platform/webui/dist/*
+!backend/internal/platform/webui/dist/README.md
+**/*.log
+**/.DS_Store

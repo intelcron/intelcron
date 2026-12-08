@@ -1,0 +1,121 @@
+# Self-hosting IntelCron with Docker Compose (ADR-0011): one IntelCron container (role all: UI, API,
+# scheduler, workers; migrates on start-up) plus PostgreSQL and ClickHouse.
+#
+#   1. Put at least these in a .env file next to this file (never commit it):
+#        POSTGRES_PASSWORD=<strong password>      CLICKHOUSE_PASSWORD=<strong password>
+#      Use letters and digits only; they become part of connection URLs.
+#   2. docker compose up -d
+#   3. Create the first Admin and open the printed link to set the password:
+#        docker compose exec intelcron /intelcron create-admin --email you@example.org --organization "Your org"
+#
+# Sessions use a Secure cookie: serve IntelCron over HTTPS (e.g. behind a reverse proxy) and set
+# INTELCRON_PUBLIC_URL to that address. http://localhost works too, as browsers treat it as secure.
+#
+# Already running PostgreSQL or ClickHouse (managed or on-premise)? Remove that service below and set the
+# INTELCRON_POSTGRES_* / INTELCRON_CLICKHOUSE_* variables to your instance (ADR-0005; all of them in .env.example).
+# A ClickHouse behind an HTTPS proxy: INTELCRON_CLICKHOUSE_PROTOCOL=http, INTELCRON_CLICKHOUSE_SECURE=true.
+# Sizing: about 8 GB RAM for the whole stack with the bundled databases.
+name: intelcron
+
+services:
+  intelcron:
+    image: ghcr.io/intelcron/intelcron:${INTELCRON_VERSION:-latest}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    environment:
+      INTELCRON_ROLES: all
+      INTELCRON_LOG_LEVEL: ${INTELCRON_LOG_LEVEL:-info}
+      INTELCRON_POSTGRES_HOST: postgres
+      INTELCRON_POSTGRES_USER: intelcron
+      INTELCRON_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      INTELCRON_POSTGRES_DATABASE: intelcron
+      INTELCRON_POSTGRES_SSLMODE: disable
+      INTELCRON_CLICKHOUSE_HOST: clickhouse
+      INTELCRON_CLICKHOUSE_USER: intelcron
+      INTELCRON_CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in .env}
+      INTELCRON_CLICKHOUSE_DATABASE: intelcron
+      INTELCRON_PUBLIC_URL: ${INTELCRON_PUBLIC_URL:-http://localhost:8080}
+      INTELCRON_SECURE_COOKIES: ${INTELCRON_SECURE_COOKIES:-true}
+      # Single sign-on (optional, ADR-0010): set the issuer, client id and secret of your identity provider and
+      # register <INTELCRON_PUBLIC_URL>/api/v1/sessions/oidc/callback as its redirect URI.
+      INTELCRON_OIDC_ISSUER: ${INTELCRON_OIDC_ISSUER:-}
+      INTELCRON_OIDC_CLIENT_ID: ${INTELCRON_OIDC_CLIENT_ID:-}
+      INTELCRON_OIDC_CLIENT_SECRET: ${INTELCRON_OIDC_CLIENT_SECRET:-}
+      INTELCRON_OIDC_NAME: ${INTELCRON_OIDC_NAME:-SSO}
+      INTELCRON_LOCAL_SIGNIN: ${INTELCRON_LOCAL_SIGNIN:-on}
+      # Behind a reverse proxy, set its address or range (e.g. 172.18.0.0/16) so the sign-in rate limit counts
+      # the real client from X-Forwarded-For, not the proxy (one bucket for everyone).
+      INTELCRON_TRUSTED_PROXIES: ${INTELCRON_TRUSTED_PROXIES:-}
+      # Master key for API keys entered in the UI (32 random bytes, base64: `openssl rand -base64 32`). Back it
+      # up: without it, stored keys cannot be read. Optional when all keys come from the variables below.
+      INTELCRON_SECRET_KEY: ${INTELCRON_SECRET_KEY:-}
+      # Organization API keys per Connector (optional; read-only in the UI when set).
+      SHODAN_API_KEY: ${SHODAN_API_KEY:-}
+      CENSYS_API_TOKEN: ${CENSYS_API_TOKEN:-}
+      CENSYS_ORGANIZATION_ID: ${CENSYS_ORGANIZATION_ID:-}
+      URLSCAN_API_KEY: ${URLSCAN_API_KEY:-}
+      VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
+      # Sending Alerts (ADR-0014). Email: your mail server (optional; without it email Channels cannot send).
+      # INTELCRON_SMTP_TLS is starttls (default, port 587), tls (465) or none (a local relay only).
+      INTELCRON_SMTP_HOST: ${INTELCRON_SMTP_HOST:-}
+      INTELCRON_SMTP_PORT: ${INTELCRON_SMTP_PORT:-}
+      INTELCRON_SMTP_TLS: ${INTELCRON_SMTP_TLS:-starttls}
+      INTELCRON_SMTP_USERNAME: ${INTELCRON_SMTP_USERNAME:-}
+      INTELCRON_SMTP_PASSWORD: ${INTELCRON_SMTP_PASSWORD:-}
+      INTELCRON_SMTP_FROM: ${INTELCRON_SMTP_FROM:-}
+      # Slack and Mattermost bot tokens (optional; else entered by an Admin in Settings → Channels).
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      MATTERMOST_URL: ${MATTERMOST_URL:-}
+      MATTERMOST_BOT_TOKEN: ${MATTERMOST_BOT_TOKEN:-}
+      GOMEMLIMIT: 450MiB
+    ports:
+      - "${INTELCRON_PORT:-8080}:8080"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  postgres:
+    image: postgres:18.7
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: intelcron
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: intelcron
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intelcron -d intelcron"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  clickhouse:
+    build: ./deploy/clickhouse # clickhouse-server 26.8 LTS + low-memory settings
+    image: intelcron/clickhouse:26.8.46.6
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: intelcron
+      CLICKHOUSE_USER: intelcron
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in .env}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user intelcron --password \"$$CLICKHOUSE_PASSWORD\" --query 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
+  clickhouse-data:

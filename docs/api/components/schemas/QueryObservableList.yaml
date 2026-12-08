@@ -1,0 +1,30 @@
+type: object
+description: One page of a Query's unique Observables, with facet counts.
+required: [items, page, pageSize, total, falsePositives, facets]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./QueryObservable.yaml
+  page:
+    type: integer
+  pageSize:
+    type: integer
+  total:
+    type: integer
+    description: Observables matching all filters.
+  falsePositives:
+    type: integer
+    description: False positives among the shown types (tracked or all), whatever the fp filter.
+  facets:
+    type: object
+    required: [types, lastSeen]
+    properties:
+      types:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      lastSeen:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml

@@ -1,0 +1,12 @@
+type: object
+required: [runsPerMonth, nextRuns]
+properties:
+  runsPerMonth:
+    type: integer
+    description: Runs in the next 30 days (from today, UTC).
+  nextRuns:
+    type: array
+    description: The next 3 Run times (UTC).
+    items:
+      type: string
+      format: date-time

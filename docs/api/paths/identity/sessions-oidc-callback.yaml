@@ -1,0 +1,35 @@
+get:
+  operationId: completeSsoSignIn
+  tags: [identity]
+  summary: Return from the identity provider
+  description: |
+    The redirect URI registered at the identity provider (`<INTELCRON_PUBLIC_URL>/api/v1/sessions/oidc/callback`).
+    Checks state and browser, exchanges the code, verifies the ID token, finds or creates the user (a new user
+    is a Viewer) and sets the session cookie, then redirects to the return path. On failure it redirects to
+    `/sign-in?ssoError=<code>` with `failed`, `cancelled`, `no-email`, `email-unverified`, `other-identity` or
+    `deactivated`.
+  security: []
+  parameters:
+    - name: code
+      in: query
+      schema:
+        type: string
+    - name: state
+      in: query
+      schema:
+        type: string
+    - name: error
+      in: query
+      description: Set by the identity provider instead of `code`, e.g. `access_denied`.
+      schema:
+        type: string
+  responses:
+    "302":
+      description: Signed in (to the return path), or not (to the sign-in page with `ssoError`).
+      headers:
+        Location:
+          $ref: ../../components/headers/Location.yaml
+        Set-Cookie:
+          $ref: ../../components/headers/SetSessionCookie.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

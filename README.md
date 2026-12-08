@@ -48,11 +48,11 @@ git clone https://github.com/intelcron/intelcron.git
 cd intelcron
 ```
 
-Create a `.env` file next to `compose.yaml` with two passwords (letters and digits only):
+Create a `.env` file next to `compose.yaml` with two passwords:
 
 ```bash
-POSTGRES_PASSWORD=change-me-to-something-long
-CLICKHOUSE_PASSWORD=change-me-to-something-else
+INTELCRON_POSTGRES_PASSWORD=change-me-to-something-long
+INTELCRON_CLICKHOUSE_PASSWORD=change-me-to-something-else
 ```
 
 Start IntelCron (the first start builds the image) and the second one creates the first Admin:

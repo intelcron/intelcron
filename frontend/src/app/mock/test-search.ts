@@ -60,6 +60,7 @@ export const SCHEDULE_OPTIONS = [
   'Every 8 hours',
   'Every 12 hours',
   'Daily',
+  'Weekly',
 ] as const;
 
 /** Signed-in user's monthly Quota budget (mock, set by an Admin), in Shodan/Censys query credits. */

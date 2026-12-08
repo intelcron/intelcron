@@ -20,6 +20,7 @@ func TestPresets(t *testing.T) {
 		"every-8-hours":    90,
 		"every-12-hours":   60,
 		"daily":            30,
+		"weekly":           4, // or 5, when the picked weekday comes 5 times in the 30 days
 	} {
 		s := Schedule{Kind: SchedulePreset, Value: preset}
 		if !s.Spread() {
@@ -29,7 +30,7 @@ func TestPresets(t *testing.T) {
 		ids := []string{"", "019b0000-0000-7000-8000-000000000001", "019b0000-0000-7000-8000-00000000abcd"}
 		for _, id := range ids {
 			c, err := s.Cron(id)
-			if err != nil || c.RunsIn(from, 30) != want {
+			if n := c.RunsIn(from, 30); err != nil || (n != want && (preset != "weekly" || n != 5)) {
 				t.Errorf("%s (%q): %d Runs per month %v, want %d", preset, id, c.RunsIn(from, 30), err, want)
 			}
 		}
@@ -38,7 +39,7 @@ func TestPresets(t *testing.T) {
 		t.Error("PresetOrder must list every preset")
 	}
 	var invalid InvalidScheduleError
-	if err := (Schedule{Kind: SchedulePreset, Value: "weekly"}).Check(); !errors.As(err, &invalid) {
+	if err := (Schedule{Kind: SchedulePreset, Value: "monthly"}).Check(); !errors.As(err, &invalid) {
 		t.Errorf("unknown preset: %v", err)
 	}
 }

@@ -22,6 +22,7 @@ import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmSwitchImports } from '@spartan-ng/helm/switch';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
+import { InfoTooltip } from 'ui';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import {
@@ -74,6 +75,12 @@ function runTimes(times: readonly Date[]): string {
 /** Toggle value for a custom CRON Schedule. */
 const CUSTOM_SCHEDULE = 'Custom';
 
+/** Preset Schedules in the dropdown, most frequent first, each with its Runs per month (30 days). */
+const SCHEDULE_CHOICES = SCHEDULE_PRESETS.map((p) => ({
+  label: p.label,
+  runsPerMonth: Math.round((30 * 24) / p.hours),
+}));
+
 const CONNECTORS = Object.keys(CONNECTOR_LABELS) as ConnectorId[];
 const isConnector = (v: string | undefined): v is ConnectorId =>
   !!v && (CONNECTORS as string[]).includes(v);
@@ -105,6 +112,7 @@ const BUDGET_WARNING_PCT = 20;
     HlmSwitchImports,
     HlmTextareaImports,
     HlmToggleGroupImports,
+    InfoTooltip,
     ConnectorToggle,
     TestSearchResultView,
     LabelInput,
@@ -278,64 +286,60 @@ const BUDGET_WARNING_PCT = 20;
                 </div>
 
                 <div class="grid gap-2">
-                  <span hlmLabel id="query-schedule-label">Schedule</span>
-                  <hlm-toggle-group
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    class="flex-wrap"
-                    aria-labelledby="query-schedule-label"
+                  <label hlmLabel for="query-schedule">Schedule</label>
+                  <hlm-select
                     [value]="schedule()"
+                    [itemToString]="scheduleLabel"
                     (valueChange)="setSchedule($event)"
                   >
-                    @for (s of schedules; track s) {
-                      <button hlmToggleGroupItem [value]="s">{{ s }}</button>
-                    }
-                    <button hlmToggleGroupItem [value]="custom">Custom</button>
-                  </hlm-toggle-group>
-                  @if (!isCustom()) {
-                    <p id="query-schedule-hint" class="text-muted-foreground text-xs">
-                      {{ spreadText() }}
-                    </p>
-                  }
+                    <hlm-select-trigger buttonId="query-schedule" class="w-full">
+                      <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content *hlmSelectPortal>
+                      @for (p of scheduleChoices; track p.label) {
+                        <hlm-select-item [value]="p.label">
+                          <span class="flex-1">{{ p.label }}</span>
+                          <span class="text-muted-foreground text-xs tabular-nums"
+                            >{{ p.runsPerMonth | number }}/mo</span
+                          >
+                        </hlm-select-item>
+                      }
+                      <hlm-select-separator />
+                      <hlm-select-item [value]="custom">Custom (CRON)…</hlm-select-item>
+                    </hlm-select-content>
+                  </hlm-select>
                   @if (isCustom()) {
                     <div class="grid gap-2 pt-1">
-                      <label hlmLabel for="query-cron"
-                        >CRON expression
-                        <span class="text-muted-foreground font-normal">(UTC)</span></label
-                      >
+                      <div class="flex items-center gap-1">
+                        <label hlmLabel for="query-cron"
+                          >CRON expression
+                          <span class="text-muted-foreground font-normal">(UTC)</span></label
+                        >
+                        <ui-info-tooltip [text]="cronHelp" label="CRON help" />
+                      </div>
                       <input
                         hlmInput
                         id="query-cron"
                         class="font-mono"
                         autocomplete="off"
                         spellcheck="false"
-                        placeholder="*/30 * * * *"
+                        placeholder="H H/4 * * *"
                         [attr.aria-invalid]="cronError() ? 'true' : null"
                         [attr.aria-describedby]="
-                          cronError() ? 'query-cron-error' : 'query-cron-hint'
+                          cronError() ? 'query-cron-error' : 'query-schedule-hint'
                         "
                         [value]="cron()"
                         (input)="cron.set(valueOf($event))"
                       />
                       @if (cronError(); as error) {
                         <p id="query-cron-error" class="text-destructive text-sm">{{ error }}</p>
-                      } @else {
-                        <p id="query-cron-hint" class="text-muted-foreground text-xs">
-                          minute · hour · day of month · month · day of week. E.g.
-                          <code>*/2 * * * *</code> every 2 minutes,
-                          <code>0 6 * * 1-5</code> weekdays at 06:00, <code>H H/4 * * *</code> every
-                          4 hours at a minute and hour picked per Query (spreads Runs).
-                          @if (spread()) {
-                            <br />≈ {{ monthly().runsPerMonth | number }} Runs per month.
-                            {{ spreadText() }}
-                          } @else if (cronNext().length) {
-                            <br />≈ {{ monthly().runsPerMonth | number }} Runs per month. Next:
-                            {{ cronNextText() }}
-                          }
-                        </p>
                       }
                     </div>
+                  }
+                  @if (scheduleSummary(); as summary) {
+                    <p id="query-schedule-hint" class="text-muted-foreground text-xs">
+                      {{ summary }}
+                    </p>
                   }
                 </div>
 
@@ -670,7 +674,6 @@ export class CreateQueryPage {
     });
   }
 
-  protected readonly schedules = SCHEDULE_OPTIONS;
   /** Organization-wide Folders with their paths (from the shared tree). */
   protected readonly folders = computed(() =>
     folderPaths(this.api.tree.hasValue() ? (this.api.tree.value()?.folders ?? []) : []),
@@ -733,15 +736,28 @@ export class CreateQueryPage {
     },
     loader: ({ params }) => this.api.preview(params.schedule, params.id),
   });
-  protected readonly spreadText = computed(() => {
-    if (!this.editing()) {
-      return 'Runs at a fixed time per Query within the interval, picked when saved, so Queries do not all run at once.';
+  /** One line under the Schedule: Runs per month, and the next Runs where they are known. */
+  protected readonly scheduleSummary = computed(() => {
+    if (this.isCustom() && !this.parsedCron()?.ok) {
+      return '';
     }
+    const runs = `≈ ${this.monthly().runsPerMonth.toLocaleString('en')} Runs per month`;
+    if (!this.spread()) {
+      return this.cronNext().length ? `${runs} · next: ${this.cronNextText()}` : runs;
+    }
+    // A spread Schedule's times are picked per Query (ADR-0018): known only for a saved Query.
     const next = this.exactNext.hasValue() ? (this.exactNext.value()?.nextRuns ?? []) : [];
     return next.length
-      ? `Next: ${runTimes(next.map((t) => new Date(t)))} (picked for this Query).`
-      : 'Runs at a fixed time picked for this Query within the interval.';
+      ? `${runs} · next: ${runTimes(next.slice(0, 2).map((t) => new Date(t)))}`
+      : runs;
   });
+  protected readonly scheduleChoices = SCHEDULE_CHOICES;
+  protected readonly scheduleLabel = (value: unknown): string =>
+    value === CUSTOM_SCHEDULE ? 'Custom (CRON)' : String(value ?? '');
+  protected readonly cronHelp =
+    'Five fields in UTC: minute, hour, day of month, month, day of week. ' +
+    'E.g. 0 6 * * 1-5 runs weekdays at 06:00; H H/4 * * * runs every 4 hours at a minute and hour ' +
+    'picked per Query, so Queries do not all run at once. H, H/n, H(a-b) and H(a-b)/n work in every field.';
   protected readonly scheduleText = computed(() =>
     this.isCustom() ? `Custom (${this.cron().trim()})` : this.schedule(),
   );

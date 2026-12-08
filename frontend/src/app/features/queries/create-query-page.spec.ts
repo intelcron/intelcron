@@ -16,6 +16,21 @@ describe('Create Query page', () => {
       'app-create-query-page',
     ) as HTMLElement;
   const byId = <T extends HTMLElement>(id: string) => page().querySelector<T>(`#${id}`) as T;
+  /** Opens the Schedule dropdown and picks the option whose text starts with `label`. */
+  async function chooseSchedule(label: string): Promise<void> {
+    // The test DOM has no scrolling; the select scrolls its active option into view.
+    Element.prototype.scrollIntoView ??= () => undefined;
+    byId('query-schedule').click();
+    await harness.fixture.whenStable();
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) =>
+      o.textContent?.trim().startsWith(label),
+    );
+    if (!option) {
+      throw new Error(`no Schedule option ${label}`);
+    }
+    option.click();
+    await harness.fixture.whenStable();
+  }
   const button = (text: string) =>
     [...page().querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.textContent?.trim() === text,
@@ -72,11 +87,17 @@ describe('Create Query page', () => {
     expect(estimate()).toContain('≈ 30 query credits');
     expect(estimate()).not.toContain('Consider a slower Schedule');
 
-    button('Every 30 minutes')?.click();
-    await harness.fixture.whenStable();
+    expect(byId('query-schedule').textContent).toContain('Daily');
+    expect(byId('query-schedule-hint').textContent?.trim()).toBe('≈ 30 Runs per month');
+    await chooseSchedule('Every 30 minutes');
+    expect(byId('query-schedule-hint').textContent).toContain('≈ 1,440 Runs per month');
     expect(estimate()).toContain('≈ 1,440 query credits');
     expect(estimate()).toContain('29% of your monthly budget');
     expect(estimate()).toContain('Consider a slower Schedule');
+
+    await chooseSchedule('Weekly');
+    expect(byId('query-schedule').textContent).toContain('Weekly');
+    expect(byId('query-schedule-hint').textContent?.trim()).toBe('≈ 4 Runs per month');
   });
 
   it('validates name and query string, focusing the first problem', async () => {
@@ -161,13 +182,12 @@ describe('Create Query page', () => {
 
   it('accepts a custom CRON Schedule with validation, Runs per month and next Runs', async () => {
     await open('/queries/new');
-    button('Custom')?.click();
-    await harness.fixture.whenStable();
+    await chooseSchedule('Custom (CRON)');
     await setValue('query-cron', '*/2 * * *');
     expect(byId('query-cron-error').textContent).toContain('5 fields');
 
     await setValue('query-cron', '0 * * * *');
-    expect(byId('query-cron-hint').textContent).toContain('720 Runs per month');
+    expect(byId('query-schedule-hint').textContent).toContain('≈ 720 Runs per month · next:');
     const row = (term: string) =>
       [...page().querySelectorAll('aside dl > div')]
         .find((d) => d.querySelector('dt')?.textContent?.trim() === term)
@@ -177,9 +197,7 @@ describe('Create Query page', () => {
 
     // With H the times are picked per Query when it is saved: no times before that.
     await setValue('query-cron', 'H H/4 * * *');
-    expect(byId('query-cron-hint').textContent).toContain('180 Runs per month');
-    expect(byId('query-cron-hint').textContent).toContain('picked when saved');
-    expect(byId('query-cron-hint').textContent).not.toContain('Next:');
+    expect(byId('query-schedule-hint').textContent?.trim()).toBe('≈ 180 Runs per month');
     await setValue('query-cron', '0 * * * *');
 
     await setValue('query-name', 'Hourly via CRON');
@@ -227,7 +245,7 @@ describe('Create Query page', () => {
     expect(preview.request.params.get('queryId')).toBe(S7_QUERY.id);
     expect(preview.request.body).toEqual({ kind: 'preset', value: 'every-6-hours' });
     expect(byId('query-schedule-hint').textContent).toContain(
-      `Next: ${localUtcTime('2026-12-08T02:37:00Z')} · ${localUtcTime('2026-12-08T08:37:00Z')}`,
+      `≈ 120 Runs per month · next: ${localUtcTime('2026-12-08T02:37:00Z')} · ${localUtcTime('2026-12-08T08:37:00Z')}`,
     );
   });
 

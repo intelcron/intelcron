@@ -1748,7 +1748,7 @@ type RunList struct {
 type Schedule struct {
 	Kind ScheduleKind `json:"kind"`
 
-	// Value A preset (`every-30-minutes`, `hourly`, `every-2-hours`, `every-4-hours`, `every-6-hours`, `every-8-hours`, `every-12-hours`, `daily`) or a CRON expression.
+	// Value A preset (`every-30-minutes`, `hourly`, `every-2-hours`, `every-4-hours`, `every-6-hours`, `every-8-hours`, `every-12-hours`, `daily`, `weekly`) or a CRON expression.
 	//
 	// Examples: daily, 0 6 * * 1-5, H */4 * * *
 	Value string `json:"value"`

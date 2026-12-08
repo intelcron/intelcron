@@ -4,7 +4,7 @@
 # binary are built on the build machine's own platform (no emulation) and Go cross-compiles for the target.
 
 # 1. Build the Angular UI (platform-independent output).
-FROM --platform=$BUILDPLATFORM node:24.22.3-alpine AS ui
+FROM --platform=$BUILDPLATFORM node:26.13.1-alpine AS ui
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --no-audit --no-fund

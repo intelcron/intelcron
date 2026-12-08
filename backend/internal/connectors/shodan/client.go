@@ -93,6 +93,9 @@ func (c Client) CheckKey(ctx context.Context, key string) (domain.KeyCheck, erro
 		return domain.KeyCheck{}, keyCheckError(httpx.AnswerError(err, "Shodan"))
 	}
 	check := domain.KeyCheck{Valid: true, Plan: info.Plan}
+	if info.UsageLimits.QueryCredits != nil && *info.UsageLimits.QueryCredits < 0 {
+		check.Unlimited = true // -1: searches spend no credits (seen on a corporate plan, 2026-12-09)
+	}
 	if info.QueryCredits != nil && info.UsageLimits.QueryCredits != nil && *info.UsageLimits.QueryCredits >= 0 {
 		limit, left := *info.UsageLimits.QueryCredits, *info.QueryCredits
 		check.Quota = &domain.QuotaUsage{Limit: limit, Used: max(0, limit-left)}

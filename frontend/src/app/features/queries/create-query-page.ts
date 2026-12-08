@@ -38,22 +38,14 @@ import { AlertRulesCard } from './alert-rules-card';
 import { AlertRulesApi, fromDraft } from '../../data-access/alert-rules-api';
 import { AuthService } from '../../data-access/auth';
 import { ChannelsApi } from '../../data-access/channels-api';
+import { ConnectorsApi, KEY_CHECK_CONNECTORS } from '../../data-access/connectors-api';
 import type { AlertRuleDraft } from '../../mock/alert-rules';
 import { CONNECTOR_LABELS, type ConnectorId } from '../../mock/query-tree';
-import {
-  checkSyntax,
-  estimateMonthlyCost,
-  estimateRunCost,
-  formatQuota,
-  MOCK_QUOTA_BUDGET,
-  QUERY_EXAMPLES,
-  SCHEDULE_OPTIONS,
-} from '../../mock/test-search';
+import { checkSyntax, QUERY_EXAMPLES, QUOTA_UNITS, SCHEDULE_OPTIONS } from '../../mock/test-search';
 import { cronRunsIn, isSpread, nextCronRuns, parseCron } from '../../mock/cron';
 import {
   OBSERVABLE_TYPE_LABELS,
   type ObservableType,
-  MOCK_NOW,
   scheduleHours,
 } from '../../mock/query-detail';
 import { DEFAULT_TRACKED_TYPES, typeList } from '../../mock/tracked-types';
@@ -65,6 +57,7 @@ import { TrackedTypesField } from './tracked-types-field';
 import { folderPaths } from './folder-paths';
 import { type NewFolderRequest, NewFolderDialog } from './new-folder-dialog';
 import { localUtcTime } from './local-utc-time';
+import { PAGE_COST, quotaAmount, quotaEstimate } from './quota-estimate';
 import { presetValue, SCHEDULE_PRESETS } from './schedules';
 
 /** Run times in local time with UTC, as "Dec 8, 15:37 (14:37 UTC) · …". */
@@ -84,9 +77,6 @@ const SCHEDULE_CHOICES = SCHEDULE_PRESETS.map((p) => ({
 const CONNECTORS = Object.keys(CONNECTOR_LABELS) as ConnectorId[];
 const isConnector = (v: string | undefined): v is ConnectorId =>
   !!v && (CONNECTORS as string[]).includes(v);
-
-/** Share of the monthly Quota budget above which the estimate shows a warning. */
-const BUDGET_WARNING_PCT = 20;
 
 /**
  * Create Query: name, Connector, query string (with Test search), Schedule, Labels, Folder and
@@ -487,66 +477,74 @@ const BUDGET_WARNING_PCT = 20;
                 </p>
               </div>
               <div hlmCardContent class="space-y-3 text-sm" aria-live="polite">
+                @let e = estimate();
                 <dl class="space-y-2">
                   <div class="flex justify-between gap-4">
                     <dt class="text-muted-foreground">Per Run</dt>
-                    <dd class="font-medium">≈ {{ perRunLabel() }}</dd>
+                    <dd class="font-medium">{{ amountText(e.perRun) }}</dd>
                   </div>
                   <div class="flex justify-between gap-4">
                     <dt class="text-muted-foreground">Runs per month</dt>
-                    <dd class="font-medium tabular-nums">{{ monthly().runsPerMonth | number }}</dd>
+                    <dd class="font-medium tabular-nums">{{ runsPerMonth() | number }}</dd>
                   </div>
-                  @if (dailyLimit()) {
+                  @if (e.period === 'day') {
                     <div class="flex justify-between gap-4">
-                      <dt class="text-muted-foreground">Per day</dt>
-                      <dd class="font-medium">
-                        ≈ {{ perDay() | number }}
-                        {{ perDay() === 1 ? monthly().unit.singular : monthly().unit.plural }}
+                      <dt class="text-muted-foreground">Runs per day</dt>
+                      <dd class="font-medium tabular-nums">
+                        ≈ {{ e.runsPerPeriod | number: '1.0-1' }}
                       </dd>
                     </div>
-                  } @else {
-                    <div class="flex justify-between gap-4 border-t pt-2">
-                      <dt class="text-muted-foreground">Per month</dt>
-                      <dd class="font-semibold">≈ {{ monthlyLabel() }}</dd>
-                    </div>
                   }
+                  <div class="flex justify-between gap-4 border-t pt-2">
+                    <dt class="text-muted-foreground">
+                      {{ e.period === 'day' ? 'Per day' : 'Per month' }}
+                    </dt>
+                    <dd class="font-semibold">{{ amountText(e.perPeriod) }}</dd>
+                  </div>
                 </dl>
-                @if (dailyLimit()) {
+                @if (e.perRun === null) {
                   <p class="text-muted-foreground">
-                    {{ connectorLabel() }} limits {{ monthly().unit.plural }} per day, so this
-                    counts against the daily limit, not your monthly budget.
+                    {{ connectorLabel() }}'s quota cost is not available yet.
                   </p>
-                } @else {
+                } @else if (estimateUnlimited()) {
+                  <p class="text-muted-foreground flex items-center gap-2">
+                    <span class="text-foreground text-lg leading-none" aria-hidden="true">∞</span>
+                    Unlimited {{ e.unit.plural }} on this key.
+                  </p>
+                } @else if (meter(); as m) {
                   <div class="space-y-1.5">
                     <div
                       class="bg-muted h-1.5 overflow-hidden rounded-full"
                       role="progressbar"
-                      aria-label="Share of your monthly Quota budget"
-                      [attr.aria-valuenow]="budgetPct()"
+                      [attr.aria-label]="m.label"
+                      [attr.aria-valuenow]="m.sharePct"
                       aria-valuemin="0"
                       aria-valuemax="100"
                     >
                       <div
                         class="h-full rounded-full"
-                        [class]="overWarning() ? 'bg-warning' : 'bg-primary'"
-                        [style.width.%]="budgetPct()"
+                        [class]="m.over ? 'bg-warning' : 'bg-primary'"
+                        [style.width.%]="m.sharePct"
                       ></div>
                     </div>
-                    <p class="text-muted-foreground">
-                      {{ budgetPct() }}% of your monthly budget ({{ budget | number }} credits)
-                    </p>
+                    <p class="text-muted-foreground">{{ m.text }}</p>
                   </div>
-                  @if (overWarning()) {
+                  @if (m.over) {
                     <p class="text-warning flex items-start gap-2">
                       <ng-icon
                         name="lucideCircleAlert"
                         class="mt-0.5 shrink-0"
                         aria-hidden="true"
-                      />
-                      This Query alone uses more than {{ warningPct }}% of your budget. Consider a
-                      slower Schedule.
+                      />{{ m.overText }}
                     </p>
                   }
+                } @else if (account.isLoading()) {
+                  <p class="text-muted-foreground">Reading your {{ connectorLabel() }} usage…</p>
+                } @else if (accountUnknown()) {
+                  <p class="text-muted-foreground">
+                    Your {{ connectorLabel() }} usage could not be read: check the API key on the
+                    Connectors page.
+                  </p>
                 }
               </div>
             </aside>
@@ -627,6 +625,7 @@ export class CreateQueryPage {
   protected readonly saving = signal(false);
   protected readonly saveError = signal('');
   private readonly api = inject(QueriesApi);
+  private readonly connectorsApi = inject(ConnectorsApi);
   private readonly router = inject(Router);
   private readonly folderDialog = viewChild.required(NewFolderDialog);
   protected readonly search = new TestSearchState();
@@ -688,8 +687,6 @@ export class CreateQueryPage {
   protected readonly labelSuggestions = computed(() =>
     this.labelsInUse.hasValue() ? (this.labelsInUse.value() ?? []) : [],
   );
-  protected readonly budget = MOCK_QUOTA_BUDGET;
-  protected readonly warningPct = BUDGET_WARNING_PCT;
 
   protected readonly connectorLabel = computed(() => CONNECTOR_LABELS[this.selectedConnector()]);
   /** Disabled Connectors (from the API): Test searches are blocked and the Query would not run. */
@@ -713,7 +710,7 @@ export class CreateQueryPage {
   });
   protected readonly cronNext = computed(() => {
     const parsed = this.parsedCron();
-    return parsed?.ok ? nextCronRuns(parsed.cron, MOCK_NOW, 3) : [];
+    return parsed?.ok ? nextCronRuns(parsed.cron, new Date(), 3) : [];
   });
   protected readonly cronNextText = computed(() => runTimes(this.cronNext()));
   /**
@@ -741,7 +738,7 @@ export class CreateQueryPage {
     if (this.isCustom() && !this.parsedCron()?.ok) {
       return '';
     }
-    const runs = `≈ ${this.monthly().runsPerMonth.toLocaleString('en')} Runs per month`;
+    const runs = `≈ ${this.runsPerMonth().toLocaleString('en')} Runs per month`;
     if (!this.spread()) {
       return this.cronNext().length ? `${runs} · next: ${this.cronNextText()}` : runs;
     }
@@ -772,36 +769,84 @@ export class CreateQueryPage {
   protected readonly runPages = computed(() =>
     Math.max(1, Math.ceil((this.maxResults() || 1) / 100)),
   );
-  protected readonly perRunLabel = computed(() => {
-    const unit = estimateRunCost(this.selectedConnector());
-    return formatQuota({ amount: unit.amount * this.runPages(), unit: unit.unit });
-  });
-  protected readonly monthly = computed(() => {
-    const parsed = this.parsedCron();
-    const pages = this.runPages();
-    if (this.isCustom()) {
-      const runsPerMonth = parsed?.ok ? cronRunsIn(parsed.cron, MOCK_NOW, 30) : 0;
-      const unit = estimateRunCost(this.selectedConnector());
-      return { amount: unit.amount * pages * runsPerMonth, unit: unit.unit, runsPerMonth };
+  protected readonly runsPerMonth = computed(() => {
+    if (!this.isCustom()) {
+      return Math.round((30 * 24) / scheduleHours(this.schedule()));
     }
-    const m = estimateMonthlyCost(this.selectedConnector(), this.schedule());
-    return { ...m, amount: m.amount * pages };
+    const parsed = this.parsedCron();
+    return parsed?.ok ? cronRunsIn(parsed.cron, new Date(), 30) : 0;
   });
-  protected readonly monthlyLabel = computed(() => formatQuota(this.monthly()));
-  protected readonly dailyLimit = computed(() => this.monthly().unit.period === 'day');
-  protected readonly perDay = computed(() =>
-    this.isCustom()
-      ? Math.round(this.monthly().amount / 30)
-      : Math.round(
-          (24 / scheduleHours(this.schedule())) *
-            estimateRunCost(this.selectedConnector()).amount *
-            this.runPages(),
-        ),
+  /** The platform's usage of the key the Query would use (a key check spends no quota), where its cost is known. */
+  protected readonly account = resource({
+    params: () => {
+      const id = this.selectedConnector();
+      return PAGE_COST[id] !== undefined &&
+        KEY_CHECK_CONNECTORS.includes(id) &&
+        !this.connectorOff()
+        ? id
+        : undefined;
+    },
+    loader: ({ params }) => this.connectorsApi.checkKey(params),
+  });
+  private readonly checkedKey = computed(() =>
+    this.account.hasValue() ? this.account.value() : undefined,
   );
-  protected readonly budgetPct = computed(() =>
-    Math.min(100, Math.round((this.monthly().amount / this.budget) * 100)),
+  /** The key has no limit (Shodan's corporate plans): the cost is still counted, against ∞. */
+  protected readonly estimateUnlimited = computed(() => this.checkedKey()?.unlimited === true);
+  protected readonly accountUnknown = computed(
+    () => this.account.status() === 'error' || this.checkedKey()?.valid === false,
   );
-  protected readonly overWarning = computed(() => this.budgetPct() > BUDGET_WARNING_PCT);
+  /** Quota per Run and per period (a month, or a day for urlscan), against what the platform says is left. */
+  protected readonly estimate = computed(() => {
+    const id = this.selectedConnector();
+    const key = this.checkedKey();
+    return quotaEstimate({
+      connector: id,
+      unit: this.search.connector(id)?.quotaUnit ?? QUOTA_UNITS[id],
+      pages: this.runPages(),
+      runsPerMonth: this.runsPerMonth(),
+      account: key?.valid ? key.quota : undefined,
+      balance: key?.valid ? key.balance?.left : undefined,
+    });
+  });
+  protected readonly amountText = (amount: number | null): string =>
+    amount === null ? 'Not available yet' : `≈ ${quotaAmount(amount, this.estimate().unit)}`;
+  /**
+   * The estimate against what the platform reports: the monthly limit (Shodan), the daily limit (urlscan) or the
+   * credits left (Censys), with a warning when it does not fit.
+   */
+  protected readonly meter = computed(() => {
+    const e = this.estimate();
+    const name = this.connectorLabel();
+    const slower = ' Consider a slower Schedule or fewer Max results.';
+    const n = (v: number) => v.toLocaleString('en');
+    if (e.balance) {
+      const b = e.balance;
+      return {
+        ...b,
+        label: `Share of your ${name} credits left`,
+        text: `${b.sharePct}% of your ${quotaAmount(b.left, e.unit)} left`,
+        overText: `More than the ${quotaAmount(b.left, e.unit)} left.${slower}`,
+      };
+    }
+    const a = e.account;
+    if (!a) {
+      return undefined;
+    }
+    return e.period === 'day'
+      ? {
+          ...a,
+          label: `Share of your daily ${name} limit`,
+          text: `${a.sharePct}% of your ${quotaAmount(a.limit, e.unit)} a day · ${n(a.used)} used today`,
+          overText: `More than the ${quotaAmount(a.limit, e.unit)} ${name} allows a day.${slower}`,
+        }
+      : {
+          ...a,
+          label: `Share of your monthly ${name} limit`,
+          text: `${a.sharePct}% of your ${quotaAmount(a.limit, e.unit)} a month · ${n(a.left)} left`,
+          overText: `More than the ${quotaAmount(a.left, e.unit)} left this month.${slower}`,
+        };
+  });
 
   /** Query string error: shown after a submit attempt (empty) or for a syntax problem once typed. */
   protected readonly queryError = computed(() => {

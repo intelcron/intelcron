@@ -88,3 +88,17 @@ export function answerOpenConnectorRequests(): void {
     .match('/api/v1/connectors')
     .forEach((r) => r.flush(CONNECTOR_CATALOG));
 }
+
+/**
+ * Answers the key checks a page sent (POST /api/v1/connectors/{id}/key-check, e.g. the quota estimate on Create
+ * Query) as valid keys without quota, after letting the page send them.
+ */
+export async function answerKeyChecks(): Promise<void> {
+  const http = TestBed.inject(HttpTestingController);
+  for (let i = 0; i < 5; i++) {
+    await new Promise((resolve) => setTimeout(resolve));
+    http
+      .match((r) => r.url.endsWith('/key-check'))
+      .forEach((r) => r.flush({ valid: true, keyUsed: 'env' }));
+  }
+}

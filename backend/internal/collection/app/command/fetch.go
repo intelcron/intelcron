@@ -124,7 +124,10 @@ func (c FetchRun) Handle(ctx context.Context, runID string) error {
 	if err := c.Usage.MarkConnectorUsed(ctx, t.OrgID, connector, c.Now()); err != nil {
 		return err
 	}
-	before := c.quota(ctx, connector, key.Key)
+	var before *domain.QuotaUsage
+	if !domain.CountsPages(connector) { // no key check needed to count pages
+		before = c.quota(ctx, connector, key.Key)
+	}
 
 	results, done, cursor := t.Results, t.PagesDone, t.Cursor
 	var total *int
@@ -230,7 +233,8 @@ func (c FetchRun) quota(ctx context.Context, connector domain.ConnectorID, key s
 	return check.Quota
 }
 
-// used is the quota a fetch used: measured with the platform when it can, else one unit per page fetched.
+// used is the quota a fetch used: one unit per page fetched where IntelCron counts pages (domain.CountsPages) or the
+// platform cannot say, else measured with the platform before and after.
 func (c FetchRun) used(
 	ctx context.Context,
 	connector domain.ConnectorID,

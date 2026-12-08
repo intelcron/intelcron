@@ -16,7 +16,7 @@ import { queryAlertRules, resetMockQueryAlertRules } from '../../mock/query-aler
 import { newObservablesWithoutFp } from '../../mock/false-positives';
 import { getMockUnifiedViewDetail, viewTrackedTypes } from '../../mock/unified-view';
 import { provideSignedIn } from '../../testing/auth';
-import { answerConnectors } from '../../testing/connectors';
+import { answerConnectors, answerKeyChecks } from '../../testing/connectors';
 
 describe('Tracked Observable types (mock)', () => {
   beforeEach(() => resetMockTrackedTypes());
@@ -73,6 +73,7 @@ describe('Tracked Observable types in the UI', () => {
     harness = await RouterTestingHarness.create(url);
     if (url.startsWith('/queries/new')) {
       await answerConnectors(); // Create Query loads the Connectors for Test search
+      await answerKeyChecks(); // and checks the key for its quota estimate
     }
     await stable();
   }
@@ -100,6 +101,7 @@ describe('Tracked Observable types in the UI', () => {
     [...page.querySelectorAll<HTMLButtonElement>('app-connector-toggle button')]
       .find((b) => b.textContent?.trim() === 'VirusTotal')
       ?.click();
+    await answerKeyChecks();
     await stable();
     expect(checked(page)).toEqual(['Hash']);
     const lastCheckbox = page.querySelector<HTMLButtonElement>(

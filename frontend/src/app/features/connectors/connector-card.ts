@@ -111,11 +111,18 @@ const WARNING_PCT = 80;
         <div class="space-y-2">
           <div class="flex items-baseline justify-between gap-3 text-sm">
             <span class="font-medium">Quota this {{ c.unit.period }}</span>
-            @if (usage()) {
+            @if (unlimited()) {
+              <span class="text-lg leading-none" aria-hidden="true">∞</span>
+            } @else if (usage()) {
               <span class="text-muted-foreground tabular-nums">{{ pct() }}%</span>
             }
           </div>
-          @if (usage()) {
+          @if (unlimited()) {
+            <p class="text-muted-foreground text-xs">
+              Unlimited {{ c.unit.plural }} on this key
+              <span> · from {{ c.info.name }}, just now</span>
+            </p>
+          } @else if (usage()) {
             <div
               class="bg-muted h-2 overflow-hidden rounded-full"
               role="progressbar"
@@ -396,6 +403,8 @@ export class ConnectorCard {
 
   /** Usage as the platform reported it in the last key check; undefined when there is none. */
   protected readonly usage = computed(() => this.model().check?.result?.quota);
+  /** The key has no limit (Shodan's corporate plans): ∞ instead of a quota bar. */
+  protected readonly unlimited = computed(() => this.model().check?.result?.unlimited === true);
 
   protected readonly pct = computed(() => {
     const usage = this.usage();

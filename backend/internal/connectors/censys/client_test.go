@@ -10,6 +10,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/intelcron/intelcron/internal/collection/domain"
 )
@@ -196,10 +197,16 @@ func TestCheckKey(t *testing.T) {
 	if err != nil || !check.Valid || check.Quota != nil || check.Detail != "87 credits left, resets Dec 31." {
 		t.Errorf("Free account: %+v %v", check, err)
 	}
+	if b := check.Balance; b == nil || b.Left != 87 || b.ResetsAt == nil || b.ResetsAt.Month() != time.December {
+		t.Errorf("Free account balance: %+v", b)
+	}
 	c.organizationID = "org-1"
 	check, err = c.CheckKey(t.Context(), testKey)
 	if err != nil || !check.Valid || check.Detail != "12,500 credits left." {
 		t.Errorf("organization: %+v %v", check, err)
+	}
+	if b := check.Balance; b == nil || b.Left != 12_500 || b.ResetsAt != nil {
+		t.Errorf("organization balance: %+v", b)
 	}
 	fake.status, fake.body = http.StatusUnauthorized, fixture(t, "error_401.json")
 	check, err = c.CheckKey(t.Context(), testKey)

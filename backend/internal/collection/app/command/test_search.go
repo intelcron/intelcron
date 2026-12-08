@@ -121,7 +121,10 @@ func (c TestSearch) Handle(
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	start := c.Now()
-	before := c.quota(ctx, id, key.Key, timeout)
+	var before *domain.QuotaUsage
+	if !domain.CountsPages(id) { // no key check needed to count a page
+		before = c.quota(ctx, id, key.Key, timeout)
+	}
 
 	if err := c.Limiter.Wait(ctx, id, timeout/2); err != nil {
 		return TestSearchResult{}, waitError(err)
@@ -153,7 +156,10 @@ func (c TestSearch) Handle(
 		Total: page.Total, QuotaEstimate: domain.TestSearchCost(id), Duration: duration,
 		ObservableCounts: counts, Samples: page.Samples, KeyUse: key.Use,
 	}
-	if after := c.quota(ctx, id, key.Key, timeout); before != nil && after != nil {
+	if domain.CountsPages(id) {
+		used := 1 // one page
+		res.QuotaUsed = &used
+	} else if after := c.quota(ctx, id, key.Key, timeout); before != nil && after != nil {
 		used := max(0, after.Used-before.Used)
 		res.QuotaUsed = &used
 	}

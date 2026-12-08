@@ -63,22 +63,12 @@ import { LabelInput } from './label-input';
 import { TrackedTypesField } from './tracked-types-field';
 import { folderPaths } from './folder-paths';
 import { type NewFolderRequest, NewFolderDialog } from './new-folder-dialog';
+import { localUtcTime } from './local-utc-time';
 import { presetValue, SCHEDULE_PRESETS } from './schedules';
 
-/** Run times as "Dec 8, 14:37 · …" in UTC. */
+/** Run times in local time with UTC, as "Dec 8, 15:37 (14:37 UTC) · …". */
 function runTimes(times: readonly Date[]): string {
-  return times
-    .map((d) =>
-      d.toLocaleString('en', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'UTC',
-        hour12: false,
-      }),
-    )
-    .join(' · ');
+  return times.map(localUtcTime).join(' · ');
 }
 
 /** Toggle value for a custom CRON Schedule. */
@@ -175,7 +165,8 @@ const BUDGET_WARNING_PCT = 20;
 
                 <div class="grid gap-2">
                   <label hlmLabel for="query-description"
-                    >Description <span class="text-muted-foreground font-normal">(optional)</span></label
+                    >Description
+                    <span class="text-muted-foreground font-normal">(optional)</span></label
                   >
                   <textarea
                     hlmTextarea
@@ -333,9 +324,8 @@ const BUDGET_WARNING_PCT = 20;
                         <p id="query-cron-hint" class="text-muted-foreground text-xs">
                           minute · hour · day of month · month · day of week. E.g.
                           <code>*/2 * * * *</code> every 2 minutes,
-                          <code>0 6 * * 1-5</code> weekdays at 06:00,
-                          <code>H H/4 * * *</code> every 4 hours at a minute and hour picked per
-                          Query (spreads Runs).
+                          <code>0 6 * * 1-5</code> weekdays at 06:00, <code>H H/4 * * *</code> every
+                          4 hours at a minute and hour picked per Query (spreads Runs).
                           @if (spread()) {
                             <br />≈ {{ monthly().runsPerMonth | number }} Runs per month.
                             {{ spreadText() }}
@@ -737,7 +727,9 @@ export class CreateQueryPage {
     params: () => {
       const id = this.queryId();
       const valid = !this.isCustom() || !!this.parsedCron()?.ok;
-      return id && this.loaded() && this.spread() && valid ? { schedule: this.apiSchedule(), id } : undefined;
+      return id && this.loaded() && this.spread() && valid
+        ? { schedule: this.apiSchedule(), id }
+        : undefined;
     },
     loader: ({ params }) => this.api.preview(params.schedule, params.id),
   });
@@ -747,7 +739,7 @@ export class CreateQueryPage {
     }
     const next = this.exactNext.hasValue() ? (this.exactNext.value()?.nextRuns ?? []) : [];
     return next.length
-      ? `Next: ${runTimes(next.map((t) => new Date(t)))} (UTC, picked for this Query).`
+      ? `Next: ${runTimes(next.map((t) => new Date(t)))} (picked for this Query).`
       : 'Runs at a fixed time picked for this Query within the interval.';
   });
   protected readonly scheduleText = computed(() =>

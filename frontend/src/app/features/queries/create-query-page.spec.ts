@@ -7,6 +7,7 @@ import { routes } from '../../app.routes';
 import { provideSignedIn, type QueriesAnswers } from '../../testing/auth';
 import { answerConnectors } from '../../testing/connectors';
 import { S7_QUERY } from '../../testing/queries';
+import { localUtcTime } from './local-utc-time';
 
 describe('Create Query page', () => {
   let harness: RouterTestingHarness;
@@ -221,11 +222,13 @@ describe('Create Query page', () => {
     return preview;
   }
 
-  it('shows the edited Query\'s own next Runs for a spread Schedule', async () => {
+  it("shows the edited Query's own next Runs for a spread Schedule", async () => {
     const preview = await openEdit();
     expect(preview.request.params.get('queryId')).toBe(S7_QUERY.id);
     expect(preview.request.body).toEqual({ kind: 'preset', value: 'every-6-hours' });
-    expect(byId('query-schedule-hint').textContent).toContain('Next: Dec 8, 02:37 · Dec 8, 08:37');
+    expect(byId('query-schedule-hint').textContent).toContain(
+      `Next: ${localUtcTime('2026-12-08T02:37:00Z')} · ${localUtcTime('2026-12-08T08:37:00Z')}`,
+    );
   });
 
   it('edits a Query: prefilled, Connector fixed, a note on a changed query string, PATCH with If-Match', async () => {

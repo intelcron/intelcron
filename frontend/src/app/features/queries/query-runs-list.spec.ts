@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { Run } from '../../data-access/queries-api';
 import { QueryRunsList } from './query-runs-list';
+import { localUtcTime } from './local-utc-time';
 
 const run = (over: Partial<Run>): Run => ({
   id: 'r1',
@@ -45,7 +46,7 @@ describe('QueryRunsList', () => {
     );
     expect(rows[0][2]).toMatch(/^150 of 1,250\s*Capped$/);
     expect([...rows[0].slice(0, 2), ...rows[0].slice(3)]).toEqual([
-      'Nov 27, 10:00 UTC',
+      localUtcTime('2026-11-27T10:00:00Z'),
       'Succeeded',
       '1,234',
       '17',

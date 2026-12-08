@@ -1383,7 +1383,9 @@ type NewQuery struct {
 	Query      string `json:"query"`
 
 	// Schedule How often a Query runs (glossary: Schedule): a preset, or a custom 5-field CRON expression in UTC
-	// (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps).
+	// (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps). An `H` in a field
+	// (`H`, `H/n`, `H(a-b)`, `H(a-b)/n`) stands for a value picked per Query from its id, so Queries with the same
+	// Schedule do not all run at once (ADR-0018); every preset is spread this way over its interval.
 	Schedule Schedule `json:"schedule"`
 
 	// Status Paused Queries do not run.
@@ -1560,7 +1562,9 @@ type Query struct {
 	Query string `json:"query"`
 
 	// Schedule How often a Query runs (glossary: Schedule): a preset, or a custom 5-field CRON expression in UTC
-	// (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps).
+	// (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps). An `H` in a field
+	// (`H`, `H/n`, `H(a-b)`, `H(a-b)/n`) stands for a value picked per Query from its id, so Queries with the same
+	// Schedule do not all run at once (ADR-0018); every preset is spread this way over its interval.
 	Schedule Schedule `json:"schedule"`
 
 	// Status Paused Queries do not run.
@@ -1590,7 +1594,9 @@ type QueryChange struct {
 	Query      *string   `json:"query,omitempty"`
 
 	// Schedule How often a Query runs (glossary: Schedule): a preset, or a custom 5-field CRON expression in UTC
-	// (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps).
+	// (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps). An `H` in a field
+	// (`H`, `H/n`, `H(a-b)`, `H(a-b)/n`) stands for a value picked per Query from its id, so Queries with the same
+	// Schedule do not all run at once (ADR-0018); every preset is spread this way over its interval.
 	Schedule *Schedule `json:"schedule,omitempty"`
 
 	// Status Paused Queries do not run.
@@ -1736,13 +1742,15 @@ type RunList struct {
 }
 
 // Schedule How often a Query runs (glossary: Schedule): a preset, or a custom 5-field CRON expression in UTC
-// (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps).
+// (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps). An `H` in a field
+// (`H`, `H/n`, `H(a-b)`, `H(a-b)/n`) stands for a value picked per Query from its id, so Queries with the same
+// Schedule do not all run at once (ADR-0018); every preset is spread this way over its interval.
 type Schedule struct {
 	Kind ScheduleKind `json:"kind"`
 
-	// Value A preset (`every-30-minutes`, `hourly`, `every-6-hours`, `every-12-hours`, `daily`) or a CRON expression.
+	// Value A preset (`every-30-minutes`, `hourly`, `every-2-hours`, `every-4-hours`, `every-6-hours`, `every-8-hours`, `every-12-hours`, `daily`) or a CRON expression.
 	//
-	// Examples: daily, 0 6 * * 1-5
+	// Examples: daily, 0 6 * * 1-5, H */4 * * *
 	Value string `json:"value"`
 }
 
@@ -1751,11 +1759,14 @@ type ScheduleKind string
 
 // SchedulePreview defines model for SchedulePreview.
 type SchedulePreview struct {
-	// NextRuns The next 3 Run times (UTC).
+	// NextRuns The next 3 Run times (UTC); empty for a spread Schedule without a `queryId`.
 	NextRuns []time.Time `json:"nextRuns"`
 
 	// RunsPerMonth Runs in the next 30 days (from today, UTC).
 	RunsPerMonth int `json:"runsPerMonth"`
+
+	// Spread The Schedule has an H, so its times are picked per Query.
+	Spread bool `json:"spread"`
 }
 
 // SignInRequest defines model for SignInRequest.
@@ -2316,6 +2327,12 @@ type RunNowParams struct {
 	IdempotencyKey string `json:"Idempotency-Key"`
 }
 
+// PreviewScheduleParams defines parameters for PreviewSchedule.
+type PreviewScheduleParams struct {
+	// QueryID The Query being edited; only picks the Schedule's H values.
+	QueryID *openapi_types.UUID `form:"queryId,omitempty" json:"queryId,omitempty"`
+}
+
 // StartSsoSignInParams defines parameters for StartSsoSignIn.
 type StartSsoSignInParams struct {
 	// ReturnURL Path in IntelCron to return to after signing in (anything else becomes `/`).
@@ -2653,7 +2670,7 @@ type ServerInterface interface {
 	GetQueryTree(w http.ResponseWriter, r *http.Request)
 	// PreviewSchedule Check a Schedule and preview its Runs
 	// (POST /schedules/preview)
-	PreviewSchedule(w http.ResponseWriter, r *http.Request)
+	PreviewSchedule(w http.ResponseWriter, r *http.Request, params PreviewScheduleParams)
 	// CreateSession Sign in with email and password
 	// (POST /sessions)
 	CreateSession(w http.ResponseWriter, r *http.Request)
@@ -4530,8 +4547,27 @@ func (siw *ServerInterfaceWrapper) GetQueryTree(w http.ResponseWriter, r *http.R
 // PreviewSchedule operation middleware
 func (siw *ServerInterfaceWrapper) PreviewSchedule(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params PreviewScheduleParams
+
+	// ------------- Optional query parameter "queryId" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "queryId", r.URL.Query(), &params.QueryID, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "queryId"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "queryId", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.PreviewSchedule(w, r)
+		siw.Handler.PreviewSchedule(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -8880,7 +8916,8 @@ func (response GetQueryTreedefaultApplicationProblemPlusJSONResponse) VisitGetQu
 }
 
 type PreviewScheduleRequestObject struct {
-	Body *PreviewScheduleJSONRequestBody
+	Params PreviewScheduleParams
+	Body   *PreviewScheduleJSONRequestBody
 }
 
 type PreviewScheduleResponseObject interface {
@@ -11978,8 +12015,10 @@ func (sh *strictHandler) GetQueryTree(w http.ResponseWriter, r *http.Request) {
 }
 
 // PreviewSchedule operation middleware
-func (sh *strictHandler) PreviewSchedule(w http.ResponseWriter, r *http.Request) {
+func (sh *strictHandler) PreviewSchedule(w http.ResponseWriter, r *http.Request, params PreviewScheduleParams) {
 	var request PreviewScheduleRequestObject
+
+	request.Params = params
 
 	var body PreviewScheduleJSONRequestBody
 	if err := runtime.BindJSONBody(r, &body); err != nil {

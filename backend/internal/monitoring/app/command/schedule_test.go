@@ -35,7 +35,7 @@ func (s states) Enabled(context.Context, string) (map[string]bool, error) { retu
 func TestScheduleDueRuns(t *testing.T) {
 	now := time.Date(2026, 11, 27, 10, 15, 0, 0, time.UTC)
 	due := time.Date(2026, 11, 27, 10, 0, 0, 0, time.UTC)
-	hourly := domain.Schedule{Kind: domain.SchedulePreset, Value: "hourly"}
+	hourly := domain.Schedule{Kind: domain.ScheduleCron, Value: "0 * * * *"} // on the hour (presets are spread)
 	store := &fakeScheduler{due: []domain.DueQuery{
 		{ID: "shodan-due", OrgID: "o", Connector: "shodan", Schedule: hourly, NextRunAt: &due},
 		{ID: "censys-off", OrgID: "o", Connector: "censys", Schedule: hourly, NextRunAt: &due},

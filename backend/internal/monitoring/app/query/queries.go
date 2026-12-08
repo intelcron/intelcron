@@ -197,7 +197,7 @@ func withNextRun(q *domain.Query, now time.Time) {
 	case q.Status != domain.Active:
 		q.NextRunAt = nil
 	case q.NextRunAt == nil:
-		q.NextRunAt = domain.NextRunTime(q.Schedule, now)
+		q.NextRunAt = domain.NextRunTime(q.Schedule, q.ID, now)
 	}
 }
 
@@ -248,26 +248,35 @@ func (q CountQueriesByConnector) Handle(ctx context.Context) (map[string]Connect
 	return out, nil
 }
 
-// SchedulePreview is a Schedule's Runs per month (30 days) and next Run times, for the quota estimate.
+// SchedulePreview is a Schedule's Runs per month (30 days) and next Run times, for the quota estimate. Spread: the
+// times depend on the Query (an H, ADR-0018); without a Query id there are then no next Run times, as they are
+// picked when the Query is saved.
 type SchedulePreview struct {
 	RunsPerMonth int
 	Next         []time.Time
+	Spread       bool
 }
 
 // PreviewSchedule checks a Schedule and previews it.
 type PreviewSchedule struct{ Now func() time.Time }
 
-// Handle requires a signed-in user. Errors: domain.InvalidScheduleError.
-func (q PreviewSchedule) Handle(ctx context.Context, s domain.Schedule) (SchedulePreview, error) {
+// Handle requires a signed-in user; queryID is the Query being edited, or empty for a new one. It only picks the
+// Schedule's H values (no Query is read). Errors: domain.InvalidScheduleError.
+func (q PreviewSchedule) Handle(ctx context.Context, s domain.Schedule, queryID string) (SchedulePreview, error) {
 	if _, err := auth.Require(ctx); err != nil {
 		return SchedulePreview{}, err
 	}
-	c, err := s.Normalize().Parse()
+	s = s.Normalize()
+	c, err := s.Cron(queryID)
 	if err != nil {
 		return SchedulePreview{}, err
 	}
 	now := q.Now()
-	return SchedulePreview{RunsPerMonth: c.RunsIn(now, 30), Next: c.Next(now, 3)}, nil
+	p := SchedulePreview{RunsPerMonth: c.RunsIn(now, 30), Spread: s.Spread()}
+	if !p.Spread || queryID != "" {
+		p.Next = c.Next(now, 3)
+	}
+	return p, nil
 }
 
 // RunsStore reads Runs.

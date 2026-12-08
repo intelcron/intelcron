@@ -327,7 +327,11 @@ func (h HTTP) PreviewSchedule(
 	if req.Body != nil {
 		s = domain.Schedule{Kind: domain.ScheduleKind(req.Body.Kind), Value: req.Body.Value}
 	}
-	res, err := h.Preview.Handle(ctx, s)
+	queryID := ""
+	if req.Params.QueryID != nil {
+		queryID = req.Params.QueryID.String()
+	}
+	res, err := h.Preview.Handle(ctx, s, queryID)
 	var invalid domain.InvalidScheduleError
 	if errors.As(err, &invalid) {
 		pr, _ := invalidField(domain.InvalidFieldError{Field: "/value", Reason: invalid.Reason})
@@ -338,7 +342,11 @@ func (h HTTP) PreviewSchedule(
 	if err != nil {
 		return nil, err
 	}
-	return gen.PreviewSchedule200JSONResponse{RunsPerMonth: res.RunsPerMonth, NextRuns: res.Next}, nil
+	next := res.Next
+	if next == nil {
+		next = []time.Time{} // an empty list, never null
+	}
+	return gen.PreviewSchedule200JSONResponse{RunsPerMonth: res.RunsPerMonth, NextRuns: next, Spread: res.Spread}, nil
 }
 
 func toQuery(q domain.Query) gen.Query {

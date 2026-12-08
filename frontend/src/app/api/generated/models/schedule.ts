@@ -4,13 +4,15 @@
 
 /**
  * How often a Query runs (glossary: Schedule): a preset, or a custom 5-field CRON expression in UTC
- * (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps).
+ * (minute hour day-of-month month day-of-week; `*`, numbers, ranges, lists and steps). An `H` in a field
+ * (`H`, `H/n`, `H(a-b)`, `H(a-b)/n`) stands for a value picked per Query from its id, so Queries with the same
+ * Schedule do not all run at once (ADR-0018); every preset is spread this way over its interval.
  */
 export interface Schedule {
   kind: 'preset' | 'cron';
 
   /**
-   * A preset (`every-30-minutes`, `hourly`, `every-6-hours`, `every-12-hours`, `daily`) or a CRON expression.
+   * A preset (`every-30-minutes`, `hourly`, `every-2-hours`, `every-4-hours`, `every-6-hours`, `every-8-hours`, `every-12-hours`, `daily`) or a CRON expression.
    */
   value: string;
 }

@@ -7,6 +7,7 @@ import {
   inject,
   input,
   linkedSignal,
+  resource,
   signal,
   viewChild,
 } from '@angular/core';
@@ -29,6 +30,7 @@ import {
   QueriesApi,
   type Query,
   type QueryChange,
+  type Schedule,
 } from '../../data-access/queries-api';
 import { CONFIDENCE_OPTIONS, TLP_OPTIONS } from './query-markings';
 import { AlertRulesCard } from './alert-rules-card';
@@ -46,7 +48,7 @@ import {
   QUERY_EXAMPLES,
   SCHEDULE_OPTIONS,
 } from '../../mock/test-search';
-import { cronRunsIn, nextCronRuns, parseCron } from '../../mock/cron';
+import { cronRunsIn, isSpread, nextCronRuns, parseCron } from '../../mock/cron';
 import {
   OBSERVABLE_TYPE_LABELS,
   type ObservableType,
@@ -62,6 +64,22 @@ import { TrackedTypesField } from './tracked-types-field';
 import { folderPaths } from './folder-paths';
 import { type NewFolderRequest, NewFolderDialog } from './new-folder-dialog';
 import { presetValue, SCHEDULE_PRESETS } from './schedules';
+
+/** Run times as "Dec 8, 14:37 · …" in UTC. */
+function runTimes(times: readonly Date[]): string {
+  return times
+    .map((d) =>
+      d.toLocaleString('en', {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone: 'UTC',
+        hour12: false,
+      }),
+    )
+    .join(' · ');
+}
 
 /** Toggle value for a custom CRON Schedule. */
 const CUSTOM_SCHEDULE = 'Custom';
@@ -284,6 +302,11 @@ const BUDGET_WARNING_PCT = 20;
                     }
                     <button hlmToggleGroupItem [value]="custom">Custom</button>
                   </hlm-toggle-group>
+                  @if (!isCustom()) {
+                    <p id="query-schedule-hint" class="text-muted-foreground text-xs">
+                      {{ spreadText() }}
+                    </p>
+                  }
                   @if (isCustom()) {
                     <div class="grid gap-2 pt-1">
                       <label hlmLabel for="query-cron"
@@ -310,8 +333,13 @@ const BUDGET_WARNING_PCT = 20;
                         <p id="query-cron-hint" class="text-muted-foreground text-xs">
                           minute · hour · day of month · month · day of week. E.g.
                           <code>*/2 * * * *</code> every 2 minutes,
-                          <code>0 6 * * 1-5</code> weekdays at 06:00.
-                          @if (cronNext().length) {
+                          <code>0 6 * * 1-5</code> weekdays at 06:00,
+                          <code>H H/4 * * *</code> every 4 hours at a minute and hour picked per
+                          Query (spreads Runs).
+                          @if (spread()) {
+                            <br />≈ {{ monthly().runsPerMonth | number }} Runs per month.
+                            {{ spreadText() }}
+                          } @else if (cronNext().length) {
                             <br />≈ {{ monthly().runsPerMonth | number }} Runs per month. Next:
                             {{ cronNextText() }}
                           }
@@ -694,20 +722,34 @@ export class CreateQueryPage {
     const parsed = this.parsedCron();
     return parsed?.ok ? nextCronRuns(parsed.cron, MOCK_NOW, 3) : [];
   });
-  protected readonly cronNextText = computed(() =>
-    this.cronNext()
-      .map((d) =>
-        d.toLocaleString('en', {
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-          timeZone: 'UTC',
-          hour12: false,
-        }),
-      )
-      .join(' · '),
+  protected readonly cronNextText = computed(() => runTimes(this.cronNext()));
+  /**
+   * Presets and CRON expressions with H run at a time picked per Query from its id (ADR-0018): before saving there is
+   * no id, so the create form names no times; the edit form asks the server for this Query's next Runs.
+   */
+  protected readonly spread = computed(() => !this.isCustom() || isSpread(this.cron()));
+  private readonly apiSchedule = computed<Schedule>(() =>
+    this.isCustom()
+      ? { kind: 'cron', value: this.cron().trim() }
+      : { kind: 'preset', value: presetValue(this.schedule()) ?? 'daily' },
   );
+  private readonly exactNext = resource({
+    params: () => {
+      const id = this.queryId();
+      const valid = !this.isCustom() || !!this.parsedCron()?.ok;
+      return id && this.loaded() && this.spread() && valid ? { schedule: this.apiSchedule(), id } : undefined;
+    },
+    loader: ({ params }) => this.api.preview(params.schedule, params.id),
+  });
+  protected readonly spreadText = computed(() => {
+    if (!this.editing()) {
+      return 'Runs at a fixed time per Query within the interval, picked when saved, so Queries do not all run at once.';
+    }
+    const next = this.exactNext.hasValue() ? (this.exactNext.value()?.nextRuns ?? []) : [];
+    return next.length
+      ? `Next: ${runTimes(next.map((t) => new Date(t)))} (UTC, picked for this Query).`
+      : 'Runs at a fixed time picked for this Query within the interval.';
+  });
   protected readonly scheduleText = computed(() =>
     this.isCustom() ? `Custom (${this.cron().trim()})` : this.schedule(),
   );
@@ -825,9 +867,7 @@ export class CreateQueryPage {
       description: this.description().trim(),
       connector: this.selectedConnector(),
       query: this.query().trim(),
-      schedule: this.isCustom()
-        ? { kind: 'cron', value: this.cron().trim() }
-        : { kind: 'preset', value: presetValue(this.schedule()) ?? 'daily' },
+      schedule: this.apiSchedule(),
       trackedTypes: [...this.tracked()],
       labels: [...this.labels()],
       folderId: this.folder() || null,
@@ -875,9 +915,7 @@ export class CreateQueryPage {
       name: this.name().trim(),
       description: this.description().trim(),
       query: this.query().trim(),
-      schedule: this.isCustom()
-        ? { kind: 'cron', value: this.cron().trim() }
-        : { kind: 'preset', value: presetValue(this.schedule()) ?? 'daily' },
+      schedule: this.apiSchedule(),
       trackedTypes: [...this.tracked()],
       labels: [...this.labels()],
       folderId: this.folder(),

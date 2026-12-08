@@ -72,7 +72,7 @@ func TestUpdateQuery(t *testing.T) {
 	e := start()
 	q, err := update(e).Handle(as("ana", auth.RoleAnalyst), "q1", e.q.Version(), domain.QueryChange{
 		Name: ptr(" S7 (NL) "), QueryString: ptr("port:102 country:NL"), MaxResults: ptr(500),
-		Schedule: &domain.Schedule{Kind: domain.SchedulePreset, Value: "hourly"},
+		Schedule: &domain.Schedule{Kind: domain.ScheduleCron, Value: "0 * * * *"},
 	})
 	if err != nil || q.Name != "S7 (NL)" || q.QueryString != "port:102 country:NL" || q.MaxResults != 500 ||
 		q.Connector != "shodan" ||

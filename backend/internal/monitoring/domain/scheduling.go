@@ -27,7 +27,7 @@ type SchedulePlan struct {
 //   - otherwise one Run for the due time, even after downtime (missed Runs are not repeated), and the next
 //     Run time is the first Schedule time after now.
 func PlanSchedule(q DueQuery, now time.Time, connectorEnabled bool) (SchedulePlan, error) {
-	c, err := q.Schedule.Parse()
+	c, err := q.Schedule.Cron(q.ID)
 	if err != nil {
 		return SchedulePlan{}, err
 	}
@@ -42,9 +42,10 @@ func PlanSchedule(q DueQuery, now time.Time, connectorEnabled bool) (SchedulePla
 	return plan, nil
 }
 
-// NextRunTime is the first Schedule time after now (for showing the next Run before the scheduler set one).
-func NextRunTime(s Schedule, now time.Time) *time.Time {
-	c, err := s.Parse()
+// NextRunTime is the first Schedule time after now of the Query with id queryID (for showing the next Run before
+// the scheduler set one).
+func NextRunTime(s Schedule, queryID string, now time.Time) *time.Time {
+	c, err := s.Cron(queryID)
 	if err != nil {
 		return nil
 	}

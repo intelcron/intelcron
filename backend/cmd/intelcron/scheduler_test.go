@@ -17,6 +17,7 @@ import (
 // TestScheduler runs P2 on real PostgreSQL with River: due Queries become queued Runs with a fetch job in the
 // same transaction; new Queries, paused Queries and disabled Connectors get no Run; two schedulers at once
 // give one Run; downtime gives one catch-up Run; and the real River client elects a leader and schedules.
+// The Queries run on an exact CRON, as presets are spread per Query (ADR-0018).
 func TestScheduler(t *testing.T) {
 	if testing.Short() {
 		t.Skip("needs Docker (testcontainers); skipped with -short")
@@ -48,7 +49,7 @@ func TestScheduler(t *testing.T) {
 			ctx,
 			`INSERT INTO queries (org_id, author_id, name, connector, query_string, schedule_kind, schedule,
 				tracked_types, status, next_run_at)
-			VALUES ($1, $2, $3, $4, 'port:102', 'preset', 'hourly', ARRAY['ip','port'], $5, $6) RETURNING id::text`,
+			VALUES ($1, $2, $3, $4, 'port:102', 'cron', '0 * * * *', ARRAY['ip','port'], $5, $6) RETURNING id::text`,
 			orgID,
 			userID,
 			name,

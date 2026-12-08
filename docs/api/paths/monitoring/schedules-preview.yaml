@@ -2,7 +2,19 @@ post:
   operationId: previewSchedule
   tags: [monitoring]
   summary: Check a Schedule and preview its Runs
-  description: Runs per month and the next Run times, for the quota estimate on Create Query. Any signed-in user.
+  description: |
+    Runs per month and the next Run times, for the quota estimate on Create Query and Edit Query. Any signed-in user.
+    A Schedule with an H (all presets) runs at times picked per Query (ADR-0018): pass the Query's id when editing
+    to get its times; without one, `spread` is true and `nextRuns` is empty, as the times are picked when the Query
+    is saved.
+  parameters:
+    - name: queryId
+      in: query
+      required: false
+      description: The Query being edited; only picks the Schedule's H values.
+      schema:
+        type: string
+        format: uuid
   requestBody:
     required: true
     content:

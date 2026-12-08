@@ -3,6 +3,10 @@
  * next Run times. Supports `*`, numbers, ranges `a-b`, lists `a,b` and steps `*\/n` / `a-b/n`.
  * Day-of-week: 0–7 (0 and 7 are Sunday). When both day-of-month and day-of-week are restricted,
  * a day matches if either matches (standard CRON behaviour).
+ *
+ * `H`, `H/n`, `H(a-b)` and `H(a-b)/n` stand for values the server picks per Query from its id (ADR-0018). Here,
+ * before the Query has an id, H takes the first value of its range, as the server does without an id: the Runs
+ * per month are right; the times are not the Query's (see `isSpread`).
  */
 
 const DAY = 86_400_000;
@@ -11,15 +15,56 @@ interface FieldSpec {
   name: string;
   min: number;
   max: number;
+  /** What a plain H picks from (days of the month 1–28, days of the week 0–6), as on the server. */
+  hMin: number;
+  hMax: number;
 }
 
 const FIELDS: readonly FieldSpec[] = [
-  { name: 'minute', min: 0, max: 59 },
-  { name: 'hour', min: 0, max: 23 },
-  { name: 'day of month', min: 1, max: 31 },
-  { name: 'month', min: 1, max: 12 },
-  { name: 'day of week', min: 0, max: 7 },
+  { name: 'minute', min: 0, max: 59, hMin: 0, hMax: 59 },
+  { name: 'hour', min: 0, max: 23, hMin: 0, hMax: 23 },
+  { name: 'day of month', min: 1, max: 31, hMin: 1, hMax: 28 },
+  { name: 'month', min: 1, max: 12, hMin: 1, hMax: 12 },
+  { name: 'day of week', min: 0, max: 7, hMin: 0, hMax: 6 },
 ];
+
+/** Whether a CRON expression has an H, so its times are picked per Query. */
+export function isSpread(expression: string): boolean {
+  return expression.includes('H');
+}
+
+function rangeError(spec: FieldSpec): string {
+  return `${spec.name[0].toUpperCase()}${spec.name.slice(1)} must be between ${spec.min} and ${spec.max}.`;
+}
+
+/** The values an H part stands for before the Query has an id: from–to by step, starting at the range's start. */
+function parseH(
+  range: string,
+  part: string,
+  spec: FieldSpec,
+  step: number,
+  hasStep: boolean,
+): [number, number] | string {
+  let [lo, hi] = [spec.hMin, spec.hMax];
+  if (range !== 'H') {
+    const m = /^H\((\d+)-(\d+)\)$/.exec(range);
+    if (!m) {
+      return `"${part}" is not valid in ${spec.name}: use H, H/n, H(a-b) or H(a-b)/n.`;
+    }
+    [lo, hi] = [Number(m[1]), Number(m[2])];
+    if (lo < spec.min || hi > spec.max || lo > hi) {
+      return rangeError(spec);
+    }
+  }
+  if (!hasStep) {
+    return [lo, lo];
+  }
+  const size = hi - lo + 1;
+  if (step > size) {
+    return `The step in "${part}" is larger than ${spec.name} allows (at most ${size}).`;
+  }
+  return [lo, hi];
+}
 
 export interface ParsedCron {
   minutes: Set<number>;
@@ -43,7 +88,13 @@ function parseField(raw: string, spec: FieldSpec): Set<number> | string {
     }
     let from: number;
     let to: number;
-    if (range === '*') {
+    if (range.startsWith('H')) {
+      const h = parseH(range, part, spec, step, stepText !== undefined);
+      if (typeof h === 'string') {
+        return h;
+      }
+      [from, to] = h;
+    } else if (range === '*') {
       [from, to] = [spec.min, spec.max];
     } else if (/^\d+-\d+$/.test(range)) {
       [from, to] = range.split('-').map(Number);
@@ -54,7 +105,7 @@ function parseField(raw: string, spec: FieldSpec): Set<number> | string {
       return `"${part}" is not valid in ${spec.name}.`;
     }
     if (from < spec.min || to > spec.max || from > to) {
-      return `${spec.name[0].toUpperCase()}${spec.name.slice(1)} must be between ${spec.min} and ${spec.max}.`;
+      return rangeError(spec);
     }
     for (let v = from; v <= to; v += step) {
       values.add(v);

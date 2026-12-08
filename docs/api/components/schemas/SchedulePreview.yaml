@@ -1,12 +1,15 @@
 type: object
-required: [runsPerMonth, nextRuns]
+required: [runsPerMonth, nextRuns, spread]
 properties:
   runsPerMonth:
     type: integer
     description: Runs in the next 30 days (from today, UTC).
+  spread:
+    type: boolean
+    description: The Schedule has an H, so its times are picked per Query.
   nextRuns:
     type: array
-    description: The next 3 Run times (UTC).
+    description: The next 3 Run times (UTC); empty for a spread Schedule without a `queryId`.
     items:
       type: string
       format: date-time

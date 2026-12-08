@@ -140,7 +140,7 @@ func CheckNewQuery(q Query) (Query, error) {
 	}
 	q.Description = description
 	q.Schedule = q.Schedule.Normalize()
-	if _, err := q.Schedule.Parse(); err != nil {
+	if err := q.Schedule.Check(); err != nil {
 		return q, InvalidFieldError{"/schedule", err.Error()}
 	}
 	tracked, err := checkTrackedTypes(q.TrackedTypes, q.Connector)

@@ -7,7 +7,7 @@ import (
 
 func TestPlanSchedule(t *testing.T) {
 	now := time.Date(2026, 11, 27, 10, 15, 0, 0, time.UTC)
-	hourly := Schedule{Kind: SchedulePreset, Value: "hourly"}
+	hourly := Schedule{Kind: ScheduleCron, Value: "0 * * * *"} // on the hour; presets are spread (TestSpread)
 	at := func(h, m int) *time.Time {
 		v := time.Date(2026, 11, 27, h, m, 0, 0, time.UTC)
 		return &v
@@ -33,7 +33,15 @@ func TestPlanSchedule(t *testing.T) {
 	if p, err := PlanSchedule(DueQuery{ID: "q", Schedule: never}, now, true); err != nil || p.Next != nil {
 		t.Errorf("a Schedule without Runs: no next time: %+v %v", p, err)
 	}
-	if NextRunTime(hourly, now) == nil || !NextRunTime(hourly, now).Equal(*at(11, 0)) {
+	// A spread Schedule is resolved with the Query's id: each Query gets its own minute.
+	spread := Schedule{Kind: SchedulePreset, Value: "hourly"}
+	c, _ := spread.Cron("query-a")
+	p, _ = PlanSchedule(DueQuery{ID: "query-a", Schedule: spread}, now, true)
+	if want := c.Next(now, 1)[0]; p.Next == nil || !p.Next.Equal(want) ||
+		!NextRunTime(spread, "query-a", now).Equal(want) {
+		t.Errorf("spread Schedule: next %v, want %v (the Query's own minute)", p.Next, want)
+	}
+	if NextRunTime(hourly, "q", now) == nil || !NextRunTime(hourly, "q", now).Equal(*at(11, 0)) {
 		t.Error("NextRunTime")
 	}
 }

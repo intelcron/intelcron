@@ -4,7 +4,7 @@
 export interface SchedulePreview {
 
   /**
-   * The next 3 Run times (UTC).
+   * The next 3 Run times (UTC); empty for a spread Schedule without a `queryId`.
    */
   nextRuns: Array<string>;
 
@@ -12,4 +12,9 @@ export interface SchedulePreview {
    * Runs in the next 30 days (from today, UTC).
    */
   runsPerMonth: number;
+
+  /**
+   * The Schedule has an H, so its times are picked per Query.
+   */
+  spread: boolean;
 }

@@ -127,9 +127,14 @@ export class QueriesApi {
     return folder;
   }
 
-  /** Runs per month and next Runs of a Schedule; rejects with ApiError (400) when it is not valid. */
-  preview(schedule: Schedule): Promise<SchedulePreview> {
-    return this.call(previewSchedule(this.http, this.config.rootUrl, { body: schedule }));
+  /**
+   * Runs per month and next Runs of a Schedule; rejects with ApiError (400) when it is not valid. A spread Schedule
+   * (an H, all presets) has next Runs only with the id of the Query being edited (ADR-0018).
+   */
+  preview(schedule: Schedule, queryId?: string): Promise<SchedulePreview> {
+    return this.call(
+      previewSchedule(this.http, this.config.rootUrl, { body: schedule, queryId }),
+    );
   }
 
   private call<T>(request: Observable<{ body: T }>): Promise<T> {

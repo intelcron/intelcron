@@ -841,8 +841,18 @@ func TestQueriesAndFolders(t *testing.T) {
 		"/schedules/preview",
 		map[string]string{"kind": "preset", "value": "every-6-hours"},
 	)
-	if resp.StatusCode != http.StatusOK || preview["runsPerMonth"] != 120.0 || len(preview["nextRuns"].([]any)) != 3 {
-		t.Errorf("preview: %d %v", resp.StatusCode, preview)
+	// A preset is spread (ADR-0018): a new Query's times are picked when it is saved; an existing Query's are its own.
+	if resp.StatusCode != http.StatusOK || preview["runsPerMonth"] != 120.0 || preview["spread"] != true ||
+		len(preview["nextRuns"].([]any)) != 0 {
+		t.Errorf("preview of a new Query: %d %v", resp.StatusCode, preview)
+	}
+	resp, preview = viewer.do(
+		http.MethodPost,
+		"/schedules/preview?queryId="+s7["id"].(string),
+		map[string]string{"kind": "preset", "value": "every-6-hours"},
+	)
+	if resp.StatusCode != http.StatusOK || preview["spread"] != true || len(preview["nextRuns"].([]any)) != 3 {
+		t.Errorf("preview of an existing Query: %d %v", resp.StatusCode, preview)
 	}
 	resp, body = viewer.do(http.MethodPost, "/schedules/preview", map[string]string{"kind": "cron", "value": "0 6 * *"})
 	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(toJSON(body), "5 fields") {

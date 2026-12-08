@@ -11,12 +11,18 @@ import { Schedule } from '../../models/schedule';
 import { SchedulePreview } from '../../models/schedule-preview';
 
 export interface PreviewSchedule$Params {
+
+/**
+ * The Query being edited; only picks the Schedule's H values.
+ */
+  queryId?: string;
       body: Schedule
 }
 
 export function previewSchedule(http: HttpClient, rootUrl: string, params: PreviewSchedule$Params, context?: HttpContext): Observable<StrictHttpResponse<SchedulePreview>> {
   const rb = new RequestBuilder(rootUrl, previewSchedule.PATH, 'post');
   if (params) {
+    rb.query('queryId', params.queryId, {});
     rb.body(params.body, 'application/json');
   }
 

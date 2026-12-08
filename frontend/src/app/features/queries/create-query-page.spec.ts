@@ -1,4 +1,4 @@
-import { HttpTestingController } from '@angular/common/http/testing';
+import { HttpTestingController, type TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -174,6 +174,13 @@ describe('Create Query page', () => {
         ?.textContent?.trim();
     expect(row('Runs per month')).toBe('720');
 
+    // With H the times are picked per Query when it is saved: no times before that.
+    await setValue('query-cron', 'H H/4 * * *');
+    expect(byId('query-cron-hint').textContent).toContain('180 Runs per month');
+    expect(byId('query-cron-hint').textContent).toContain('picked when saved');
+    expect(byId('query-cron-hint').textContent).not.toContain('Next:');
+    await setValue('query-cron', '0 * * * *');
+
     await setValue('query-name', 'Hourly via CRON');
     await setValue('query-string', 'port:102');
     button('Create Query')?.click();
@@ -186,8 +193,11 @@ describe('Create Query page', () => {
       .forEach((r) => r.flush(S7_QUERY));
   });
 
-  /** Opens the edit page and answers GET /queries/{id} with S7_QUERY at version "7". */
-  async function openEdit(): Promise<void> {
+  /**
+   * Opens the edit page and answers GET /queries/{id} with S7_QUERY at version "7", and the preview of its spread
+   * Schedule with its next Runs (returned, to check what was asked).
+   */
+  async function openEdit(): Promise<TestRequest> {
     TestBed.configureTestingModule({
       providers: [provideRouter(routes, ...routerFeatures), ...provideSignedIn()],
     });
@@ -200,7 +210,23 @@ describe('Create Query page', () => {
       await tick();
       harness.fixture.detectChanges();
     }
+    const preview = await nextRequest('/api/v1/schedules/preview', 'POST');
+    preview.flush({
+      runsPerMonth: 120,
+      nextRuns: ['2026-12-08T02:37:00Z', '2026-12-08T08:37:00Z'],
+      spread: true,
+    });
+    await tick();
+    harness.fixture.detectChanges();
+    return preview;
   }
+
+  it('shows the edited Query\'s own next Runs for a spread Schedule', async () => {
+    const preview = await openEdit();
+    expect(preview.request.params.get('queryId')).toBe(S7_QUERY.id);
+    expect(preview.request.body).toEqual({ kind: 'preset', value: 'every-6-hours' });
+    expect(byId('query-schedule-hint').textContent).toContain('Next: Dec 8, 02:37 · Dec 8, 08:37');
+  });
 
   it('edits a Query: prefilled, Connector fixed, a note on a changed query string, PATCH with If-Match', async () => {
     await openEdit();

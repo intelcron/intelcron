@@ -95,7 +95,7 @@ func ApplyChange(q Query, c QueryChange, now time.Time) (Query, error) {
 	case resumed:
 		out.NextRunAt = nil
 	case scheduleChanged:
-		out.NextRunAt = NextRunTime(out.Schedule, now)
+		out.NextRunAt = NextRunTime(out.Schedule, out.ID, now)
 	}
 	return out, nil
 }

@@ -54,7 +54,10 @@ export function estimateMonthlyCost(
 export const SCHEDULE_OPTIONS = [
   'Every 30 minutes',
   'Hourly',
+  'Every 2 hours',
+  'Every 4 hours',
   'Every 6 hours',
+  'Every 8 hours',
   'Every 12 hours',
   'Daily',
 ] as const;

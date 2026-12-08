@@ -6,9 +6,10 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
 } from '@angular/core';
-import type { EChartsCoreOption } from 'echarts/core';
+import type { ECharts, EChartsCoreOption } from 'echarts/core';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import { ThemeService } from '../theme/theme.service';
 import { type ChartPalette, resolveChartPalette } from './chart-palette';
@@ -38,10 +39,18 @@ export interface ChartMarker {
   colorToken?: string;
 }
 
+/** A time span on the x-axis, in ms since epoch. */
+export interface TimeSpan {
+  min: number;
+  max: number;
+}
+
 /**
  * Time-series chart (line, area and bar series on one time axis, optional right-hand axis), built on ECharts via
  * ngx-echarts (ADR-0003). Optional `markers` draw labelled vertical lines (e.g. events). Colours come from design tokens and follow light/dark mode.
  * Accessible name via `label`; `description` is the text alternative for screen readers.
+ * With `selectable`, dragging across the chart emits the picked span (`spanSelect`); dragging needs a pointer, so
+ * pages offer another way to pick a range too (e.g. `ui-date-range-filter`, WCAG 2.5.7).
  */
 @Component({
   selector: 'ui-time-series-chart',
@@ -60,6 +69,8 @@ export interface ChartMarker {
           aria-hidden="true"
           [options]="options()"
           [initOpts]="{ renderer: 'svg' }"
+          (chartInit)="chart.set($event)"
+          (chartBrushEnd)="brushed($event)"
           class="w-full"
           [style.height.px]="height()"
         ></div>
@@ -82,10 +93,16 @@ export class TimeSeriesChart {
   /** Vertical marker lines. Pass only markers inside the plotted time span. */
   readonly markers = input<readonly ChartMarker[]>([]);
   /**
-   * Time span of the x-axis (ms since epoch). Without it the axis fits the data, so a marker after the last
-   * point (e.g. an event since the last Run) would not show.
+   * Time span of the x-axis (ms since epoch), e.g. the selected date range. Without it the axis fits the data and
+   * markers; up to `FEW_POINTS` points with room either side, so one point sits in the middle.
    */
-  readonly span = input<{ min: number; max: number } | undefined>(undefined);
+  readonly span = input<TimeSpan | undefined>(undefined);
+  /** Lets the user drag across the chart to pick a time span (emitted by `spanSelect`). */
+  readonly selectable = input(false);
+  /** The span the user dragged across (only with `selectable`). */
+  readonly spanSelect = output<TimeSpan>();
+
+  protected readonly chart = signal<ECharts | null>(null);
 
   protected readonly descriptionId = `ui-ts-chart-desc-${TimeSeriesChart.nextId++}`;
 
@@ -105,7 +122,13 @@ export class TimeSeriesChart {
   protected readonly options = computed(() => {
     const palette = this.palette();
     return palette
-      ? buildTimeSeriesOption(this.series(), palette, this.markers(), this.span())
+      ? buildTimeSeriesOption(
+          this.series(),
+          palette,
+          this.markers(),
+          this.span(),
+          this.selectable(),
+        )
       : {};
   });
 
@@ -114,7 +137,84 @@ export class TimeSeriesChart {
       this.theme.theme();
       this.palette.set(resolveChartPalette(this.document, this.tokens()));
     });
+    // Dragging selects: switch the brush on after each new option (ngx-echarts replaces the whole option, which
+    // switches it off). After a tick, because ngx-echarts sets the first option only after `chartInit`.
+    afterRenderEffect(() => {
+      const chart = this.chart();
+      if (!chart || !this.selectable() || !Object.keys(this.options()).length) return;
+      setTimeout(() => {
+        if (chart.isDisposed()) return;
+        chart.dispatchAction({
+          type: 'takeGlobalCursor',
+          key: 'brush',
+          brushOption: { brushType: 'lineX', brushMode: 'single' },
+        });
+      });
+    });
   }
+
+  protected brushed(event: unknown): void {
+    const span = brushedSpan(event);
+    // Clear the drawn band: the page answers with a new span.
+    this.chart()?.dispatchAction({ type: 'brush', areas: [] });
+    if (span) this.spanSelect.emit(span);
+  }
+}
+
+/** Shorter drags are taken as clicks, not as a span. */
+const MIN_SELECTION = 60_000;
+
+/** The time span of a finished x-axis brush, or undefined for none or a click (exported for tests). */
+export function brushedSpan(event: unknown): TimeSpan | undefined {
+  const areas = (event as { areas?: { coordRange?: unknown }[] } | null)?.areas ?? [];
+  const range = areas[0]?.coordRange;
+  if (!Array.isArray(range) || range.length !== 2) return undefined;
+  const [a, b] = range.map(Number);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return undefined;
+  const span = { min: Math.round(Math.min(a, b)), max: Math.round(Math.max(a, b)) };
+  return span.max - span.min >= MIN_SELECTION ? span : undefined;
+}
+
+/**
+ * Without a span, up to this many distinct timestamps get half a step of room on either side: one point in the
+ * middle, two at a quarter and three quarters, three evenly spread.
+ */
+export const FEW_POINTS = 3;
+/** Up to this many points, a line or area series draws its points as dots (more would crowd the line). */
+export const DOTS_UP_TO = 30;
+/** Room either side of a single point (and its markers) when nothing else sets the width: 12 hours. */
+const SINGLE_POINT_HALF_WIDTH = 12 * 60 * 60 * 1000;
+
+/**
+ * The x-axis bounds: the given span; else fitted to the points and markers, with room around a few points; else
+ * none (ECharts fits the data).
+ */
+export function timeAxisBounds(
+  series: readonly TimeSeries[],
+  markers: readonly ChartMarker[] = [],
+  span?: TimeSpan,
+): TimeSpan | undefined {
+  if (span) return span;
+  const times = [...new Set(series.flatMap((s) => s.data.map(([t]) => t)))].sort((a, b) => a - b);
+  if (!times.length) return undefined;
+  const all = [...times, ...markers.map((m) => m.time)];
+  const first = Math.min(...all);
+  const last = Math.max(...all);
+  if (times.length > FEW_POINTS) {
+    // Only markers outside the data need bounds; else ECharts fits the data itself.
+    return first < times[0] || last > times[times.length - 1]
+      ? { min: first, max: last }
+      : undefined;
+  }
+  if (times.length === 1) {
+    // Centre the point; reach far enough to show every marker.
+    const [t] = times;
+    const half =
+      Math.max(SINGLE_POINT_HALF_WIDTH, t - first, last - t) * (first < t || last > t ? 1.1 : 1);
+    return { min: t - half, max: t + half };
+  }
+  const pad = (times[times.length - 1] - times[0]) / (times.length - 1) / 2;
+  return { min: first - pad, max: last + pad };
 }
 
 /** Pure option builder (exported for tests). */
@@ -122,10 +222,13 @@ export function buildTimeSeriesOption(
   series: readonly TimeSeries[],
   palette: ChartPalette,
   markers: readonly ChartMarker[] = [],
-  span?: { min: number; max: number },
+  span?: TimeSpan,
+  selectable = false,
 ): EChartsCoreOption {
   const axisLabel = { color: palette.muted, fontSize: 11 };
   const secondary = series.find((s) => s.secondaryAxis);
+  const bounds = timeAxisBounds(series, markers, span);
+  const few = new Set(series.flatMap((s) => s.data.map(([t]) => t))).size <= FEW_POINTS;
   const valueAxis = {
     type: 'value',
     axisLabel,
@@ -161,10 +264,30 @@ export function buildTimeSeriesOption(
       axisPointer: { type: 'line', lineStyle: { color: palette.border } },
       formatter: (params: unknown) => tooltipHtml(params),
     },
-    dataZoom: [{ type: 'inside', filterMode: 'none' }],
+    // Drag across the chart to pick a span; the brush band is cleared once the page has it.
+    ...(selectable
+      ? {
+          // ECharts always pairs a brush with a toolbox; hidden, as dragging is always on (`takeGlobalCursor`).
+          toolbox: { show: false },
+          brush: {
+            xAxisIndex: 0,
+            brushType: 'lineX',
+            brushMode: 'single',
+            transformable: false,
+            removeOnClick: true,
+            brushStyle: {
+              color: palette.muted,
+              opacity: 0.15,
+              borderColor: palette.muted,
+              borderWidth: 1,
+            },
+            outOfBrush: { colorAlpha: 0.4 },
+          },
+        }
+      : {}),
     xAxis: {
       type: 'time',
-      ...(span ? { min: span.min, max: span.max } : {}),
+      ...(bounds ? { min: bounds.min, max: bounds.max } : {}),
       axisLabel: { ...axisLabel, hideOverlap: true },
       axisLine: { lineStyle: { color: palette.border } },
       axisTick: { show: false },
@@ -195,7 +318,8 @@ export function buildTimeSeriesOption(
           type: 'bar',
           yAxisIndex,
           data: s.data,
-          barMaxWidth: 6,
+          // A few bars get a little more width, so a lone bar is easy to spot and hover.
+          barMaxWidth: few ? 16 : 6,
           barMinWidth: 1,
           itemStyle: { color, borderRadius: [2, 2, 0, 0] },
           markLine,
@@ -205,9 +329,13 @@ export function buildTimeSeriesOption(
         name: s.name,
         yAxisIndex,
         type: 'line',
+        // Above bars, so a dot is never hidden behind a bar at the same time.
+        z: 3,
         data: s.data,
-        showSymbol: false,
-        symbolSize: 5,
+        // Dots when sparse: a single point draws no line, so without a dot it would only show on hover.
+        showSymbol: s.data.length <= DOTS_UP_TO,
+        symbol: 'circle',
+        symbolSize: s.data.length <= FEW_POINTS ? 8 : 5,
         sampling: 'lttb',
         lineStyle: { width: s.kind === 'area' ? 1.5 : 2, color },
         itemStyle: { color },

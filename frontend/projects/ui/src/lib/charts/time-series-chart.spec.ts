@@ -1,6 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import type { ChartPalette } from './chart-palette';
-import { buildTimeSeriesOption, type TimeSeries, TimeSeriesChart } from './time-series-chart';
+import {
+  brushedSpan,
+  buildTimeSeriesOption,
+  DOTS_UP_TO,
+  type TimeSeries,
+  TimeSeriesChart,
+  timeAxisBounds,
+} from './time-series-chart';
 
 const palette: ChartPalette = {
   foreground: 'rgb(10, 10, 10)',
@@ -12,6 +19,8 @@ const palette: ChartPalette = {
 };
 
 const t0 = Date.UTC(2026, 10, 1);
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const series: TimeSeries[] = [
   {
     name: 'Results',
@@ -95,17 +104,118 @@ describe('buildTimeSeriesOption', () => {
   });
 
   it('fits the x-axis to the data, or to a given span (so markers after the last point show)', () => {
-    const fitted = buildTimeSeriesOption(series, palette) as Record<
-      string,
-      Record<string, unknown>
-    >;
+    const many: TimeSeries[] = [
+      { ...series[0], data: [0, 1, 2, 3].map((i) => [t0 + i * HOUR, i] as const) },
+    ];
+    const fitted = buildTimeSeriesOption(many, palette) as Record<string, Record<string, unknown>>;
     expect(fitted['xAxis']['min']).toBeUndefined();
-    const spanned = buildTimeSeriesOption(series, palette, [], { min: 1, max: 9 }) as Record<
+    const spanned = buildTimeSeriesOption(many, palette, [], { min: 1, max: 9 }) as Record<
       string,
       Record<string, unknown>
     >;
     expect(spanned['xAxis']['min']).toBe(1);
     expect(spanned['xAxis']['max']).toBe(9);
+    // Without a span, markers outside the data widen the fitted axis.
+    expect(timeAxisBounds(many, [{ time: t0 - DAY, label: '1' }])).toEqual({
+      min: t0 - DAY,
+      max: t0 + 3 * HOUR,
+    });
+  });
+
+  it('centres a single point without a span and draws it as a visible dot', () => {
+    const one: TimeSeries[] = [
+      { name: 'Results', kind: 'area', colorToken: '--chart-3', data: [[t0, 42]] },
+      { name: 'New Observables', kind: 'bar', colorToken: '--chart-2', data: [[t0, 3]] },
+    ];
+    const option = buildTimeSeriesOption(one, palette) as AnyOption;
+    const xAxis = option['xAxis'] as { min: number; max: number };
+    expect((xAxis.min + xAxis.max) / 2).toBe(t0);
+    expect(xAxis.max - xAxis.min).toBe(DAY);
+    expect(option.series[0]).toMatchObject({ showSymbol: true, symbol: 'circle', symbolSize: 8 });
+    expect(option.series[0]['itemStyle']).toEqual({ color: 'rgb(3, 3, 3)' });
+    expect(option.series[1]).toMatchObject({ type: 'bar', barMaxWidth: 16 });
+    // The axis-triggered tooltip stays on.
+    expect(option['tooltip']).toMatchObject({ trigger: 'axis' });
+
+    // A given span (a picked date range) always wins: one point then sits where it is in time.
+    const spanned = buildTimeSeriesOption(one, palette, [], { min: t0 - 30 * DAY, max: t0 });
+    expect(spanned['xAxis']).toMatchObject({ min: t0 - 30 * DAY, max: t0 });
+    expect((spanned as AnyOption).series[0]).toMatchObject({ showSymbol: true, symbolSize: 8 });
+  });
+
+  it('keeps markers in view around a single point, still centred on it', () => {
+    const bounds = timeAxisBounds(
+      [{ name: 'Results', kind: 'line', colorToken: '--chart-1', data: [[t0, 1]] }],
+      [{ time: t0 - 3 * DAY, label: '1' }],
+    );
+    const { min = NaN, max = NaN } = bounds ?? {};
+    expect((min + max) / 2).toBe(t0);
+    expect(min).toBeLessThan(t0 - 3 * DAY);
+  });
+
+  it('spreads two or three points evenly, with half a step either side', () => {
+    const line = (times: number[]): TimeSeries[] => [
+      { name: 'Results', kind: 'line', colorToken: '--chart-1', data: times.map((t) => [t, 1]) },
+    ];
+    const span = { min: t0 - 30 * DAY, max: t0 + 2 * HOUR };
+    expect(timeAxisBounds(line([t0, t0 + HOUR]))).toEqual({
+      min: t0 - HOUR / 2,
+      max: t0 + HOUR + HOUR / 2,
+    });
+    expect(timeAxisBounds(line([t0, t0 + HOUR, t0 + 2 * HOUR]))).toEqual({
+      min: t0 - HOUR / 2,
+      max: t0 + 2 * HOUR + HOUR / 2,
+    });
+    // A marker outside the points widens the axis to include it.
+    expect(timeAxisBounds(line([t0, t0 + HOUR]), [{ time: t0 + 5 * HOUR, label: '1' }])).toEqual({
+      min: t0 - HOUR / 2,
+      max: t0 + 5 * HOUR + HOUR / 2,
+    });
+    // A span always wins, also over a few points.
+    expect(timeAxisBounds(line([t0, t0 + HOUR]), [], span)).toBe(span);
+    expect(timeAxisBounds(line([]))).toBeUndefined();
+  });
+
+  it('draws dots for sparse lines and hides them on dense ones', () => {
+    const line = (n: number): TimeSeries[] => [
+      {
+        name: 'Results',
+        kind: 'line',
+        colorToken: '--chart-1',
+        data: Array.from({ length: n }, (_, i) => [t0 + i * HOUR, i] as const),
+      },
+    ];
+    const symbols = (n: number) => (buildTimeSeriesOption(line(n), palette) as AnyOption).series[0];
+    expect(symbols(3)).toMatchObject({ showSymbol: true, symbolSize: 8 });
+    expect(symbols(DOTS_UP_TO)).toMatchObject({ showSymbol: true, symbolSize: 5 });
+    expect(symbols(DOTS_UP_TO + 1)).toMatchObject({ showSymbol: false });
+    expect(
+      (buildTimeSeriesOption(line(DOTS_UP_TO), palette) as AnyOption)['xAxis'],
+    ).not.toHaveProperty('min');
+  });
+
+  it('lets the user drag across the x-axis only when selectable (no scroll zoom)', () => {
+    const plain = buildTimeSeriesOption(series, palette) as AnyOption;
+    expect(plain['brush']).toBeUndefined();
+    expect(plain['dataZoom']).toBeUndefined();
+    const selectable = buildTimeSeriesOption(series, palette, [], undefined, true) as AnyOption;
+    expect(selectable['brush']).toMatchObject({
+      xAxisIndex: 0,
+      brushType: 'lineX',
+      brushMode: 'single',
+      brushStyle: { color: 'rgb(100, 100, 100)' },
+    });
+  });
+
+  it('reads the dragged span from a brush end, ignoring clicks and empty brushes', () => {
+    expect(brushedSpan({ areas: [{ coordRange: [t0 + DAY, t0 + 0.4] }] })).toEqual({
+      min: t0,
+      max: t0 + DAY,
+    });
+    expect(brushedSpan({ areas: [{ coordRange: [t0, t0 + 1000] }] })).toBeUndefined();
+    expect(brushedSpan({ areas: [] })).toBeUndefined();
+    expect(brushedSpan(null)).toBeUndefined();
+    expect(brushedSpan({ areas: [{ coordRange: ['x', 1] }] })).toBeUndefined();
   });
 
   it('leaves accessibility to the component (ECharts ARIA off) and uses the page font', () => {

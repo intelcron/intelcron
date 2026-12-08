@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -21,9 +22,11 @@ import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import {
+  allRange,
   type ChartMarker,
   DEFAULT_DATE_RANGE_PRESETS,
   type DateRange,
+  FEW_POINTS,
   ExpandableText,
   presetRange,
   StatImports,
@@ -139,6 +142,7 @@ const onOrBefore = (a: Date, b: Date) => a.getTime() <= b.getTime();
               <app-trend-charts
                 [(range)]="range"
                 [now]="now"
+                [showAll]="true"
                 [charts]="charts()"
                 [markers]="markers()"
                 [totals]="totals()"
@@ -374,9 +378,15 @@ export class LiveQueryOverview {
   });
 
   protected readonly now = new Date();
-  protected readonly range = signal<DateRange>(
-    presetRange(DEFAULT_DATE_RANGE_PRESETS[1], this.now),
-  );
+  /**
+   * "All" while the Query has only a few complete Runs, so they sit in the middle of the chart; then the last
+   * 7 days. Follows the Run count only when it crosses that line, so a picked range stays put.
+   */
+  protected readonly range = linkedSignal<boolean, DateRange>({
+    source: () => this.complete().length <= FEW_POINTS,
+    computation: (few) =>
+      few ? allRange(this.now) : presetRange(DEFAULT_DATE_RANGE_PRESETS[1], this.now),
+  });
 
   /** Complete Runs, oldest first. Only complete Runs count (docs/PRODUCT.md: Run). */
   protected readonly complete = computed(() =>

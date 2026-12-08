@@ -5,10 +5,11 @@
 import { BarChart, LineChart } from 'echarts/charts';
 import {
   AriaComponent,
-  DataZoomComponent,
+  BrushComponent,
   GridComponent,
   LegendComponent,
   MarkLineComponent,
+  ToolboxComponent,
   TooltipComponent,
 } from 'echarts/components';
 import * as echarts from 'echarts/core';
@@ -21,7 +22,8 @@ echarts.use([
   TooltipComponent,
   LegendComponent,
   MarkLineComponent,
-  DataZoomComponent,
+  BrushComponent,
+  ToolboxComponent,
   AriaComponent,
   SVGRenderer,
 ]);

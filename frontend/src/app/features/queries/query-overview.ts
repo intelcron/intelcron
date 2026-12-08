@@ -1,16 +1,25 @@
 import { LiveQueryOverview } from './live-query-overview';
 import { QueryContext } from './query-context';
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideArrowRight, lucideBellRing } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import {
+  allRange,
   type ChartMarker,
   DEFAULT_DATE_RANGE_PRESETS,
   type DateRange,
+  FEW_POINTS,
   presetRange,
   StatImports,
 } from 'ui';
@@ -118,6 +127,7 @@ import { type TrendChart, TrendCharts } from './trend-charts';
               <app-trend-charts
                 [(range)]="range"
                 [now]="now"
+                [showAll]="true"
                 [charts]="charts()"
                 [markers]="chartMarkers()"
                 [totals]="rangeTotals()"
@@ -202,11 +212,14 @@ export class QueryOverview {
     () => this.detail()?.alerts.filter((a) => a.status === 'open') ?? [],
   );
 
-  /** Mock clock; presets count back from here. Default range: last 7 days. */
+  /** Mock clock; presets count back from here. Default range: last 7 days, or "All" with only a few complete Runs. */
   protected readonly now = MOCK_NOW;
-  protected readonly range = signal<DateRange>(
-    presetRange(DEFAULT_DATE_RANGE_PRESETS[1], MOCK_NOW),
-  );
+  protected readonly range = linkedSignal<boolean, DateRange>({
+    source: () =>
+      (this.detail()?.runs ?? []).filter((r) => r.status === 'succeeded').length <= FEW_POINTS,
+    computation: (few) =>
+      few ? allRange(MOCK_NOW) : presetRange(DEFAULT_DATE_RANGE_PRESETS[1], MOCK_NOW),
+  });
 
   /** Successful Runs in the selected range, oldest first. Failed Runs have no Results to plot. */
   protected readonly rangeRuns = computed(() => {

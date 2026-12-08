@@ -402,12 +402,18 @@ describe('Unified view page for a real view', () => {
     ).toEqual(['all', 'ip', 'shodan', 'several', 'only', '192', 'queries.desc', '2']);
   });
 
-  /** Answers the Overview's summary, trend and Events requests; returns the trend request's URL. */
-  async function answerOverview(): Promise<string> {
+  const isoDay = (daysAgo: number) =>
+    new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+
+  /**
+   * Answers the Overview's summary, trend and Events requests (every trend with `days`: days ago with
+   * Observables); returns the trend requests' URLs.
+   */
+  async function answerOverview(days: number[] = [0]): Promise<string[]> {
     const http = TestBed.inject(HttpTestingController);
     const base = `/api/v1/unified-views/${OT_VIEW.id}`;
-    let trendUrl = '';
-    for (let i = 0; i < 50 && !trendUrl; i++) {
+    const trendUrls: string[] = [];
+    for (let i = 0; i < 50; i++) {
       for (const r of http.match((req) => req.url.startsWith(base) && req.url !== base)) {
         if (r.request.url.endsWith('/summary')) {
           r.flush({
@@ -421,10 +427,8 @@ describe('Unified view page for a real view', () => {
             })),
           });
         } else if (r.request.url.endsWith('/trend')) {
-          trendUrl = r.request.urlWithParams;
-          r.flush({
-            days: [{ date: new Date().toISOString().slice(0, 10), distinct: 900, new: 3 }],
-          });
+          trendUrls.push(r.request.urlWithParams);
+          r.flush({ days: days.map((n) => ({ date: isoDay(n), distinct: 900, new: 3 })) });
         } else if (r.request.url.endsWith('/events')) {
           r.flush({
             items: [
@@ -450,12 +454,32 @@ describe('Unified view page for a real view', () => {
       await tick();
       harness.fixture.detectChanges();
     }
-    return trendUrl;
+    return trendUrls;
   }
+
+  const pressed = (label: string) =>
+    root().querySelector(`button[aria-label="${label}"]`)?.getAttribute('aria-pressed');
+
+  it('opens the trend on "All" (400 days with today, one request) with Observables on a few days', async () => {
+    await openReal('/overview');
+    const urls = await answerOverview([0, 1]);
+    expect(urls).toEqual([expect.stringContaining(`from=${isoDay(399)}&to=${isoDay(0)}`)]);
+    expect(pressed('All time')).toBe('true');
+    expect(root().querySelectorAll('ui-time-series-chart')).toHaveLength(2);
+  });
+
+  it('opens the trend on the last 7 days with Observables on more days', async () => {
+    await openReal('/overview');
+    const urls = await answerOverview([0, 1, 2, 3, 4]);
+    expect(urls).toHaveLength(2);
+    expect(urls[1]).toContain(`from=${isoDay(7)}&to=${isoDay(0)}`);
+    expect(pressed('Last 7 days')).toBe('true');
+    expect(pressed('All time')).toBe('false');
+  });
 
   it('shows the Overview: key numbers, the trend with Events, and who found what', async () => {
     await openReal('/overview');
-    const trendUrl = await answerOverview();
+    const [trendUrl] = await answerOverview();
     expect(trendUrl).toMatch(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
     const stats = root().querySelector('ui-stats')?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(stats).toContain('1,234');

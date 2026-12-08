@@ -10,7 +10,7 @@ export interface DateRangePreset {
 }
 
 export interface DateRange {
-  /** Preset id, or 'custom' for a range picked in the calendar. */
+  /** Preset id, 'all' for everything (see `allRange`), or 'custom' for a range picked in the calendar or on a chart. */
   preset: string;
   from: Date;
   to: Date;
@@ -30,10 +30,18 @@ export function presetRange(preset: DateRangePreset, now: Date): DateRange {
   return { preset: preset.id, from: new Date(now.getTime() - preset.days * DAY), to: now };
 }
 
+/** Preset id of "All": no lower bound. */
+export const ALL_RANGE = 'all';
+
+/** Everything up to `now`: `from` is the epoch, so every item passes a from/to filter. Charts fit their data. */
+export function allRange(now: Date): DateRange {
+  return { preset: ALL_RANGE, from: new Date(0), to: now };
+}
+
 const formatDate = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 /**
- * Date range filter: quick presets ("Last 3 / 7 / 14 / 30 days") plus a custom range from a
+ * Date range filter: quick presets ("Last 3 / 7 / 14 / 30 days"), optionally "All", plus a custom range from a
  * calendar popover. Composes Spartan toggle-group and date-range-picker; two-way `value`.
  */
 @Component({
@@ -55,6 +63,9 @@ const formatDate = (d: Date) => d.toLocaleDateString(undefined, { day: 'numeric'
         <button hlmToggleGroupItem [value]="preset.id" [aria-label]="'Last ' + preset.label">
           {{ preset.label }}
         </button>
+      }
+      @if (showAll()) {
+        <button hlmToggleGroupItem [value]="allId" aria-label="All time">All</button>
       }
     </hlm-toggle-group>
     <hlm-date-range-picker
@@ -81,7 +92,10 @@ export class DateRangeFilter {
   /** Reference "now" for presets (injectable for mocks and tests). */
   readonly now = input<Date>(new Date());
   readonly value = model.required<DateRange>();
+  /** Adds an "All" option after the presets (`allRange`: no lower bound). */
+  readonly showAll = input(false);
 
+  protected readonly allId = ALL_RANGE;
   protected readonly labelId = `ui-date-range-label-${DateRangeFilter.nextId++}`;
 
   protected readonly selectedPreset = computed(() => {
@@ -101,6 +115,10 @@ export class DateRangeFilter {
       .join(' – ');
 
   protected selectPreset(id: unknown): void {
+    if (id === ALL_RANGE) {
+      this.value.set(allRange(this.now()));
+      return;
+    }
     const preset = this.presets().find((p) => p.id === id);
     if (preset) {
       this.value.set(presetRange(preset, this.now()));

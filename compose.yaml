@@ -89,7 +89,7 @@ services:
           memory: 512M
 
   postgres:
-    image: postgres:18.7
+    image: postgres:19.0
     restart: unless-stopped
     environment:
       POSTGRES_USER: intelcron

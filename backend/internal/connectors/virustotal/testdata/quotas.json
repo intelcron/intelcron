@@ -1,0 +1,211 @@
+{
+  "data": {
+    "api_requests_hourly": {
+      "user": {
+        "allowed": 600000,
+        "used": 47
+      },
+      "group": {
+        "allowed": 600000,
+        "used": 270,
+        "inherited_from": "example_group"
+      }
+    },
+    "api_requests_daily": {
+      "user": {
+        "allowed": 20000,
+        "used": 154
+      },
+      "group": {
+        "allowed": 30000,
+        "used": 13216,
+        "inherited_from": "example_group"
+      }
+    },
+    "api_requests_monthly": {
+      "user": {
+        "allowed": 930000,
+        "used": 2573
+      },
+      "group": {
+        "allowed": 930000,
+        "used": 164926,
+        "inherited_from": "example_group"
+      }
+    },
+    "intelligence_downloads_monthly": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 100000,
+        "used": 10,
+        "inherited_from": "example_group"
+      }
+    },
+    "intelligence_searches_monthly": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 100000,
+        "used": 145,
+        "inherited_from": "example_group"
+      }
+    },
+    "intelligence_retrohunt_jobs_monthly": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 25,
+        "used": 0,
+        "inherited_from": "example_group"
+      }
+    },
+    "intelligence_hunting_rules": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 100,
+        "used": 46,
+        "inherited_from": "example_group"
+      }
+    },
+    "active_flows": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 10,
+        "used": 0,
+        "inherited_from": "example_group"
+      }
+    },
+    "intelligence_graphs_private": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 20,
+        "used": 2,
+        "inherited_from": "example_group"
+      }
+    },
+    "intelligence_vtdiff_creation_monthly": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 100,
+        "used": 0,
+        "inherited_from": "example_group"
+      }
+    },
+    "monitor_storage_bytes": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      }
+    },
+    "monitor_storage_files": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      }
+    },
+    "monitor_uploaded_bytes": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      }
+    },
+    "monitor_uploaded_files": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      }
+    },
+    "collections_creation_monthly": {
+      "user": {
+        "allowed": 20,
+        "used": 0
+      }
+    },
+    "private_scans_monthly": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 100,
+        "used": 0,
+        "inherited_from": "example_group"
+      }
+    },
+    "private_scans_per_minute": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 30,
+        "used": 0,
+        "inherited_from": "example_group"
+      }
+    },
+    "private_urlscans_monthly": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 100,
+        "used": 1,
+        "inherited_from": "example_group"
+      }
+    },
+    "private_urlscans_per_minute": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 30,
+        "used": 0,
+        "inherited_from": "example_group"
+      }
+    },
+    "threat_profiles_creation": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      }
+    },
+    "asm_entities_discovered": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      }
+    },
+    "custom_threat_scenarios": {
+      "user": {
+        "allowed": 0,
+        "used": 0
+      },
+      "group": {
+        "allowed": 200,
+        "used": 0,
+        "inherited_from": "example_group"
+      }
+    }
+  }
+}

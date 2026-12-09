@@ -1,0 +1,50 @@
+{
+  "type": "ip_address",
+  "id": "192.0.2.10",
+  "links": {
+    "self": "https://www.virustotal.com/api/v3/ip_addresses/192.0.2.10"
+  },
+  "attributes": {
+    "last_analysis_stats": {
+      "malicious": 10,
+      "suspicious": 4,
+      "undetected": 28,
+      "harmless": 50,
+      "timeout": 0
+    },
+    "last_analysis_date": 1796539265,
+    "last_modification_date": 1796831014,
+    "reputation": -1,
+    "tags": [],
+    "total_votes": {
+      "harmless": 0,
+      "malicious": 1
+    },
+    "asn": 64496,
+    "as_owner": "Example Hosting 1",
+    "country": "RO",
+    "continent": "EU",
+    "regional_internet_registry": "RIPE NCC",
+    "network": "192.0.2.0/24",
+    "last_analysis_results": {
+      "Acronis": {
+        "method": "blacklist",
+        "engine_name": "Acronis",
+        "category": "harmless",
+        "result": "example-detection"
+      },
+      "0xSI_f33d": {
+        "method": "blacklist",
+        "engine_name": "0xSI_f33d",
+        "category": "undetected",
+        "result": "example-detection"
+      },
+      "Abusix": {
+        "method": "blacklist",
+        "engine_name": "Abusix",
+        "category": "harmless",
+        "result": "example-detection"
+      }
+    }
+  }
+}

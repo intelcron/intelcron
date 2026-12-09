@@ -142,6 +142,9 @@ var (
 	ErrPlatformTimeout = errors.New("the platform did not answer in time")
 	// ErrSearchNotSupported: IntelCron cannot search this Connector yet.
 	ErrSearchNotSupported = errors.New("searching this Connector is not available yet")
+	// ErrQuotaExhausted: the platform says a quota of the API key is used up (VirusTotal's QuotaExceededError);
+	// retrying before it resets does not help.
+	ErrQuotaExhausted = errors.New("the platform says a quota of this API key is used up; try again after it resets")
 )
 
 // QueryRejectedError reports that the platform refused the query (e.g. its syntax); Message is the platform's own
@@ -210,6 +213,7 @@ func CheckQuery(q string) (string, error) {
 func TestSearchCost(ConnectorID) int { return 1 }
 
 // CountsPages reports the Connectors whose quota used IntelCron counts itself, one unit per search call, instead of
-// reading the platform's usage before and after: Censys (1 credit per call whatever the page size, measured
-// 2026-12-09), as an organization's balance also moves with everyone else's searches.
-func CountsPages(id ConnectorID) bool { return id == Censys }
+// reading the platform's usage before and after, as an organization's or group's usage also moves with everyone
+// else's searches: Censys (1 credit per call whatever the page size) and VirusTotal (1 API request per page), both
+// measured 2026-12-09.
+func CountsPages(id ConnectorID) bool { return id == Censys || id == VirusTotal }

@@ -64,7 +64,7 @@ const CATALOG: { items: ConnectorFixture[]; keyStorage: boolean } = {
       description: 'Files, hashes, URLs and domains checked by many security engines.',
       website: 'https://www.virustotal.com/',
       statusUrl: null,
-      quotaUnit: { singular: 'lookup', plural: 'lookups', period: 'day' },
+      quotaUnit: { singular: 'API request', plural: 'API requests', period: 'day' },
       ...base('virustotal', 'VIRUSTOTAL_API_KEY'),
     },
   ],
@@ -377,7 +377,7 @@ describe('Connectors page', () => {
 
   it('checks the Shodan key and shows its real credits', async () => {
     await open('/connectors');
-    expect(button(card('VirusTotal'), 'Check key')).toBeUndefined(); // not supported yet
+    expect(button(card('VirusTotal'), 'Check key')).toBeUndefined(); // no key
     button(card('Shodan'), 'Check key')?.click();
     const check = await nextRequest('/api/v1/connectors/shodan/key-check');
     expect(check.request.method).toBe('POST');

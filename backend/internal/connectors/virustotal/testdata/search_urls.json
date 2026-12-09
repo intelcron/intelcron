@@ -1,0 +1,231 @@
+{
+  "data": [
+    {
+      "type": "url",
+      "id": "4142ffeb2e315ac000b81780e1b6cbbeb8989927005bac15965ecd7160a785b6",
+      "links": {
+        "self": "https://www.virustotal.com/api/v3/urls/4142ffeb2e315ac000b81780e1b6cbbeb8989927005bac15965ecd7160a785b6"
+      },
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 9,
+          "suspicious": 0,
+          "undetected": 33,
+          "harmless": 51,
+          "timeout": 0
+        },
+        "last_analysis_date": 1796657030,
+        "last_modification_date": 1796670384,
+        "reputation": 0,
+        "tags": [
+          "multiple-redirects",
+          "external-resources"
+        ],
+        "total_votes": {
+          "harmless": 0,
+          "malicious": 0
+        },
+        "first_submission_date": 1796657030,
+        "last_submission_date": 1796657030,
+        "times_submitted": 1,
+        "last_http_response_code": 200,
+        "categories": {
+          "alphaMountain.ai": "Phishing (alphaMountain.ai)",
+          "Dr.Web": "adult content/social networks",
+          "Sophos": "phishing and fraud",
+          "Webroot": "Phishing and Other Frauds",
+          "Forcepoint ThreatSeeker": "blogs and personal sites"
+        },
+        "threat_names": [],
+        "url": "https://login.example.org/",
+        "last_final_url": "https://www.example.com/landing",
+        "title": "Example Domain",
+        "tld": "org",
+        "redirection_chain": [
+          "https://login.example.org/",
+          "https://login.example.org/next",
+          "https://www.example.com/landing"
+        ],
+        "outgoing_links": [
+          "https://www.example.com/about"
+        ],
+        "last_analysis_results": {
+          "Acronis": {
+            "method": "blacklist",
+            "engine_name": "Acronis",
+            "category": "harmless",
+            "result": "example-detection"
+          },
+          "Abusix": {
+            "method": "blacklist",
+            "engine_name": "Abusix",
+            "category": "harmless",
+            "result": "example-detection"
+          },
+          "ADMINUSLabs": {
+            "method": "blacklist",
+            "engine_name": "ADMINUSLabs",
+            "category": "harmless",
+            "result": "example-detection"
+          }
+        }
+      }
+    },
+    {
+      "type": "url",
+      "id": "5e8aa95fe8acfd95136d6fd8e35b09de9b8193ef8b71eba645c2951312056e0a",
+      "links": {
+        "self": "https://www.virustotal.com/api/v3/urls/5e8aa95fe8acfd95136d6fd8e35b09de9b8193ef8b71eba645c2951312056e0a"
+      },
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 5,
+          "suspicious": 0,
+          "undetected": 35,
+          "harmless": 53,
+          "timeout": 0
+        },
+        "last_analysis_date": 1796657030,
+        "last_modification_date": 1796671377,
+        "reputation": 0,
+        "tags": [
+          "trackers",
+          "external-resources",
+          "iframes"
+        ],
+        "total_votes": {
+          "harmless": 0,
+          "malicious": 0
+        },
+        "first_submission_date": 1796657030,
+        "last_submission_date": 1796657030,
+        "times_submitted": 1,
+        "last_http_response_code": 200,
+        "categories": {
+          "Forcepoint ThreatSeeker": "financial data and services",
+          "Google": "insurance"
+        },
+        "threat_names": [],
+        "url": "https://shop.example.com/item?id=42",
+        "last_final_url": "https://shop.example.com/item?id=42",
+        "title": "Example Domain",
+        "tld": "com",
+        "outgoing_links": [
+          "https://www.example.com/about"
+        ],
+        "last_analysis_results": {
+          "Acronis": {
+            "method": "blacklist",
+            "engine_name": "Acronis",
+            "category": "harmless",
+            "result": "example-detection"
+          },
+          "Abusix": {
+            "method": "blacklist",
+            "engine_name": "Abusix",
+            "category": "harmless",
+            "result": "example-detection"
+          },
+          "ADMINUSLabs": {
+            "method": "blacklist",
+            "engine_name": "ADMINUSLabs",
+            "category": "harmless",
+            "result": "example-detection"
+          }
+        }
+      }
+    },
+    {
+      "type": "url",
+      "id": "d184647e05870621faa95cffd9a966070964479b9f5197f0d2263d035631dc79",
+      "links": {
+        "self": "https://www.virustotal.com/api/v3/urls/d184647e05870621faa95cffd9a966070964479b9f5197f0d2263d035631dc79"
+      },
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 12,
+          "suspicious": 1,
+          "undetected": 34,
+          "harmless": 46,
+          "timeout": 0
+        },
+        "last_analysis_date": 1796657030,
+        "last_modification_date": 1796670657,
+        "reputation": 0,
+        "tags": [
+          "trackers",
+          "external-resources",
+          "iframes",
+          "multiple-redirects"
+        ],
+        "total_votes": {
+          "harmless": 0,
+          "malicious": 0
+        },
+        "first_submission_date": 1796657030,
+        "last_submission_date": 1796657030,
+        "times_submitted": 1,
+        "last_http_response_code": 200,
+        "categories": {
+          "alphaMountain.ai": "Malicious (alphaMountain.ai)",
+          "Sophos": "phishing and fraud",
+          "Webroot": "Phishing and Other Frauds",
+          "Forcepoint ThreatSeeker": "malicious web sites",
+          "Google": "insurance"
+        },
+        "threat_names": [],
+        "url": "http://203.0.113.7/kit/index.php?q=1",
+        "last_final_url": "https://portal.example.net/session?id=7",
+        "title": "Example Domain",
+        "tld": "7",
+        "redirection_chain": [
+          "http://203.0.113.7/kit/index.php?q=1",
+          "https://portal.example.net/session?id=7"
+        ],
+        "outgoing_links": [
+          "https://www.example.com/about"
+        ],
+        "last_analysis_results": {
+          "Acronis": {
+            "method": "blacklist",
+            "engine_name": "Acronis",
+            "category": "harmless",
+            "result": "example-detection"
+          },
+          "Abusix": {
+            "method": "blacklist",
+            "engine_name": "Abusix",
+            "category": "harmless",
+            "result": "example-detection"
+          },
+          "ADMINUSLabs": {
+            "method": "blacklist",
+            "engine_name": "ADMINUSLabs",
+            "category": "harmless",
+            "result": "example-detection"
+          }
+        }
+      }
+    }
+  ],
+  "meta": {
+    "total_hits": 3,
+    "execution_time_s": 0.344621715,
+    "allowed_orders": [
+      "first_association_date",
+      "first_submission_date",
+      "last_association_date",
+      "last_submission_date",
+      "positives",
+      "times_submitted",
+      "status",
+      "gti_score"
+    ],
+    "st_search": true,
+    "estimated_total_hits": true,
+    "days_back": 365
+  },
+  "links": {
+    "self": "https://www.virustotal.com/api/v3/intelligence/search?query=entity:url%20p:5%2B%20fs:2d&limit=3"
+  }
+}

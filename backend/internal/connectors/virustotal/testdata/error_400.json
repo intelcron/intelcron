@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "InvalidArgumentError",
+    "message": "Invalid prefix: domain:"
+  }
+}

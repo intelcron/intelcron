@@ -49,9 +49,18 @@ func NewClient(log *slog.Logger, connector domain.ConnectorID) *http.Client {
 	return &http.Client{Timeout: SearchTimeout, Transport: transport}
 }
 
-// loggedTransport logs one debug line per platform call (ADR-0016): method, host, path, status and duration, with
-// the fields of the request's context (query_id, run_id, …). Never the query string, which holds search terms and,
-// for Shodan, the API key; never headers or bodies.
+// logPathKey is the context key of WithLogPath.
+type logPathKey struct{}
+
+// WithLogPath returns ctx with path as the path the debug line of a platform call shows instead of the request's, for
+// a path that holds the API key (VirusTotal's /users/{key}/…).
+func WithLogPath(ctx context.Context, path string) context.Context {
+	return context.WithValue(ctx, logPathKey{}, path)
+}
+
+// loggedTransport logs one debug line per platform call (ADR-0016): method, host, path (WithLogPath's when set),
+// status and duration, with the fields of the request's context (query_id, run_id, …). Never the query string, which
+// holds search terms and, for Shodan, the API key; never headers or bodies.
 type loggedTransport struct {
 	next      http.RoundTripper
 	log       *slog.Logger
@@ -66,11 +75,15 @@ func (t loggedTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	}
 	start := time.Now()
 	resp, err := t.next.RoundTrip(req)
+	path := req.URL.Path
+	if p, ok := ctx.Value(logPathKey{}).(string); ok {
+		path = p
+	}
 	attrs := []slog.Attr{
 		slog.String(logging.KeyConnector, t.connector),
 		slog.String(logging.KeyMethod, req.Method),
 		slog.String("host", req.URL.Host),
-		slog.String(logging.KeyPath, req.URL.Path),
+		slog.String(logging.KeyPath, path),
 		slog.Int64(logging.KeyDurationMS, time.Since(start).Milliseconds()),
 	}
 	if err != nil {

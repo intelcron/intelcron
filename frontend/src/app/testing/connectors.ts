@@ -54,7 +54,7 @@ export const CONNECTOR_CATALOG: ConnectorList = {
       description: 'Files, hashes, URLs and domains checked by many security engines.',
       website: 'https://www.virustotal.com/',
       statusUrl: null,
-      quotaUnit: { singular: 'lookup', plural: 'lookups', period: 'day' },
+      quotaUnit: { singular: 'API request', plural: 'API requests', period: 'day' },
       ...base('VIRUSTOTAL_API_KEY'),
     },
   ],

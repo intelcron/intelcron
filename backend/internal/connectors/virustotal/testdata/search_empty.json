@@ -1,0 +1,24 @@
+{
+  "data": [],
+  "meta": {
+    "total_hits": 0,
+    "execution_time_s": 0.371995296,
+    "allowed_orders": [
+      "first_association_date",
+      "first_submission_date",
+      "last_association_date",
+      "last_submission_date",
+      "positives",
+      "times_submitted",
+      "size",
+      "unique_sources",
+      "gti_score"
+    ],
+    "st_search": true,
+    "estimated_total_hits": true,
+    "days_back": 365
+  },
+  "links": {
+    "self": "https://www.virustotal.com/api/v3/intelligence/search?query=entity:file%20tag:example&limit=3"
+  }
+}

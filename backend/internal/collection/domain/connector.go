@@ -78,7 +78,7 @@ func Catalog() []Connector {
 			Name:        "VirusTotal",
 			Description: "Files, hashes, URLs and domains checked by many security engines.",
 			Website:     "https://www.virustotal.com/",
-			QuotaUnit:   QuotaUnit{Singular: "lookup", Plural: "lookups", Period: PerDay},
+			QuotaUnit:   QuotaUnit{Singular: "API request", Plural: "API requests", Period: PerDay},
 			EnvVar:      "VIRUSTOTAL_API_KEY",
 		},
 	}

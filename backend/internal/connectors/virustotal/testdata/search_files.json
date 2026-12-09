@@ -1,0 +1,102 @@
+{
+  "data": [
+    {
+      "type": "file",
+      "id": "5da3b5aeced5d09b5b1c66e44a11b5a0cd3645786e5636e9c9db25e338efdcbc",
+      "links": {
+        "self": "https://www.virustotal.com/api/v3/files/5da3b5aeced5d09b5b1c66e44a11b5a0cd3645786e5636e9c9db25e338efdcbc"
+      },
+      "attributes": {
+        "last_analysis_stats": {
+          "malicious": 52,
+          "suspicious": 0,
+          "undetected": 18,
+          "harmless": 0,
+          "timeout": 0,
+          "confirmed-timeout": 0,
+          "failure": 0,
+          "type-unsupported": 4
+        },
+        "last_analysis_date": 1796657029,
+        "last_modification_date": 1796782837,
+        "reputation": 0,
+        "tags": [
+          "peexe",
+          "assembly",
+          "detect-debug-environment",
+          "calls-wmi",
+          "obfuscated",
+          "checks-network-adapters",
+          "long-sleeps"
+        ],
+        "total_votes": {
+          "harmless": 0,
+          "malicious": 0
+        },
+        "first_submission_date": 1796657029,
+        "last_submission_date": 1796657029,
+        "times_submitted": 1,
+        "size": 33280,
+        "type_description": "Win32 EXE",
+        "type_tag": "peexe",
+        "type_extension": "exe",
+        "magic": "PE32 executable (GUI) Intel 80386 Mono/.Net assembly, for MS Windows",
+        "unique_sources": 1,
+        "sha256": "5da3b5aeced5d09b5b1c66e44a11b5a0cd3645786e5636e9c9db25e338efdcbc",
+        "md5": "199f371222573789d3224fdbdb929499",
+        "sha1": "0abd62cb5f1513ed747a25a26655321b0addbcd6",
+        "meaningful_name": "sample.exe",
+        "names": [
+          "sample.exe"
+        ],
+        "last_analysis_results": {
+          "Bkav": {
+            "method": "blacklist",
+            "engine_name": "Bkav",
+            "engine_version": "8.2.40(8338)",
+            "engine_update": "20261207",
+            "category": "malicious",
+            "result": "example-detection"
+          },
+          "Lionic": {
+            "method": "blacklist",
+            "engine_name": "Lionic",
+            "engine_version": "8.16",
+            "engine_update": "20261207",
+            "category": "undetected",
+            "result": null
+          },
+          "Elastic": {
+            "method": "blacklist",
+            "engine_name": "Elastic",
+            "engine_version": "4.0.305",
+            "engine_update": "20261203",
+            "category": "malicious",
+            "result": "example-detection"
+          }
+        }
+      }
+    }
+  ],
+  "meta": {
+    "total_hits": 1,
+    "execution_time_s": 0.371995296,
+    "allowed_orders": [
+      "first_association_date",
+      "first_submission_date",
+      "last_association_date",
+      "last_submission_date",
+      "positives",
+      "times_submitted",
+      "size",
+      "unique_sources",
+      "gti_score"
+    ],
+    "st_search": true,
+    "estimated_total_hits": true,
+    "days_back": 365
+  },
+  "links": {
+    "self": "https://www.virustotal.com/api/v3/intelligence/search?query=p:20%2B%20fs:2d&limit=3"
+  }
+}

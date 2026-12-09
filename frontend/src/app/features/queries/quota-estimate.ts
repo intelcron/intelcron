@@ -5,10 +5,11 @@ type QuotaUnit = Connector['quotaUnit'];
 
 /**
  * What one page of up to 100 Results costs, in the Connector's quota unit, where it is known (roadmap item 1d):
- * Shodan 1 query credit per 100 Results (docs/PRODUCT.md, Max results), urlscan 1 search and Censys 1 credit per
- * search call (measured 2026-12-09). VirusTotal follows once its cost is known; until then "not available yet".
+ * Shodan 1 query credit per 100 Results (docs/PRODUCT.md, Max results), urlscan 1 search, Censys 1 credit and
+ * VirusTotal 1 API request per search call (measured 2026-12-09). A Connector without an entry shows "not available
+ * yet".
  */
-export const PAGE_COST: Partial<Record<ConnectorId, number>> = { shodan: 1, urlscan: 1, censys: 1 };
+export const PAGE_COST: Partial<Record<ConnectorId, number>> = { shodan: 1, urlscan: 1, censys: 1, virustotal: 1 };
 
 /** The platform's usage of the key a Query would use, from the key check (no quota spent). */
 export interface QuotaAccount {

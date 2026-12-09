@@ -17,8 +17,15 @@ import { type ApiError, toApiError } from './api-error';
 
 export type { ApiError, Connector, ConnectorList, KeyCheck };
 
-/** Connectors whose keys IntelCron can check so far (Shodan and urlscan show their quota; Censys its credits). */
-export const KEY_CHECK_CONNECTORS: readonly Connector['id'][] = ['shodan', 'urlscan', 'censys'];
+/**
+ * Connectors whose keys IntelCron can check (Shodan, urlscan and VirusTotal show their quota; Censys its credits).
+ */
+export const KEY_CHECK_CONNECTORS: readonly Connector['id'][] = [
+  'shodan',
+  'urlscan',
+  'censys',
+  'virustotal',
+];
 
 /**
  * Data access for Connectors (ADR-0009, ADR-0010): the catalog with the Organization's state as a shared

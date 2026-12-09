@@ -90,9 +90,9 @@ describe('Home page', () => {
 
     await pick('VirusTotal');
     expect(textarea().placeholder).toContain('engines:');
-    expect(page().textContent).toContain('≈ 1 lookup');
+    expect(page().textContent).toContain('≈ 1 API request');
     expect(page().querySelector('[role="status"]')?.textContent).toContain(
-      'Test search on VirusTotal is not available yet.',
+      'VirusTotal has no API key yet.',
     );
     await type('engines:asyncrat');
     expect(runButton()?.disabled).toBe(true);

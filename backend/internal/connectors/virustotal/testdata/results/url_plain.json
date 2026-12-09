@@ -1,0 +1,64 @@
+{
+  "type": "url",
+  "id": "5e8aa95fe8acfd95136d6fd8e35b09de9b8193ef8b71eba645c2951312056e0a",
+  "links": {
+    "self": "https://www.virustotal.com/api/v3/urls/5e8aa95fe8acfd95136d6fd8e35b09de9b8193ef8b71eba645c2951312056e0a"
+  },
+  "attributes": {
+    "last_analysis_stats": {
+      "malicious": 5,
+      "suspicious": 0,
+      "undetected": 35,
+      "harmless": 53,
+      "timeout": 0
+    },
+    "last_analysis_date": 1796657030,
+    "last_modification_date": 1796671377,
+    "reputation": 0,
+    "tags": [
+      "trackers",
+      "external-resources",
+      "iframes"
+    ],
+    "total_votes": {
+      "harmless": 0,
+      "malicious": 0
+    },
+    "first_submission_date": 1796657030,
+    "last_submission_date": 1796657030,
+    "times_submitted": 1,
+    "last_http_response_code": 200,
+    "categories": {
+      "Forcepoint ThreatSeeker": "financial data and services",
+      "Google": "insurance"
+    },
+    "threat_names": [],
+    "url": "https://shop.example.com/item?id=42",
+    "last_final_url": "https://shop.example.com/item?id=42",
+    "title": "Example Domain",
+    "tld": "com",
+    "outgoing_links": [
+      "https://www.example.com/about"
+    ],
+    "last_analysis_results": {
+      "Acronis": {
+        "method": "blacklist",
+        "engine_name": "Acronis",
+        "category": "harmless",
+        "result": "example-detection"
+      },
+      "Abusix": {
+        "method": "blacklist",
+        "engine_name": "Abusix",
+        "category": "harmless",
+        "result": "example-detection"
+      },
+      "ADMINUSLabs": {
+        "method": "blacklist",
+        "engine_name": "ADMINUSLabs",
+        "category": "harmless",
+        "result": "example-detection"
+      }
+    }
+  }
+}

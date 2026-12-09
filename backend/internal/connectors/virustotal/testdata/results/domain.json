@@ -1,0 +1,58 @@
+{
+  "type": "domain",
+  "id": "a1b2c3d4e5f6.example.org",
+  "links": {
+    "self": "https://www.virustotal.com/api/v3/domains/a1b2c3d4e5f6.example.org"
+  },
+  "attributes": {
+    "last_analysis_stats": {
+      "malicious": 12,
+      "suspicious": 0,
+      "undetected": 34,
+      "harmless": 46,
+      "timeout": 0
+    },
+    "last_analysis_date": 1784257710,
+    "last_modification_date": 1796830478,
+    "reputation": 0,
+    "tags": [
+      "hex",
+      "dga"
+    ],
+    "total_votes": {
+      "harmless": 0,
+      "malicious": 0
+    },
+    "creation_date": 1740551880,
+    "categories": {},
+    "registrar": "Dominet (HK) Limited",
+    "tld": "org",
+    "last_dns_records": [
+      {
+        "type": "A",
+        "value": "192.0.2.11",
+        "ttl": 300
+      }
+    ],
+    "last_analysis_results": {
+      "Acronis": {
+        "method": "blacklist",
+        "engine_name": "Acronis",
+        "category": "harmless",
+        "result": "example-detection"
+      },
+      "0xSI_f33d": {
+        "method": "blacklist",
+        "engine_name": "0xSI_f33d",
+        "category": "undetected",
+        "result": "example-detection"
+      },
+      "Abusix": {
+        "method": "blacklist",
+        "engine_name": "Abusix",
+        "category": "harmless",
+        "result": "example-detection"
+      }
+    }
+  }
+}

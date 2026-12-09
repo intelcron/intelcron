@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.1](https://github.com/intelcron/intelcron/compare/v0.1.0...v0.1.1) (2026-12-09)
+
+
+### Features
+
+* remove mock data, timezones and dynamic quota check ([#15](https://github.com/intelcron/intelcron/issues/15)) ([9f4a194](https://github.com/intelcron/intelcron/commit/9f4a194b63421931012d2aaf6196262d7825b4a5))
+* spread scheduled runs over their interval with H (inspired by J… ([#13](https://github.com/intelcron/intelcron/issues/13)) ([b5b4d15](https://github.com/intelcron/intelcron/commit/b5b4d156b17c347e2f19fc61ac6d563b0afcf967))
+* **ui:** All date range and drag-to-select on trend charts ([#14](https://github.com/intelcron/intelcron/issues/14)) ([0ed6d56](https://github.com/intelcron/intelcron/commit/0ed6d5640deaeebccbad63f0cfc2ffb3dce5019f))
+
+
+### Bug Fixes
+
+* compose reads the INTELCRON_* database settings ([#11](https://github.com/intelcron/intelcron/issues/11)) ([8657236](https://github.com/intelcron/intelcron/commit/8657236793f6353625c5e8d8e5c20ef892ba6e13))
+
 ## 0.1.0 (2026-12-08)
 
 

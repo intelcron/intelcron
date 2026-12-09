@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -11,6 +12,18 @@ func TestCheckMarkRequest(t *testing.T) {
 	r, err := CheckMarkRequest(MarkRequest{Observables: []Observable{ip, ip}, Reason: "cdn", Note: "  shared host "})
 	if err != nil || len(r.Observables) != 1 || r.Scope != ScopeQuery || r.Note != "shared host" {
 		t.Errorf("defaults and trimming: %+v %v", r, err)
+	}
+	// Values are normalized, so a mark matches the stored Observable; normalized duplicates collapse.
+	r, err = CheckMarkRequest(MarkRequest{Reason: "cdn", Observables: []Observable{
+		{Type: IP, Value: "2001:DB8:0:0::1"}, {Type: IP, Value: "2001:db8::1"},
+		{Type: Port, Value: "443/TCP"}, {Type: Hash, Value: "ABCDEF01"}, {Type: Domain, Value: "Example.ORG."},
+	}})
+	want := []Observable{
+		{Type: IP, Value: "2001:db8::1"}, {Type: Port, Value: "443/tcp"}, {Type: Hash, Value: "abcdef01"},
+		{Type: Domain, Value: "example.org"},
+	}
+	if err != nil || !slices.Equal(r.Observables, want) {
+		t.Errorf("normalized: %+v %v, want %+v", r.Observables, err, want)
 	}
 	for name, c := range map[string]struct {
 		r     MarkRequest
@@ -22,8 +35,16 @@ func TestCheckMarkRequest(t *testing.T) {
 			"/observables",
 		},
 		"empty value": {MarkRequest{Observables: []Observable{{Type: IP}}, Reason: "cdn"}, "/observables"},
-		"bad reason":  {MarkRequest{Observables: []Observable{ip}, Reason: "boring"}, "/reason"},
-		"bad scope":   {MarkRequest{Observables: []Observable{ip}, Reason: "cdn", Scope: "world"}, "/scope"},
+		"invalid value": {
+			MarkRequest{Observables: []Observable{{Type: IP, Value: "999.1.1.1"}}, Reason: "cdn"},
+			"/observables",
+		},
+		"long value": {
+			MarkRequest{Observables: []Observable{{Type: Hash, Value: strings.Repeat("a", 5000)}}, Reason: "cdn"},
+			"/observables",
+		},
+		"bad reason": {MarkRequest{Observables: []Observable{ip}, Reason: "boring"}, "/reason"},
+		"bad scope":  {MarkRequest{Observables: []Observable{ip}, Reason: "cdn", Scope: "world"}, "/scope"},
 		"long note": {
 			MarkRequest{Observables: []Observable{ip}, Reason: "cdn", Note: strings.Repeat("x", 1001)},
 			"/note",

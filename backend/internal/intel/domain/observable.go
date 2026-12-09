@@ -1,5 +1,6 @@
-// Package domain holds the intel context's rules (standard library only): Observable types, normalization and
-// extraction from platform Results per Connector and API version (ADR-0007, docs/PRODUCT.md: Observable).
+// Package domain holds the intel context's rules (standard library only): Observable types and their
+// normalization, the Extractor type the Connector packages implement (ADR-0015), False positive marks and the
+// Observable state rules (ADR-0007, ADR-0013, docs/PRODUCT.md: Observable).
 package domain
 
 import (
@@ -7,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // ObservableType is a kind of Observable (docs/PRODUCT.md: Observable).
@@ -26,7 +28,8 @@ const (
 // ObservableTypes lists all types in display order.
 var ObservableTypes = []ObservableType{IP, Domain, URL, Hash, ASN, Port}
 
-// Observable is one indicator, unique by (Type, Value) after normalization.
+// Observable is a typed value extracted from Results, neutral about maliciousness (docs/PRODUCT.md: Observable),
+// unique by (Type, Value) after normalization.
 type Observable struct {
 	Type  ObservableType
 	Value string
@@ -42,11 +45,13 @@ func NormalizeIP(s string) (string, bool) {
 	return ip.Unmap().WithZone("").String(), true
 }
 
-// NormalizeDomain lower-cases a domain name and drops a trailing dot; IP literals and invalid names are
-// refused.
+// NormalizeDomain lower-cases a domain name and drops a trailing dot. It refuses IP literals, names without a dot,
+// with an empty label ("a..b"), longer than 253 characters, or with spaces, control characters or URL delimiters.
+// Wildcard names ("*.example.org", as in certificates) are kept.
 func NormalizeDomain(s string) (string, bool) {
 	d := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(s)), ".")
-	if d == "" || len(d) > 253 || !strings.Contains(d, ".") || strings.ContainsAny(d, " /:@?#") {
+	if d == "" || len(d) > 253 || !strings.Contains(d, ".") || strings.ContainsAny(d, " /:@?#") ||
+		strings.Contains(d, "..") || strings.HasPrefix(d, ".") || strings.ContainsFunc(d, unicode.IsControl) {
 		return "", false
 	}
 	if _, err := netip.ParseAddr(d); err == nil {
@@ -77,16 +82,22 @@ func NormalizePort(port int, transport string) (string, bool) {
 	return strconv.Itoa(port) + "/" + t, true
 }
 
-// NormalizeURL lower-cases scheme and host, drops default ports and the fragment, and keeps path and query.
+// NormalizeURL lower-cases scheme and host, writes an IP host as NormalizeIP does and drops a host's trailing dot,
+// drops default ports, user info and the fragment, and keeps path and query. url.Parse lower-cases the scheme.
 func NormalizeURL(s string) (string, bool) {
 	u, err := url.Parse(strings.TrimSpace(s))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		return "", false
 	}
-	u.Scheme = strings.ToLower(u.Scheme)
-	host, port := strings.ToLower(u.Hostname()), u.Port()
+	host, port := strings.TrimSuffix(strings.ToLower(u.Hostname()), "."), u.Port()
+	if host == "" {
+		return "", false
+	}
 	if (u.Scheme == "http" && port == "80") || (u.Scheme == "https" && port == "443") {
 		port = ""
+	}
+	if ip, ok := NormalizeIP(host); ok {
+		host = ip
 	}
 	if strings.Contains(host, ":") {
 		host = "[" + host + "]"
@@ -100,6 +111,35 @@ func NormalizeURL(s string) (string, bool) {
 		u.Path = "/"
 	}
 	return u.String(), true
+}
+
+// NormalizeValue returns the canonical form of a value of type t, as the extractors store it, or false: a hash in
+// lower-case hex, a port as "<port>/<transport>", the other types with their Normalize function.
+func NormalizeValue(t ObservableType, value string) (string, bool) {
+	switch t {
+	case IP:
+		return NormalizeIP(value)
+	case Domain:
+		return NormalizeDomain(value)
+	case URL:
+		return NormalizeURL(value)
+	case ASN:
+		return NormalizeASN(value)
+	case Hash:
+		h := strings.ToLower(strings.TrimSpace(value))
+		if h == "" || strings.Trim(h, "0123456789abcdef") != "" {
+			return "", false
+		}
+		return h, true
+	case Port:
+		port, transport, _ := strings.Cut(strings.TrimSpace(value), "/")
+		n, err := strconv.Atoi(port)
+		if err != nil {
+			return "", false
+		}
+		return NormalizePort(n, transport)
+	}
+	return "", false
 }
 
 // ObservableSet collects unique Observables in the order they were first seen, with the Result each was first seen in

@@ -64,30 +64,14 @@ func (h HTTP) ListQueryObservables(
 	if p.Fp != nil {
 		r.FP = string(*p.Fp)
 	}
-	if p.Page != nil {
-		r.Page = *p.Page
-		if r.Page == 0 {
-			r.Page = -1
-		}
-	}
-	if p.PageSize != nil {
-		r.PageSize = *p.PageSize
-		if r.PageSize == 0 {
-			r.PageSize = -1
-		}
-	}
+	r.Page, r.PageSize = pageOf(p.Page), pageOf(p.PageSize)
 	res, err := h.QueryObservables.Handle(ctx, req.QueryID.String(), r)
-	var invalid domain.InvalidFieldError
-	switch {
-	case errors.As(err, &invalid):
-		pr := problem(http.StatusBadRequest, invalid.Reason)
-		pr.Errors = &[]struct {
-			Detail  string `json:"detail"`
-			Pointer string `json:"pointer"`
-		}{{Pointer: invalid.Field, Detail: invalid.Reason}}
+	if pr, ok := invalid(err); ok {
 		return gen.ListQueryObservables400ApplicationProblemPlusJSONResponse{
-			ProblemApplicationProblemPlusJSONResponse: gen.ProblemApplicationProblemPlusJSONResponse(pr),
+			ProblemApplicationProblemPlusJSONResponse: pr,
 		}, nil
+	}
+	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		return gen.ListQueryObservables404ApplicationProblemPlusJSONResponse(
 			problem(http.StatusNotFound, "No such Query."),
@@ -112,15 +96,7 @@ func (h HTTP) ListQueryObservables(
 			FalsePositive: toMark(observable.FalsePositive),
 		}
 	}
-	out.Facets.Types = []gen.FacetValue{}
-	for _, t := range domain.ObservableTypes {
-		if n := res.Facets.Types[t]; n > 0 {
-			out.Facets.Types = append(
-				out.Facets.Types,
-				gen.FacetValue{Value: string(t), Label: typeLabels[t], Count: n},
-			)
-		}
-	}
+	out.Facets.Types = typeFacets(res.Facets.Types)
 	out.Facets.LastSeen = []gen.FacetValue{}
 	for _, b := range domain.LastSeenBuckets {
 		if n := res.Facets.LastSeen[b]; n > 0 {
@@ -173,15 +149,7 @@ func (h HTTP) ListOrgObservables(
 		}
 	}
 	f := res.Facets
-	out.Facets.Types = []gen.FacetValue{}
-	for _, t := range domain.ObservableTypes {
-		if n := f.Types[t]; n > 0 {
-			out.Facets.Types = append(
-				out.Facets.Types,
-				gen.FacetValue{Value: string(t), Label: typeLabels[t], Count: n},
-			)
-		}
-	}
+	out.Facets.Types = typeFacets(f.Types)
 	out.Facets.Found = ordered(domain.FoundBuckets, f.Found, foundLabels)
 	out.Facets.LastSeen = ordered(domain.LastSeenBuckets, f.LastSeen, lastSeenLabels)
 	out.Facets.Connectors = ordered(domain.Connectors, f.Connectors, connectorLabels)
@@ -233,7 +201,7 @@ func (h HTTP) GetObservableSightings(
 	}, len(res.Queries))
 	for i, q := range res.Queries {
 		o := &out.Queries[i]
-		o.ID, _ = uuid.Parse(q.QueryID)
+		o.ID = idOf(q.QueryID)
 		o.Name, o.Connector, o.TimesSeen = q.Name, gen.ConnectorID(q.Connector), q.TimesSeen
 		o.FirstSeen, o.LastSeen = q.FirstSeen.UTC(), q.LastSeen.UTC()
 		o.FalsePositive = toMark(q.Mark)
@@ -258,6 +226,17 @@ var (
 		"virustotal": "VirusTotal",
 	}
 )
+
+// typeFacets lists the Observable types with a count, in display order.
+func typeFacets(counts map[domain.ObservableType]int) []gen.FacetValue {
+	out := []gen.FacetValue{}
+	for _, t := range domain.ObservableTypes {
+		if n := counts[t]; n > 0 {
+			out = append(out, gen.FacetValue{Value: string(t), Label: typeLabels[t], Count: n})
+		}
+	}
+	return out
+}
 
 // ordered lists the values with a count, in the given order; labels default to the value.
 func ordered(values []string, counts map[string]int, labels map[string]string) []gen.FacetValue {
@@ -366,7 +345,7 @@ func (h HTTP) UnmarkFalsePositives(
 		), nil
 	case errors.Is(err, auth.ErrForbidden):
 		return gen.UnmarkFalsePositives403ApplicationProblemPlusJSONResponse(
-			problem(http.StatusForbidden, "Only the Query's author or an Admin can mark its Observables."),
+			problem(http.StatusForbidden, "Only the Query's author or an Admin can remove its False positive marks."),
 		), nil
 	case err != nil:
 		return nil, err
@@ -391,17 +370,24 @@ func toMark(m *domain.Mark) *gen.FalsePositiveMark {
 		Reason: gen.FalsePositiveReason(m.Reason),
 		At:     m.At.UTC(),
 	}
-	out.By.ID, _ = uuid.Parse(m.By)
+	out.By.ID = idOf(m.By)
 	out.By.DisplayName = m.ByName
 	if m.Note != "" {
 		n := m.Note
 		out.Note = &n
 	}
 	if m.QueryID != "" {
-		id, _ := uuid.Parse(m.QueryID)
+		id := idOf(m.QueryID)
 		out.QueryID = &id
 	}
 	return out
+}
+
+// idOf turns an id from the app layer into a UUID. The ids come from the databases as canonical UUIDs, so they
+// always parse; an empty id (none) gives the zero UUID.
+func idOf(s string) uuid.UUID {
+	id, _ := uuid.Parse(s)
+	return id
 }
 
 func deref(s *string) string {

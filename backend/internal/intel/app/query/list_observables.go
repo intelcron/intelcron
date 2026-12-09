@@ -86,9 +86,9 @@ type ObservableStore interface {
 		now time.Time,
 		fp domain.FPFilter,
 	) (ObservableFacets, error)
-	// NewObservablesByRun counts, per Run and type, the Query's marked Observables (its own marks and the
+	// MarkedObservablesByRun counts, per Run and type, the Query's marked Observables (its own marks and the
 	// Organization's) that the Run saw first.
-	NewObservablesByRun(ctx context.Context, orgID, queryID string) (map[string]map[string]int, error)
+	MarkedObservablesByRun(ctx context.Context, orgID, queryID string) (map[string]map[string]int, error)
 }
 
 // ObservableListRequest is the Observables tab's request, as in its URL.
@@ -126,17 +126,8 @@ func (l ListQueryObservables) Handle(
 	if err != nil {
 		return ObservablePage{}, err
 	}
-	if r.Page == 0 {
-		r.Page = 1
-	}
-	if r.PageSize == 0 {
-		r.PageSize = DefaultPageSize
-	}
-	if r.Page < 1 || r.PageSize < 1 || r.PageSize > MaxPageSize {
-		return ObservablePage{}, domain.InvalidFieldError{
-			Field:  "/pageSize",
-			Reason: fmt.Sprintf("Use page 1 or higher and a page size from 1 to %d.", MaxPageSize),
-		}
+	if r.Page, r.PageSize, err = checkPage(r.Page, r.PageSize); err != nil {
+		return ObservablePage{}, err
 	}
 	now := l.Now()
 	f, types, err := queryListFilter(r, now)
@@ -180,8 +171,11 @@ func (l ListQueryObservables) Handle(
 	}
 	f.Types, f.Limit, f.Offset = listed, r.PageSize, (r.Page-1)*r.PageSize
 	out.Items, out.Total, err = l.Store.ListQueryObservables(ctx, p.OrgID, facts.ID, f)
-	if err != nil || len(out.Items) == 0 {
-		return out, err
+	if err != nil {
+		return ObservablePage{}, err
+	}
+	if len(out.Items) == 0 {
+		return out, nil
 	}
 	// Who marked the Observables on this page, when and why: one lookup by key for at most one page (ADR-0012).
 	onPage := make([]domain.Observable, len(out.Items))
@@ -280,5 +274,22 @@ func (f FalsePositivesByRun) Handle(ctx context.Context, queryID string) (map[st
 	if err != nil {
 		return nil, err
 	}
-	return f.Store.NewObservablesByRun(ctx, p.OrgID, facts.ID)
+	return f.Store.MarkedObservablesByRun(ctx, p.OrgID, facts.ID)
+}
+
+// checkPage applies the defaults to a page request (page 1, DefaultPageSize) and checks it.
+func checkPage(page, size int) (int, int, error) {
+	if page == 0 {
+		page = 1
+	}
+	if size == 0 {
+		size = DefaultPageSize
+	}
+	if page < 1 || size < 1 || size > MaxPageSize {
+		return 0, 0, domain.InvalidFieldError{
+			Field:  "/pageSize",
+			Reason: fmt.Sprintf("Use page 1 or higher and a page size from 1 to %d.", MaxPageSize),
+		}
+	}
+	return page, size, nil
 }

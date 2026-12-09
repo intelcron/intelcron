@@ -73,3 +73,17 @@ func (s Sightings) InsertRun(
 	}
 	return nil
 }
+
+// typeNames returns the types as the strings ClickHouse stores.
+func typeNames(types []domain.ObservableType) []string {
+	out := make([]string, len(types))
+	for i, t := range types {
+		out[i] = string(t)
+	}
+	return out
+}
+
+// lastSeenBucket is the SQL for an Observable's Last seen bucket (domain.LastSeenBuckets); arguments: the bounds of
+// domain.LastSeenBounds.
+const lastSeenBucket = `multiIf(last_seen >= ?, '` + domain.LastSeen24h + `', last_seen >= ?, '` + domain.LastSeen7d +
+	`', last_seen >= ?, '` + domain.LastSeen30d + `', '` + domain.LastSeenOlder + `')`

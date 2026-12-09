@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// ErrNotFound reports that the Query is not in the Organization.
+// ErrNotFound reports that the Query, Unified view or Observable is not in the Organization.
 var ErrNotFound = errors.New("not found")
 
 // InvalidFieldError says which input field is not accepted (Field is a JSON Pointer, e.g. "/sort").

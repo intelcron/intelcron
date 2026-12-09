@@ -4,18 +4,20 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+
 	"github.com/intelcron/intelcron/internal/intel/app/command"
 	"github.com/intelcron/intelcron/internal/intel/domain"
 )
 
 // FalsePositives writes the current False positive marks (ADR-0012): every change is a new row in
 // false_positives; implements command.MarkIndex.
-type FalsePositives struct{ Sightings }
+type FalsePositives struct{ conn driver.Conn }
 
 var _ command.MarkIndex = FalsePositives{}
 
 // NewFalsePositives returns FalsePositives on the same connection as s.
-func NewFalsePositives(s Sightings) FalsePositives { return FalsePositives{s} }
+func NewFalsePositives(conn driver.Conn) FalsePositives { return FalsePositives{conn: conn} }
 
 const insertFalsePositives = `INSERT INTO false_positives (org_id, type, value, query_id, reason, removed, version)`
 

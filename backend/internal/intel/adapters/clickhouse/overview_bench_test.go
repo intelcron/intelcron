@@ -122,7 +122,7 @@ SELECT toUUID('%s'), 'ip', IPv4NumToString(toUInt32(3000000000 + number * 10)),
 
 	list := query.ListOrgObservables{
 		Queries: benchQueries{},
-		Store:   intelch.NewOrgObservables(intelch.NewSightings(ch)),
+		Store:   intelch.NewOrgObservables(ch),
 		Now:     time.Now,
 	}
 	signedIn := auth.WithPrincipal(ctx, auth.Principal{UserID: "u", OrgID: benchOrg, Role: auth.RoleViewer})
@@ -185,7 +185,7 @@ FROM (SELECT number %% 10 AS m, intDiv(number, 10) AS n FROM numbers(3000000))`,
 		members[i] = domain.ViewMember{QueryID: benchQueryID(i), Name: fmt.Sprintf("Q%d", i), Connector: "shodan",
 			TrackedTypes: []string{"ip", "port"}, AddedAt: time.Now().Add(-24 * time.Hour)}
 	}
-	views := intelch.NewViewObservables(intelch.NewSightings(ch))
+	views := intelch.NewViewObservables(ch)
 	timed := func(name string, f func() error) {
 		var best time.Duration
 		for range 3 {

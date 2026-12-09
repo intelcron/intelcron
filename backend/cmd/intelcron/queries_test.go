@@ -301,7 +301,7 @@ func TestQueriesAndFolders(t *testing.T) {
 		t.Fatal(err)
 	}
 	recordObservables := intelcmd.RecordObservables{
-		State: intelch.NewObservableState(intelch.NewSightings(ch)),
+		State: intelch.NewObservableState(ch),
 		Lock:  intelpg.NewOrgLocks(pool),
 	}
 	record := func(org, query, run string, at time.Time, observables ...inteldomain.Observable) {
@@ -736,7 +736,8 @@ func TestQueriesAndFolders(t *testing.T) {
 		t.Fatalf("after truncating: %v", got)
 	}
 	worker := intelports.WriteFalsePositivesWorker{
-		Write: intelcmd.WriteMarkChanges{Index: intelch.NewFalsePositives(intelch.NewSightings(ch))},
+		Write: intelcmd.WriteMarkChanges{Index: intelch.NewFalsePositives(ch)},
+		Log:   slog.New(slog.DiscardHandler),
 	}
 	for _, raw := range queued {
 		var args jobs.WriteFalsePositivesArgs
@@ -968,7 +969,7 @@ func TestQueriesAndFolders(t *testing.T) {
 	}
 	remover := intelports.RemoveDeletedQueryWorker{
 		Remove: intelcmd.RemoveDeletedQuery{
-			State: intelch.NewObservableState(intelch.NewSightings(ch)),
+			State: intelch.NewObservableState(ch),
 			Lock:  intelpg.NewOrgLocks(pool),
 		},
 	}

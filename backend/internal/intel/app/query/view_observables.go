@@ -127,17 +127,8 @@ func (l ListViewObservables) Handle(
 	if err != nil {
 		return ViewObservablePage{}, err
 	}
-	if r.Page == 0 {
-		r.Page = 1
-	}
-	if r.PageSize == 0 {
-		r.PageSize = DefaultPageSize
-	}
-	if r.Page < 1 || r.PageSize < 1 || r.PageSize > MaxPageSize {
-		return ViewObservablePage{}, domain.InvalidFieldError{
-			Field:  "/pageSize",
-			Reason: fmt.Sprintf("Use page 1 or higher and a page size from 1 to %d.", MaxPageSize),
-		}
+	if r.Page, r.PageSize, err = checkPage(r.Page, r.PageSize); err != nil {
+		return ViewObservablePage{}, err
 	}
 	f, types, err := viewListFilter(r)
 	if err != nil {
@@ -179,7 +170,10 @@ func (l ListViewObservables) Handle(
 		return out, nil
 	}
 	out.Items, out.Total, err = l.Store.ListViewObservables(ctx, p.OrgID, view.Members, f)
-	return out, err
+	if err != nil {
+		return ViewObservablePage{}, err
+	}
+	return out, nil
 }
 
 // viewListFilter checks the view's Observables tab filters (not its page); the Types are left to viewTypes.

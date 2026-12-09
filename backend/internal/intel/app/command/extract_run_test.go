@@ -208,8 +208,13 @@ func TestExtractRun(t *testing.T) {
 		Lock:       lock,
 		Extractors: testExtractors,
 	}
-	if err := e.Handle(context.Background(), "run"); err != nil {
+	res, err := e.Handle(t.Context(), "run")
+	if err != nil {
 		t.Fatal(err)
+	}
+	if res.Status != command.ExtractionCompleted || res.Observables != 4 || res.New != 4 || res.Skipped != 1 ||
+		len(res.SkippedErrors) != 1 {
+		t.Errorf("extraction: %+v", res)
 	}
 	c := runs.completed
 	if c == nil || c.UniqueObservables != 4 || c.NewByType["ip"] != 2 || c.NewByType["port"] != 1 ||
@@ -229,16 +234,14 @@ func TestExtractRun(t *testing.T) {
 	}
 
 	// A retry of a completed Run does nothing.
-	if err := e.Handle(context.Background(), "run"); err != nil || sightings.inserts != 1 {
+	if res, err := e.Handle(t.Context(), "run"); err != nil || res.Status != command.ExtractionNone ||
+		sightings.inserts != 1 {
 		t.Errorf("retry after completion: %v, inserts %d", err, sightings.inserts)
 	}
 
 	// A retry after the insert but before completion: no second insert, the same new Observables.
 	runs.status = "extracting"
-	err := e.Handle(
-		context.Background(),
-		"run",
-	)
+	_, err = e.Handle(t.Context(), "run")
 	if err != nil || sightings.inserts != 1 || runs.completed.NewByType["ip"] != 2 ||
 		state.queryWrite != 4 {
 		t.Errorf(
@@ -255,7 +258,7 @@ func TestExtractRun(t *testing.T) {
 	e2 := command.ExtractRun{Runs: next, Raw: fakeRaw{rows: []command.RawResult{
 		row(`{"ip_str":"198.51.100.8","port":102}`), row(`{"ip_str":"198.51.100.9","port":102}`),
 	}}, Sightings: sightings, State: state, Lock: lock, Extractors: testExtractors}
-	if err := e2.Handle(context.Background(), "run-2"); err != nil {
+	if _, err := e2.Handle(t.Context(), "run-2"); err != nil {
 		t.Fatal(err)
 	}
 	if c := next.completed; c == nil || c.UniqueObservables != 3 || c.NewByType["ip"] != 1 || c.NewByType["port"] != 0 {
@@ -269,51 +272,42 @@ func TestExtractRun(t *testing.T) {
 	// No Results: complete with zero counts, nothing inserted.
 	empty := &fakeRuns{status: "extracting"}
 	inserts := sightings.inserts
-	_ = command.ExtractRun{
+	_, _ = command.ExtractRun{
 		Runs:       empty,
 		Raw:        fakeRaw{},
 		Sightings:  sightings,
 		State:      state,
 		Lock:       lock,
 		Extractors: testExtractors,
-	}.Handle(
-		context.Background(),
-		"run-3",
-	)
+	}.Handle(t.Context(), "run-3")
 	if empty.completed == nil || empty.completed.UniqueObservables != 0 || sightings.inserts != inserts {
 		t.Errorf("empty Run: %+v", empty.completed)
 	}
 
 	// A format without an extractor fails the Run with the reason.
 	unknown := &fakeRuns{status: "extracting"}
-	_ = command.ExtractRun{
+	_, _ = command.ExtractRun{
 		Runs:       unknown,
 		Raw:        fakeRaw{rows: []command.RawResult{{Schema: "censys.v9", Raw: []byte(`{}`)}}},
 		Sightings:  sightings,
 		State:      state,
 		Lock:       lock,
 		Extractors: testExtractors,
-	}.Handle(
-		context.Background(),
-		"run-4",
-	)
+	}.Handle(t.Context(), "run-4")
 	if !strings.Contains(unknown.failed, "censys.v9") || unknown.completed != nil {
 		t.Errorf("unknown format: %q", unknown.failed)
 	}
 
 	// A read error is returned, so the job is retried; the Run stays extracting.
 	broken := &fakeRuns{status: "extracting"}
-	err = command.ExtractRun{
+	_, err = command.ExtractRun{
 		Runs:       broken,
 		Raw:        fakeRaw{err: errors.New("clickhouse down")},
 		Sightings:  sightings,
 		State:      state,
 		Lock:       lock,
 		Extractors: testExtractors,
-	}.Handle(
-		context.Background(),
-		"run-5",
-	)
+	}.Handle(t.Context(), "run-5")
 	if err == nil || broken.status != "extracting" {
 		t.Errorf("read error: %v, status %s", err, broken.status)
 	}
@@ -329,12 +323,8 @@ func TestExtractRun(t *testing.T) {
 		Lock:       lock,
 		Extractors: testExtractors,
 	}
-	err = deletedRun.Handle(
-		context.Background(),
-		"run-6",
-	)
-	if err != nil ||
-		gone.failed != "The Query was deleted." ||
+	res, err = deletedRun.Handle(t.Context(), "run-6")
+	if err != nil || gone.failed != "The Query was deleted." || res.Status != command.ExtractionFailed ||
 		state.queryWrite != before {
 		t.Errorf("deleted Query: %v %q, %d rows written", err, gone.failed, state.queryWrite-before)
 	}
@@ -349,13 +339,13 @@ func TestRecordObservablesLeavesDeletedQueriesOutOfTheOrganization(t *testing.T)
 	observable := domain.Observable{Type: domain.IP, Value: "192.0.2.1"}
 	target := command.ExtractTarget{RunID: "r", OrgID: "org", QueryID: "q", FetchedAt: time.Now()}
 	_, err := (command.RecordObservables{State: state, Lock: &fakeLock{}, Deleted: fakeDeleted(true)}).Handle(
-		context.Background(),
+		t.Context(),
 		target,
 		[]domain.Observable{observable},
 		nil,
 	)
-	if err != nil {
-		t.Fatal(err)
+	if !errors.Is(err, command.ErrQueryDeleted) {
+		t.Fatalf("deleted Query: %v, want ErrQueryDeleted", err)
 	}
 	if len(state.query) != 1 || len(state.org) != 0 {
 		t.Errorf("deleted Query: %d Query rows, %d Organization rows; want 1 and 0", len(state.query), len(state.org))
@@ -364,7 +354,7 @@ func TestRecordObservablesLeavesDeletedQueriesOutOfTheOrganization(t *testing.T)
 		domain.Key(observable.Type, observable.Value): {Observable: observable, Queries: []string{"q", "other"}},
 	}
 	err = (command.RemoveDeletedQuery{State: state, Lock: &fakeLock{}}).Handle(
-		context.Background(),
+		t.Context(),
 		"org",
 		"q",
 	)

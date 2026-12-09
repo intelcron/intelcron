@@ -70,7 +70,8 @@ type QueryFacts struct {
 // Key identifies an Observable by type and value (a unit separator keeps them apart).
 func Key(t ObservableType, value string) string { return string(t) + "\x1f" + value }
 
-// CheckObservables checks the Observables of a mark or unmark request: 1 to 500, known types, a value.
+// CheckObservables checks the Observables of a mark or unmark request: 1 to 500, known types, a valid value. It
+// returns them normalized (NormalizeValue) and without duplicates, so a mark matches the stored Observable.
 func CheckObservables(observables []Observable) ([]Observable, error) {
 	if len(observables) == 0 || len(observables) > MaxMarksPerRequest {
 		return nil, InvalidFieldError{"/observables", fmt.Sprintf("Choose 1 to %d Observables.", MaxMarksPerRequest)}
@@ -81,9 +82,20 @@ func CheckObservables(observables []Observable) ([]Observable, error) {
 		if !slices.Contains(ObservableTypes, i.Type) {
 			return nil, InvalidFieldError{"/observables", "Unknown Observable type " + string(i.Type) + "."}
 		}
-		if i.Value == "" || len(i.Value) > MaxObservableValueLength {
+		if i.Value == "" {
 			return nil, InvalidFieldError{"/observables", "Each Observable needs a value."}
 		}
+		if len(i.Value) > MaxObservableValueLength {
+			return nil, InvalidFieldError{
+				"/observables",
+				fmt.Sprintf("An Observable value has at most %d characters.", MaxObservableValueLength),
+			}
+		}
+		value, ok := NormalizeValue(i.Type, i.Value)
+		if !ok {
+			return nil, InvalidFieldError{"/observables", fmt.Sprintf("%q is not a valid %s.", i.Value, i.Type)}
+		}
+		i.Value = value
 		if k := Key(i.Type, i.Value); !seen[k] {
 			seen[k] = true
 			out = append(out, i)

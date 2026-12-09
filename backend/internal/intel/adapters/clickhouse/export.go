@@ -16,12 +16,12 @@ import (
 // Exports reads the rows of Observables exports with the lists' filters and sort, streamed row by row; implements
 // query.ExportStore. Like the lists, it reads the state tables (one finished row per Observable, ADR-0013) and never
 // groups all Observables of the Organization.
-type Exports struct{ Sightings }
+type Exports struct{ conn driver.Conn }
 
 var _ query.ExportStore = Exports{}
 
 // NewExports returns Exports on the same connection as s.
-func NewExports(s Sightings) Exports { return Exports{s} }
+func NewExports(conn driver.Conn) Exports { return Exports{conn: conn} }
 
 func sortDir(desc bool) string {
 	if desc {
@@ -176,10 +176,7 @@ func (s Exports) ExportOrg(
 	args := append([]any{}, matchingArgs...)
 	args = append(args, orgID, orgID, queryIDs, orgID, queryIDs)
 	if len(f.Types) > 0 {
-		names := make([]string, len(f.Types))
-		for i, t := range f.Types {
-			names[i] = string(t)
-		}
+		names := typeNames(f.Types)
 		sightings += " AND type IN (?)"
 		args = append(args, names)
 	}

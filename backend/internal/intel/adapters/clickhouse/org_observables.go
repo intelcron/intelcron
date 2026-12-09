@@ -8,18 +8,20 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+
 	"github.com/intelcron/intelcron/internal/intel/app/query"
 	"github.com/intelcron/intelcron/internal/intel/domain"
 )
 
 // OrgObservables reads the Organization's unique Observables from org_observable_state and per-Query sightings from
 // query_observable_state (one finished row per Observable, ADR-0013); implements query.OrgObservableStore.
-type OrgObservables struct{ Sightings }
+type OrgObservables struct{ conn driver.Conn }
 
 var _ query.OrgObservableStore = OrgObservables{}
 
 // NewOrgObservables returns an OrgObservables on the same connection as s.
-func NewOrgObservables(s Sightings) OrgObservables { return OrgObservables{s} }
+func NewOrgObservables(conn driver.Conn) OrgObservables { return OrgObservables{conn: conn} }
 
 // orgSortColumns maps the API's sort fields to columns of the merged org Observables (only these reach the SQL).
 var orgSortColumns = map[string]string{
@@ -36,10 +38,7 @@ func mergedOrg(orgID string, types []domain.ObservableType, search string) (stri
 	args := []any{orgID}
 	extra := ""
 	if len(types) > 0 {
-		names := make([]string, len(types))
-		for i, t := range types {
-			names[i] = string(t)
-		}
+		names := typeNames(types)
 		extra += " AND type IN (?)"
 		args = append(args, names)
 	}
@@ -51,7 +50,8 @@ func mergedOrg(orgID string, types []domain.ObservableType, search string) (stri
 }
 
 // orgFalsePositives: the Organization's False positive Observables (docs/PRODUCT.md: False positive): marked for the
-// Organization, or by every Query that found them. Only marked Observables are looked up in org_observable_state (on
+// Organization, or by every Query that found them (deleted ones are not in queries; with none left, only an
+// Organization mark counts, as in the side panel). Only marked Observables are looked up in org_observable_state (on
 // its sort key), so the set stays as small as the marks (ADR-0012). Arguments: the org id three times.
 const orgFalsePositives = `SELECT type, value FROM (
     SELECT type, value, queries AS qs FROM org_observable_state FINAL
@@ -62,7 +62,7 @@ INNER JOIN (
     SELECT type, value, groupArray(query_id) AS marked FROM false_positives FINAL WHERE org_id = toUUID(?)
     GROUP BY type, value
 ) AS m USING (type, value)
-WHERE has(m.marked, toUUID('` + zeroUUID + `')) OR hasAll(m.marked, i.qs)`
+WHERE has(m.marked, toUUID('` + zeroUUID + `')) OR (length(i.qs) > 0 AND hasAll(m.marked, i.qs))`
 
 // withFP adds an fp column (1 = False positive) to the org Observables: one lookup of the stored key_hash in the small
 // set of False positive hashes per row, so values are not read for every row (ADR-0013).
@@ -282,11 +282,11 @@ func foundBucket(queries int) string {
 	case queries == 0:
 		return "" // found only by deleted Queries: in no Found in bucket
 	case queries == 1:
-		return "1"
+		return domain.Found1
 	case queries <= 3:
-		return "2-3"
+		return domain.Found2to3
 	}
-	return "4+"
+	return domain.Found4OrMore
 }
 
 // facetRows streams the Observable counts per (type, Last observed bucket, set of Queries): of all Observables, or of
@@ -307,7 +307,7 @@ func (s OrgObservables) facetRows(
 	}
 	rows, err := s.conn.Query(
 		ctx,
-		`SELECT type, multiIf(last_seen >= ?, '24h', last_seen >= ?, '7d', last_seen >= ?, '30d', 'older') AS sb,
+		`SELECT type, `+lastSeenBucket+` AS sb,
        arrayMap(x -> toString(x), queries) AS qs, count()
 FROM org_observable_state FINAL
 WHERE org_id = toUUID(?)`+extra+`

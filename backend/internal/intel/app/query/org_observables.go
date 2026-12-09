@@ -2,7 +2,6 @@ package query
 
 import (
 	"context"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -60,7 +59,7 @@ type QuerySighting struct {
 // OrgObservableStore reads the Organization's unique Observables (adapters/clickhouse).
 type OrgObservableStore interface {
 	ListOrgObservables(ctx context.Context, orgID string, f domain.OrgObservableFilter) ([]OrgObservableRow, int, error)
-	// OrgObservableFacets counts all Observables; queryGroups maps a Connector or Label to its Query ids.
+	// OrgObservableFacets counts all Observables; connectors and labels map a Connector or Label to its Query ids.
 	OrgObservableFacets(
 		ctx context.Context,
 		orgID string,
@@ -115,17 +114,8 @@ func (l ListOrgObservables) Handle(ctx context.Context, r OrgObservableRequest) 
 	if err != nil {
 		return OrgObservablePage{}, err
 	}
-	if r.Page == 0 {
-		r.Page = 1
-	}
-	if r.PageSize == 0 {
-		r.PageSize = DefaultPageSize
-	}
-	if r.Page < 1 || r.PageSize < 1 || r.PageSize > MaxPageSize {
-		return OrgObservablePage{}, domain.InvalidFieldError{
-			Field:  "/pageSize",
-			Reason: fmt.Sprintf("Use page 1 or higher and a page size from 1 to %d.", MaxPageSize),
-		}
+	if r.Page, r.PageSize, err = checkPage(r.Page, r.PageSize); err != nil {
+		return OrgObservablePage{}, err
 	}
 	f, connectors, labels, err := orgListFilter(r, l.Now())
 	if err != nil {

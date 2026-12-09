@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"iter"
-	"log/slog"
 	"time"
 
 	"github.com/intelcron/intelcron/internal/intel/domain"
@@ -113,87 +112,133 @@ type ExtractRun struct {
 	Deleted   DeletedQueries
 	// Extractors read the Results per format (from the Connector packages, ADR-0015).
 	Extractors domain.Extractors
-	Log        *slog.Logger
 }
 
-// Handle extracts one Run. A Result that cannot be read is skipped and logged; Results in a format without
-// an extractor fail the Run. Other errors are returned, so the job is retried.
-func (e ExtractRun) Handle(ctx context.Context, runID string) error {
+// What happened to a Run in ExtractRun.Handle.
+const (
+	ExtractionNone      = ""          // the Run was not extracting (already completed or failed): nothing done
+	ExtractionCompleted = "completed" // the Run completed
+	ExtractionFailed    = "failed"    // the Run failed; Extraction.Reason says why
+)
+
+// maxSkippedErrors is how many errors of unreadable Results an Extraction keeps, so a broken format does not log a
+// line per Result.
+const maxSkippedErrors = 5
+
+// Extraction is what extracting a Run did, for the worker's log line (ADR-0016).
+type Extraction struct {
+	Status             string
+	QueryID, Connector string
+	// Reason is why the Run failed (ExtractionFailed).
+	Reason string
+	// Observables is the Run's unique Observables, New those it saw first (all types), Skipped the Results that
+	// could not be read.
+	Observables, New, Skipped int
+	// SkippedErrors are the first errors of the skipped Results (at most maxSkippedErrors).
+	SkippedErrors []SkippedResult
+}
+
+// SkippedResult is a Result that could not be read: where it is in the Run, and why.
+type SkippedResult struct {
+	Page, Index int
+	Err         error
+}
+
+// Handle extracts one Run. A Result that cannot be read is skipped (reported in the Extraction); Results in a
+// format without an extractor, or a Query deleted meanwhile, fail the Run. Other errors are returned, so the job is
+// retried.
+func (e ExtractRun) Handle(ctx context.Context, runID string) (Extraction, error) {
 	t, err := e.Runs.StartExtract(ctx, runID)
 	if errors.Is(err, ErrRunNotExtractable) {
-		return nil // already completed or failed
+		return Extraction{}, nil // already completed or failed
 	}
 	if err != nil {
-		return err
+		return Extraction{}, err
 	}
+	out := Extraction{QueryID: t.QueryID, Connector: t.Connector}
 	if t.QueryDeleted {
-		return e.Runs.FailExtract(ctx, runID, "The Query was deleted.")
+		return e.fail(ctx, out, runID, reasonQueryDeleted)
 	}
 	var (
 		set       domain.ObservableSet
 		extractor string
-		skipped   int
 	)
 	for row, err := range e.Raw.StreamRun(ctx, t.OrgID, t.QueryID, t.RunID) {
 		if err != nil {
-			return err
+			return Extraction{}, err
 		}
 		ex, ok := e.Extractors.For(row.Schema)
 		if !ok {
-			return e.Runs.FailExtract(
-				ctx,
-				runID,
-				fmt.Sprintf("Results in the format %q cannot be read yet.", row.Schema),
-			)
+			return e.fail(ctx, out, runID, fmt.Sprintf("Results in the format %q cannot be read yet.", row.Schema))
 		}
 		extractor = ex.Name
 		set.SetRef("") // a ref belongs to one Result: the extractor sets it for each
 		if err := ex.Extract(row.Raw, &set); err != nil {
-			skipped++
-			if e.Log != nil && skipped <= 5 {
-				e.Log.WarnContext(
-					ctx,
-					"skipped a Result that could not be read",
-					"run_id",
-					runID,
-					"page",
-					row.Page,
-					"index",
-					row.Index,
-					"error",
-					err,
-				)
+			out.Skipped++
+			if len(out.SkippedErrors) < maxSkippedErrors {
+				out.SkippedErrors = append(out.SkippedErrors, SkippedResult{Page: row.Page, Index: row.Index, Err: err})
 			}
 		}
-	}
-	if skipped > 0 && e.Log != nil {
-		e.Log.WarnContext(ctx, "Results skipped during extraction", "run_id", runID, "skipped", skipped)
 	}
 	c := Completion{UniqueObservables: len(set.Items()), NewByType: map[string]int{}}
 	if len(set.Items()) > 0 {
-		has, err := e.Sightings.RunHasSightings(ctx, t.OrgID, t.QueryID, t.RunID)
-		if err != nil {
-			return err
+		news, err := e.record(ctx, t, extractor, &set)
+		if errors.Is(err, ErrQueryDeleted) {
+			return e.fail(ctx, out, runID, reasonQueryDeleted)
 		}
-		if !has { // a retry after the insert went through must not insert again
-			if err := e.Sightings.InsertRun(ctx, t, extractor, set.Items(), set.Refs()); err != nil {
-				return err
-			}
-		}
-		record := RecordObservables{State: e.State, Lock: e.Lock, Deleted: e.Deleted}
-		news, err := record.Handle(ctx, t, set.Items(), set.Refs())
 		if err != nil {
-			return err
+			return Extraction{}, err
 		}
 		for typ, n := range news {
 			c.NewByType[string(typ)] = n
+			out.New += n
 		}
 	}
 	err = e.Runs.CompleteRun(ctx, runID, c)
 	if errors.Is(err, ErrRunNotExtractable) {
-		return nil
+		return Extraction{}, nil
 	}
-	return err
+	if err != nil {
+		return Extraction{}, err
+	}
+	out.Status, out.Observables = ExtractionCompleted, c.UniqueObservables
+	return out, nil
+}
+
+// reasonQueryDeleted is the failure reason of a Run whose Query was deleted before it completed (ADR-0013).
+const reasonQueryDeleted = "The Query was deleted."
+
+// record stores a Run's sightings once and writes its Observable state, returning its New Observables per type.
+func (e ExtractRun) record(
+	ctx context.Context,
+	t ExtractTarget,
+	extractor string,
+	set *domain.ObservableSet,
+) (map[domain.ObservableType]int, error) {
+	has, err := e.Sightings.RunHasSightings(ctx, t.OrgID, t.QueryID, t.RunID)
+	if err != nil {
+		return nil, err
+	}
+	if !has { // a retry after the insert went through must not insert again
+		if err := e.Sightings.InsertRun(ctx, t, extractor, set.Items(), set.Refs()); err != nil {
+			return nil, err
+		}
+	}
+	record := RecordObservables{State: e.State, Lock: e.Lock, Deleted: e.Deleted}
+	return record.Handle(ctx, t, set.Items(), set.Refs())
+}
+
+// fail fails the Run with reason; a Run that is no longer extracting is left as it is.
+func (e ExtractRun) fail(ctx context.Context, out Extraction, runID, reason string) (Extraction, error) {
+	err := e.Runs.FailExtract(ctx, runID, reason)
+	if errors.Is(err, ErrRunNotExtractable) {
+		return Extraction{}, nil
+	}
+	if err != nil {
+		return Extraction{}, err
+	}
+	out.Status, out.Reason = ExtractionFailed, reason
+	return out, nil
 }
 
 // RecordObservables writes a complete Run's Observables into the Observable state tables (ADR-0013) and returns its
@@ -204,9 +249,14 @@ type RecordObservables struct {
 	State ObservableState
 	Lock  OrgLock
 	// Deleted, when set, is asked under the lock: a deleted Query is not added to the Organization's rows (its
-	// removal job, queued when it was deleted, runs under the same lock, so either order ends without it).
+	// removal job, queued when it was deleted, runs under the same lock, so either order ends without it), and
+	// Handle returns ErrQueryDeleted.
 	Deleted DeletedQueries
 }
+
+// ErrQueryDeleted reports that the Query was deleted while its Run's Observables were recorded: the Organization's
+// rows were left alone, and the Run fails (ADR-0013).
+var ErrQueryDeleted = errors.New("query was deleted")
 
 // Handle records the Observables a Run saw at t.FetchedAt, with their refs (domain.ObservableSet.Refs; may be nil).
 func (r RecordObservables) Handle(
@@ -226,8 +276,12 @@ func (r RecordObservables) Handle(
 	}
 	err = r.Lock.WithOrgLock(ctx, t.OrgID, func(version time.Time) error {
 		if r.Deleted != nil {
-			if deleted, err := r.Deleted.QueryDeleted(ctx, t.QueryID); err != nil || deleted {
+			deleted, err := r.Deleted.QueryDeleted(ctx, t.QueryID)
+			if err != nil {
 				return err
+			}
+			if deleted {
+				return ErrQueryDeleted
 			}
 		}
 		org, err := r.State.OrgStates(ctx, t.OrgID, observables)
@@ -236,7 +290,10 @@ func (r RecordObservables) Handle(
 		}
 		return r.State.WriteOrgStates(ctx, t.OrgID, version, domain.MergeOrg(org, t.QueryID, t.FetchedAt, observables))
 	})
-	return news, err
+	if err != nil {
+		return nil, err
+	}
+	return news, nil
 }
 
 // RemoveDeletedQuery takes a deleted Query out of the Organization's Observable rows (docs/PRODUCT.md: Query), under

@@ -69,7 +69,7 @@ func (s *fakeStore) QueryObservableFacets(
 }
 
 func TestListQueryObservables(t *testing.T) {
-	ctx := auth.WithPrincipal(context.Background(), auth.Principal{UserID: "u", OrgID: "org", Role: auth.RoleViewer})
+	ctx := auth.WithPrincipal(t.Context(), auth.Principal{UserID: "u", OrgID: "org", Role: auth.RoleViewer})
 	now := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 	newList := func(s *fakeStore) query.ListQueryObservables {
 		return query.ListQueryObservables{
@@ -145,17 +145,17 @@ func TestListQueryObservables(t *testing.T) {
 	if !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("unknown Query: %v", err)
 	}
-	if _, err := newList(&fakeStore{}).Handle(context.Background(), "q", query.ObservableListRequest{}); err == nil {
+	if _, err := newList(&fakeStore{}).Handle(t.Context(), "q", query.ObservableListRequest{}); err == nil {
 		t.Error("no session: want an error")
 	}
 }
 
-func (s *fakeStore) NewObservablesByRun(context.Context, string, string) (map[string]map[string]int, error) {
+func (s *fakeStore) MarkedObservablesByRun(context.Context, string, string) (map[string]map[string]int, error) {
 	return map[string]map[string]int{}, nil
 }
 
 func TestListQueryObservablesFalsePositives(t *testing.T) {
-	ctx := auth.WithPrincipal(context.Background(), auth.Principal{UserID: "u", OrgID: "org", Role: auth.RoleViewer})
+	ctx := auth.WithPrincipal(t.Context(), auth.Principal{UserID: "u", OrgID: "org", Role: auth.RoleViewer})
 	list := func(s *fakeStore) query.ListQueryObservables {
 		return query.ListQueryObservables{
 			Queries: fakeQueries{"q": {"ip", "port"}},

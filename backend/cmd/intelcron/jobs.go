@@ -129,15 +129,14 @@ func (r rawResults) StreamRun(ctx context.Context, orgID, queryID, runID string)
 
 // newExtractRun wires the extract use case: raw Results from collection, sightings in ClickHouse, Run state
 // through monitoring.
-func newExtractRun(pool *pgxpool.Pool, ch driver.Conn, inserter jobs.TxInserter, log *slog.Logger) intelcmd.ExtractRun {
+func newExtractRun(pool *pgxpool.Pool, ch driver.Conn, inserter jobs.TxInserter) intelcmd.ExtractRun {
 	return intelcmd.ExtractRun{
 		Runs:      extractRuns{monitoringcmd.RunLifecycle{Store: monitoringpg.NewRunStore(pool, inserter)}},
 		Raw:       rawResults{collectionquery.RawResultsOfRun{Store: collectionch.NewRawResults(ch)}},
 		Sightings: intelch.NewSightings(ch),
-		State:     intelch.NewObservableState(intelch.NewSightings(ch)),
+		State:     intelch.NewObservableState(ch),
 		Lock:      intelpg.NewOrgLocks(pool),
 		Deleted:   deletedQueries{monitoringquery.QueryDeleted{Store: monitoringpg.New(pool)}},
-		Log:       log,
 	}
 }
 
@@ -224,14 +223,15 @@ func newJobsClient(b backends, interval time.Duration) (*river.Client[pgx.Tx], e
 		}
 		river.AddWorker(workers, collectionports.FetchRunWorker{Fetch: fetch})
 		platforms := newConnectors(cfg, log)
-		extract := newExtractRun(pool, ch, inserter, log)
+		extract := newExtractRun(pool, ch, inserter)
 		extract.Extractors = platforms.extractors()
-		river.AddWorker(workers, intelports.ExtractRunWorker{Extract: extract})
+		river.AddWorker(workers, intelports.ExtractRunWorker{Extract: extract, Log: log})
 		river.AddWorker(workers, intelports.RemoveDeletedQueryWorker{Remove: intelcmd.RemoveDeletedQuery{
-			State: intelch.NewObservableState(intelch.NewSightings(ch)), Lock: intelpg.NewOrgLocks(pool),
+			State: intelch.NewObservableState(ch), Lock: intelpg.NewOrgLocks(pool),
 		}})
 		river.AddWorker(workers, intelports.WriteFalsePositivesWorker{
-			Write: intelcmd.WriteMarkChanges{Index: intelch.NewFalsePositives(intelch.NewSightings(ch))},
+			Write: intelcmd.WriteMarkChanges{Index: intelch.NewFalsePositives(ch)},
+			Log:   log,
 		})
 		send, err := newSendDelivery(pool, cfg, inserter)
 		if err != nil {
@@ -259,7 +259,7 @@ func newJobsClient(b backends, interval time.Duration) (*river.Client[pgx.Tx], e
 func copyMarks(ctx context.Context, pool *pgxpool.Pool, ch driver.Conn, log *slog.Logger) error {
 	n, err := intelcmd.CopyMarks{
 		History: intelpg.New(pool, nil),
-		Index:   intelch.NewFalsePositives(intelch.NewSightings(ch)),
+		Index:   intelch.NewFalsePositives(ch),
 	}.Handle(ctx)
 	if err != nil {
 		return fmt.Errorf("copy False positive marks to ClickHouse: %w", err)
@@ -307,7 +307,7 @@ func newEvaluateRun(
 	return alertingcmd.EvaluateRun{
 		Runs: runFacts{monitoringquery.RunForEvaluation{Store: monitoringpg.NewRunStore(pool, inserter)}},
 		Observables: runObservables{intelquery.NewObservablesOfRun{
-			Store: intelch.NewQueryObservables(intelch.NewSightings(ch)),
+			Store: intelch.NewQueryObservables(ch),
 		}},
 		Alerts:    alertingpg.NewAlerts(pool, inserter),
 		PublicURL: strings.TrimRight(cfg.PublicURL, "/"),

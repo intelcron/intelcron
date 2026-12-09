@@ -3,6 +3,7 @@ package command_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strconv"
 	"testing"
 	"time"
@@ -78,16 +79,19 @@ func (f *fakeIndex) WriteMarks(_ context.Context, changes []domain.MarkChange) e
 	return nil
 }
 
+// discard is the required logger of the use cases that log.
+var discard = slog.New(slog.DiscardHandler)
+
 func TestMarkWritesClickHouseRightAway(t *testing.T) {
 	queries := fakeQueryFacts{"q": {ID: "q", AuthorID: "author"}}
 	observable := domain.Observable{Type: domain.IP, Value: "198.51.100.7"}
 	author := auth.WithPrincipal(
-		context.Background(),
+		t.Context(),
 		auth.Principal{UserID: "author", OrgID: "org", Role: auth.RoleAnalyst},
 	)
 
 	store, index := &fakeMarkStore{}, &fakeIndex{}
-	mark := command.MarkFalsePositives{Queries: queries, Store: store, Index: index}
+	mark := command.MarkFalsePositives{Queries: queries, Store: store, Index: index, Log: discard}
 	if err := mark.Handle(
 		author,
 		"q",
@@ -98,7 +102,7 @@ func TestMarkWritesClickHouseRightAway(t *testing.T) {
 	if len(index.written) != 1 || index.written[0].Removed || store.by != "author" {
 		t.Errorf("mark: written %+v by %q", index.written, store.by)
 	}
-	unmark := command.UnmarkFalsePositives{Queries: queries, Store: store, Index: index}
+	unmark := command.UnmarkFalsePositives{Queries: queries, Store: store, Index: index, Log: discard}
 	if err := unmark.Handle(author, "q", []domain.Observable{observable}); err != nil || len(index.written) != 2 ||
 		!index.written[1].Removed {
 		t.Errorf("unmark: %v %+v", err, index.written)
@@ -109,6 +113,7 @@ func TestMarkWritesClickHouseRightAway(t *testing.T) {
 		Queries: queries,
 		Store:   store,
 		Index:   &fakeIndex{err: errors.New("clickhouse down")},
+		Log:     discard,
 	}
 	if err := failing.Handle(
 		author,
@@ -120,7 +125,7 @@ func TestMarkWritesClickHouseRightAway(t *testing.T) {
 
 	// Another Analyst may not mark on this Query; nothing is written.
 	other := auth.WithPrincipal(
-		context.Background(),
+		t.Context(),
 		auth.Principal{UserID: "other", OrgID: "org", Role: auth.RoleAnalyst},
 	)
 	index = &fakeIndex{}
@@ -157,12 +162,12 @@ func (h fakeHistory) ChangesAfter(_ context.Context, after string, limit int) ([
 
 func TestCopyMarksCopiesEveryChangeInPages(t *testing.T) {
 	index := &fakeIndex{}
-	n, err := command.CopyMarks{History: fakeHistory{n: 25_001}, Index: index}.Handle(context.Background())
+	n, err := command.CopyMarks{History: fakeHistory{n: 25_001}, Index: index}.Handle(t.Context())
 	if err != nil || n != 25_001 || len(index.written) != 25_001 || index.written[25_000].Observable.Value != "25001" {
 		t.Errorf("copied %d (%d written): %v", n, len(index.written), err)
 	}
 	if _, err := (command.CopyMarks{History: fakeHistory{n: 1}, Index: &fakeIndex{err: errors.New("down")}}).Handle(
-		context.Background(),
+		t.Context(),
 	); err == nil {
 		t.Error("a failed copy is an error for migrate")
 	}

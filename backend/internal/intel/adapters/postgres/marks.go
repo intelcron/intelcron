@@ -1,5 +1,5 @@
 // Package postgres is the intel context's PostgreSQL adapter: the history of False positive marks, with who and
-// the note (ADR-0012).
+// the note (ADR-0012), and the per-Organization lock for Observable state updates (ADR-0013).
 package postgres
 
 import (
@@ -64,7 +64,7 @@ func current(
 		db.CurrentMarksParams{OrgID: oid, ObservableTypes: types, ObservableValues: values},
 	)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("current false positive marks: %w", err)
 	}
 	var out []domain.Mark
 	for _, r := range rows {
@@ -138,7 +138,7 @@ func (s Marks) Mark(
 				ChangedBy:       ids.by,
 			})
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("insert false positive change: %w", err)
 			}
 			out = append(
 				out,
@@ -174,7 +174,7 @@ func (s Marks) Unmark(
 		}
 		var out []domain.MarkChange
 		for _, m := range existing {
-			if m.Scope == domain.ScopeQuery && m.QueryID != queryID {
+			if m.Scope == domain.ScopeQuery && m.QueryID != uuidString(ids.query) {
 				continue // another Query's own mark
 			}
 			target := pgtype.UUID{}
@@ -190,7 +190,7 @@ func (s Marks) Unmark(
 				ChangedBy:       ids.by,
 			})
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("insert false positive change: %w", err)
 			}
 			out = append(
 				out,
@@ -244,7 +244,7 @@ func (s Marks) ChangesAfter(ctx context.Context, after string, limit int) ([]dom
 	pageSize := int32(limit) //nolint:gosec // G115: a small page size
 	rows, err := db.New(s.pool).ChangesAfter(ctx, db.ChangesAfterParams{After: aid, PageSize: pageSize})
 	if err != nil {
-		return nil, "", err
+		return nil, "", fmt.Errorf("false positive changes after: %w", err)
 	}
 	out := make([]domain.MarkChange, len(rows))
 	last := after

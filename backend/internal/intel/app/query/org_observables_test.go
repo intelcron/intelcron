@@ -1,7 +1,6 @@
 package query_test
 
 import (
-	"context"
 	"errors"
 	"testing"
 	"time"
@@ -14,7 +13,7 @@ import (
 // TestListOrgObservablesSearchNeedsOneType: a search in the Observables overview always has exactly one type, so the
 // request fails before reading anything when it has none or several.
 func TestListOrgObservablesSearchNeedsOneType(t *testing.T) {
-	ctx := auth.WithPrincipal(context.Background(), auth.Principal{UserID: "u", OrgID: "org", Role: auth.RoleViewer})
+	ctx := auth.WithPrincipal(t.Context(), auth.Principal{UserID: "u", OrgID: "org", Role: auth.RoleViewer})
 	list := query.ListOrgObservables{Now: time.Now} // no store: validation fails first
 	for name, r := range map[string]query.OrgObservableRequest{
 		"no type":     {Q: "198.51"},

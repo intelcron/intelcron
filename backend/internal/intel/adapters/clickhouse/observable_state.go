@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/ext"
 
@@ -14,12 +16,12 @@ import (
 
 // ObservableState reads and writes the Observable state tables (ADR-0013): one finished row per Observable per Query
 // (query_observable_state) and per Organization (org_observable_state); implements command.ObservableState.
-type ObservableState struct{ Sightings }
+type ObservableState struct{ conn driver.Conn }
 
 var _ command.ObservableState = ObservableState{}
 
 // NewObservableState returns an ObservableState on the same connection as s.
-func NewObservableState(s Sightings) ObservableState { return ObservableState{s} }
+func NewObservableState(conn driver.Conn) ObservableState { return ObservableState{conn: conn} }
 
 // withObservables sends the Observables as the external table "observables" (type, value) with the query, so a Run's
 // Observables never become part of the SQL text (max_query_size).

@@ -6,6 +6,7 @@ import (
 
 	"github.com/intelcron/intelcron/internal/intel/domain"
 	"github.com/intelcron/intelcron/internal/platform/auth"
+	"github.com/intelcron/intelcron/internal/platform/logging"
 )
 
 // Queries tells intel about a Query of the signed-in user's Organization (monitoring's app layer);
@@ -37,8 +38,8 @@ type MarkIndex interface {
 // writeNow copies changes to ClickHouse right after the commit, so a list reloaded straight away shows them. A
 // failure only delays that: the outbox job writes them again.
 func writeNow(ctx context.Context, index MarkIndex, log *slog.Logger, changes []domain.MarkChange) {
-	if err := index.WriteMarks(ctx, changes); err != nil && log != nil {
-		log.WarnContext(ctx, "false positives: ClickHouse copy delayed to the outbox job", "error", err)
+	if err := index.WriteMarks(ctx, changes); err != nil {
+		log.WarnContext(ctx, "false positive marks not copied yet; the outbox job copies them", logging.KeyError, err)
 	}
 }
 
@@ -64,7 +65,8 @@ type MarkFalsePositives struct {
 	Queries Queries
 	Store   MarkStore
 	Index   MarkIndex
-	Log     *slog.Logger
+	// Log is the process logger (required).
+	Log *slog.Logger
 }
 
 // Handle errors: domain.ErrNotFound, auth.ErrForbidden, domain.InvalidFieldError.
@@ -90,7 +92,8 @@ type UnmarkFalsePositives struct {
 	Queries Queries
 	Store   MarkStore
 	Index   MarkIndex
-	Log     *slog.Logger
+	// Log is the process logger (required).
+	Log *slog.Logger
 }
 
 // Handle errors: domain.ErrNotFound, auth.ErrForbidden, domain.InvalidFieldError.

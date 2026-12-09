@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -28,7 +29,7 @@ func (l OrgLocks) WithOrgLock(ctx context.Context, orgID string, fn func(version
 	return pgx.BeginFunc(ctx, l.pool, func(tx pgx.Tx) error {
 		row, err := db.New(tx).LockOrgObservableState(ctx, orgID)
 		if err != nil {
-			return err
+			return fmt.Errorf("lock org observable state: %w", err)
 		}
 		return fn(row.Version.Time)
 	})

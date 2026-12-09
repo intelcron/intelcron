@@ -6,13 +6,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+
 	"github.com/intelcron/intelcron/internal/intel/app/query"
 	"github.com/intelcron/intelcron/internal/intel/domain"
 )
 
 // QueryObservables reads a Query's unique Observables from query_observable_state (one finished row per Observable,
 // ADR-0013); implements query.ObservableStore.
-type QueryObservables struct{ Sightings }
+type QueryObservables struct{ conn driver.Conn }
 
 var (
 	_ query.ObservableStore    = QueryObservables{}
@@ -20,7 +22,7 @@ var (
 )
 
 // NewQueryObservables returns a QueryObservables on the same connection as s.
-func NewQueryObservables(s Sightings) QueryObservables { return QueryObservables{s} }
+func NewQueryObservables(conn driver.Conn) QueryObservables { return QueryObservables{conn: conn} }
 
 // sortColumns maps the API's sort fields to columns of queryRows (only these strings reach the SQL).
 var sortColumns = map[string]string{
@@ -39,10 +41,7 @@ WHERE org_id = toUUID(?) AND query_id = toUUID(?) AND type IN (?)%s`
 
 // merged returns the merged-Observables subquery and its arguments.
 func merged(orgID, queryID string, types []domain.ObservableType, search string, fp domain.FPFilter) (string, []any) {
-	names := make([]string, len(types))
-	for i, t := range types {
-		names[i] = string(t)
-	}
+	names := typeNames(types)
 	args := []any{orgID, queryID, names}
 	extra := ""
 	if search != "" {
@@ -181,7 +180,7 @@ func (s QueryObservables) QueryObservableFacets(
 ) (query.ObservableFacets, error) {
 	sub, args := merged(orgID, queryID, types, "", fp)
 	day, week, month := domain.LastSeenBounds(now)
-	q := `SELECT type, multiIf(last_seen >= ?, '24h', last_seen >= ?, '7d', last_seen >= ?, '30d', 'older') AS bucket,
+	q := `SELECT type, ` + lastSeenBucket + ` AS bucket,
        count()
 FROM (` + sub + `) GROUP BY type, bucket`
 	rows, err := s.conn.Query(ctx, q, append([]any{day, week, month}, args...)...)
@@ -204,8 +203,8 @@ FROM (` + sub + `) GROUP BY type, bucket`
 	return out, rows.Err()
 }
 
-// NewObservablesByRun implements query.ObservableStore: per first Run and type, the Query's marked Observables.
-func (s QueryObservables) NewObservablesByRun(
+// MarkedObservablesByRun implements query.ObservableStore: per first Run and type, the Query's marked Observables.
+func (s QueryObservables) MarkedObservablesByRun(
 	ctx context.Context,
 	orgID, queryID string,
 ) (map[string]map[string]int, error) {
@@ -245,10 +244,7 @@ func (s QueryObservables) RunNewObservables(
 	orgID, queryID, runID string,
 	types []domain.ObservableType,
 ) ([]query.NewObservable, error) {
-	names := make([]string, len(types))
-	for i, t := range types {
-		names[i] = string(t)
-	}
+	names := typeNames(types)
 	rows, err := s.conn.Query(ctx, runNewObservables, orgID, queryID, names, runID, orgID, queryID)
 	if err != nil {
 		return nil, fmt.Errorf("new Observables of a Run: %w", err)

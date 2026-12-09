@@ -80,7 +80,7 @@ func TestEvaluation(t *testing.T) {
 		t.Fatal(err)
 	}
 	record := intelcmd.RecordObservables{
-		State: intelch.NewObservableState(intelch.NewSightings(ch)),
+		State: intelch.NewObservableState(ch),
 		Lock:  intelpg.NewOrgLocks(pool),
 	}
 	runs := monitoringpg.NewRunStore(pool, inserter)

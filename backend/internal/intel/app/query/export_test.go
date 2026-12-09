@@ -130,14 +130,15 @@ var exportDirectory = fakeDirectory{
 	{ID: "danfoss", Name: "danfoss", Connector: "censys", AuthorID: "ada", Confidence: "medium", TLP: "amber"},
 }
 
-func viewerContext() context.Context {
-	return auth.WithPrincipal(context.Background(), auth.Principal{UserID: "u", OrgID: "org", Role: auth.RoleViewer})
+func viewerContext(t *testing.T) context.Context {
+	t.Helper()
+	return auth.WithPrincipal(t.Context(), auth.Principal{UserID: "u", OrgID: "org", Role: auth.RoleViewer})
 }
 
 func lines(t *testing.T, e query.Export) []query.ExportLine {
 	t.Helper()
 	var out []query.ExportLine
-	if err := e.Lines(context.Background(), func(l query.ExportLine) error {
+	if err := e.Lines(t.Context(), func(l query.ExportLine) error {
 		out = append(out, l)
 		return nil
 	}); err != nil {
@@ -162,7 +163,11 @@ func TestExportQueryObservables(t *testing.T) {
 		Now:       time.Now,
 	}
 	// A Viewer may export what they may read.
-	got, err := e.Handle(viewerContext(), "s7", query.ObservableListRequest{Types: "ip,domain", Sort: "observable.asc"})
+	got, err := e.Handle(
+		viewerContext(t),
+		"s7",
+		query.ObservableListRequest{Types: "ip,domain", Sort: "observable.asc"},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,10 +181,17 @@ func TestExportQueryObservables(t *testing.T) {
 		t.Errorf("lines: %+v", l)
 	}
 
-	if _, err := e.Handle(viewerContext(), "nope", query.ObservableListRequest{}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := e.Handle(
+		viewerContext(t),
+		"nope",
+		query.ObservableListRequest{},
+	); !errors.Is(
+		err,
+		domain.ErrNotFound,
+	) {
 		t.Errorf("unknown Query: %v", err)
 	}
-	if _, err := e.Handle(context.Background(), "s7", query.ObservableListRequest{}); !errors.Is(
+	if _, err := e.Handle(t.Context(), "s7", query.ObservableListRequest{}); !errors.Is(
 		err,
 		auth.ErrUnauthenticated,
 	) {
@@ -187,7 +199,7 @@ func TestExportQueryObservables(t *testing.T) {
 	}
 	var invalid domain.InvalidFieldError
 	if _, err := e.Handle(
-		viewerContext(),
+		viewerContext(t),
 		"s7",
 		query.ObservableListRequest{Sort: "nope"},
 	); !errors.As(
@@ -202,7 +214,7 @@ func TestExportQueryObservables(t *testing.T) {
 func TestExportRefusesMoreThanTheCap(t *testing.T) {
 	store := &fakeExports{count: domain.ExportMaxRows + 1}
 	e := query.ExportOrgObservables{Queries: exportDirectory, Store: store, Now: time.Now}
-	_, err := e.Handle(viewerContext(), query.OrgObservableRequest{})
+	_, err := e.Handle(viewerContext(t), query.OrgObservableRequest{})
 	var tooLarge domain.ExportTooLargeError
 	if !errors.As(err, &tooLarge) || tooLarge.Rows != domain.ExportMaxRows+1 || store.exported {
 		t.Fatalf("over the cap: %v (exported %v)", err, store.exported)
@@ -212,7 +224,7 @@ func TestExportRefusesMoreThanTheCap(t *testing.T) {
 	}
 	store.count = domain.ExportMaxRows
 	if got, err := e.Handle(
-		viewerContext(),
+		viewerContext(t),
 		query.OrgObservableRequest{},
 	); err != nil ||
 		got.Rows != domain.ExportMaxRows {
@@ -230,7 +242,7 @@ func TestExportOrgObservables(t *testing.T) {
 	e := query.ExportOrgObservables{
 		Queries: exportDirectory, Store: store, Names: fakeNames{"ana": "Ana", "ada": "Ada"}, Now: time.Now,
 	}
-	got, err := e.Handle(viewerContext(), query.OrgObservableRequest{Labels: "OT", FP: "only"})
+	got, err := e.Handle(viewerContext(t), query.OrgObservableRequest{Labels: "OT", FP: "only"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,11 +259,11 @@ func TestExportOrgObservables(t *testing.T) {
 	// A Connector no Query has: nothing to read.
 	store = &fakeExports{}
 	e.Store = store
-	if got, err := e.Handle(viewerContext(), query.OrgObservableRequest{Connectors: "urlscan"}); err != nil ||
+	if got, err := e.Handle(viewerContext(t), query.OrgObservableRequest{Connectors: "urlscan"}); err != nil ||
 		got.Rows != 0 || store.countRead || len(lines(t, got)) != 0 {
 		t.Errorf("no matching Query: %+v %v (count read %v)", got, err, store.countRead)
 	}
-	if _, err := e.Handle(viewerContext(), query.OrgObservableRequest{Q: "plc"}); err == nil {
+	if _, err := e.Handle(viewerContext(t), query.OrgObservableRequest{Q: "plc"}); err == nil {
 		t.Error("search without exactly one type: want an error")
 	}
 }
@@ -268,7 +280,7 @@ func TestExportViewObservables(t *testing.T) {
 		Directory: exportDirectory,
 		Store:     store,
 	}
-	got, err := e.Handle(viewerContext(), "v", query.ViewObservableRequest{Found: "several", Connectors: "shodan"})
+	got, err := e.Handle(viewerContext(t), "v", query.ViewObservableRequest{Found: "several", Connectors: "shodan"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +288,14 @@ func TestExportViewObservables(t *testing.T) {
 		!slices.Equal(store.viewF.Found, []string{"several"}) || len(lines(t, got)) != 2 {
 		t.Errorf("export %+v, filter %+v", got, store.viewF)
 	}
-	if _, err := e.Handle(viewerContext(), "nope", query.ViewObservableRequest{}); !errors.Is(err, domain.ErrNotFound) {
+	if _, err := e.Handle(
+		viewerContext(t),
+		"nope",
+		query.ViewObservableRequest{},
+	); !errors.Is(
+		err,
+		domain.ErrNotFound,
+	) {
 		t.Errorf("unknown view: %v", err)
 	}
 }

@@ -191,7 +191,7 @@ func TestUnifiedViews(t *testing.T) {
 		t.Fatal(err)
 	}
 	record := intelcmd.RecordObservables{
-		State: intelch.NewObservableState(intelch.NewSightings(ch)),
+		State: intelch.NewObservableState(ch),
 		Lock:  intelpg.NewOrgLocks(pool),
 	}
 	ip := func(v string) inteldomain.Observable { return inteldomain.Observable{Type: inteldomain.IP, Value: v} }

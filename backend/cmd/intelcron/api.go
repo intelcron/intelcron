@@ -203,7 +203,7 @@ func newMonitoring(pool *pgxpool.Pool, ch driver.Conn) (monitoringports.HTTP, er
 	users := userNames{query.UserNames{Store: identitypg.New(pool)}}
 	get := monitoringquery.GetQuery{Store: store, Users: users}
 	marked := falsePositivesByRun{intelquery.FalsePositivesByRun{
-		Queries: intelQueries{get}, Store: intelch.NewQueryObservables(intelch.NewSightings(ch)),
+		Queries: intelQueries{get}, Store: intelch.NewQueryObservables(ch),
 	}}
 	return monitoringports.HTTP{
 		List:          monitoringquery.ListQueries{Store: store, Users: users},
@@ -219,7 +219,7 @@ func newMonitoring(pool *pgxpool.Pool, ch driver.Conn) (monitoringports.HTTP, er
 			Store: store,
 			Users: users,
 			Counts: viewObservableCounter{
-				intelquery.ViewObservableCountsOf{Store: intelch.NewViewObservables(intelch.NewSightings(ch))},
+				intelquery.ViewObservableCountsOf{Store: intelch.NewViewObservables(ch)},
 			},
 		},
 		View:         monitoringquery.GetUnifiedView{Store: store, Users: users},
@@ -353,14 +353,13 @@ func newIntel(b backends, monitoring monitoringports.HTTP) (intelports.HTTP, err
 	if err != nil {
 		return intelports.HTTP{}, err
 	}
-	sightings := intelch.NewSightings(ch)
 	directory := queryDirectory{tree, monitoringquery.DeletedQueries{Store: monitoringpg.New(pool)}}
 	marks := intelpg.New(pool, inserter)
-	index := intelch.NewFalsePositives(sightings)
+	index := intelch.NewFalsePositives(ch)
 	return intelports.HTTP{
 		QueryObservables: intelquery.ListQueryObservables{
 			Queries: intelQueries{get},
-			Store:   intelch.NewQueryObservables(sightings),
+			Store:   intelch.NewQueryObservables(ch),
 			Marks:   marks,
 			Names:   userNames{query.UserNames{Store: identitypg.New(pool)}},
 			Now:     time.Now,
@@ -369,36 +368,36 @@ func newIntel(b backends, monitoring monitoringports.HTTP) (intelports.HTTP, err
 		Unmark: intelcmd.UnmarkFalsePositives{Queries: intelQueries{get}, Store: marks, Index: index, Log: log},
 		OrgObservables: intelquery.ListOrgObservables{
 			Queries: directory,
-			Store:   intelch.NewOrgObservables(sightings),
+			Store:   intelch.NewOrgObservables(ch),
 			Now:     time.Now,
 		},
 		Sightings: intelquery.GetObservableSightings{
-			Queries: directory, Store: intelch.NewOrgObservables(sightings), Marks: marks,
+			Queries: directory, Store: intelch.NewOrgObservables(ch), Marks: marks,
 			Names: userNames{query.UserNames{Store: identitypg.New(pool)}},
 			Links: newConnectors(b.cfg, b.log).links(),
 		},
 		ViewObservables: intelquery.ListViewObservables{
 			Views: intelViews{view},
-			Store: intelch.NewViewObservables(sightings),
+			Store: intelch.NewViewObservables(ch),
 		},
 		ExportQuery: intelquery.ExportQueryObservables{
-			Queries: intelQueries{get}, Directory: directory, Store: intelch.NewExports(sightings),
+			Queries: intelQueries{get}, Directory: directory, Store: intelch.NewExports(ch),
 			Names: userNames{query.UserNames{Store: identitypg.New(pool)}}, Now: time.Now,
 		},
 		ExportView: intelquery.ExportViewObservables{
-			Views: intelViews{view}, Directory: directory, Store: intelch.NewExports(sightings),
+			Views: intelViews{view}, Directory: directory, Store: intelch.NewExports(ch),
 			Names: userNames{query.UserNames{Store: identitypg.New(pool)}},
 		},
 		ExportOrg: intelquery.ExportOrgObservables{
-			Queries: directory, Store: intelch.NewExports(sightings),
+			Queries: directory, Store: intelch.NewExports(ch),
 			Names: userNames{query.UserNames{Store: identitypg.New(pool)}}, Now: time.Now,
 		},
 		ViewSummary: intelquery.GetViewSummary{
 			Views: intelViews{view},
-			Store: intelch.NewViewObservables(sightings),
+			Store: intelch.NewViewObservables(ch),
 			Now:   time.Now,
 		},
-		ViewTrend: intelquery.GetViewTrend{Views: intelViews{view}, Store: intelch.NewViewObservables(sightings)},
+		ViewTrend: intelquery.GetViewTrend{Views: intelViews{view}, Store: intelch.NewViewObservables(ch)},
 	}, nil
 }
 

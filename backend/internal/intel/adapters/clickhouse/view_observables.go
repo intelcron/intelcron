@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+
 	"github.com/intelcron/intelcron/internal/intel/app/query"
 	"github.com/intelcron/intelcron/internal/intel/domain"
 )
@@ -14,12 +16,12 @@ import (
 // ViewObservables reads Unified views' Observables from the member Queries' rows in query_observable_state (ADR-0013);
 // implements query.ViewObservableStore. A view's Observables are grouped per (type, value) at read time over its
 // members' sort-key ranges.
-type ViewObservables struct{ Sightings }
+type ViewObservables struct{ conn driver.Conn }
 
 var _ query.ViewObservableStore = ViewObservables{}
 
 // NewViewObservables returns a ViewObservables on the same connection as s.
-func NewViewObservables(s Sightings) ViewObservables { return ViewObservables{s} }
+func NewViewObservables(conn driver.Conn) ViewObservables { return ViewObservables{conn: conn} }
 
 // memberRows: the members' rows of these Observable types (first and last seen as fs and ls, so the grouped columns can
 // keep their names; runs_seen for exports), each with whether the Observable is marked for the Organization and
@@ -34,10 +36,7 @@ FROM query_observable_state FINAL
 WHERE org_id = toUUID(?) AND query_id IN (?) AND type IN (?)%s`
 
 func memberRowsOf(orgID string, ids []string, types []domain.ObservableType, search string) (string, []any) {
-	names := make([]string, len(types))
-	for i, t := range types {
-		names[i] = string(t)
-	}
+	names := typeNames(types)
 	args := []any{orgID, orgID, ids, orgID, ids, names}
 	extra := ""
 	if search != "" {
@@ -183,60 +182,75 @@ func (s ViewObservables) ViewObservableFacets(
 	if c := fpCond(fp); c != "" {
 		where = " WHERE " + c
 	}
+	if err := s.typeAndFoundFacets(ctx, sub, where, args, &out); err != nil {
+		return query.ViewObservableFacets{}, 0, err
+	}
+	cargs := append(append([]any{}, args...), memberIDs(members), memberConnectors(members))
+	if err := s.connectorFacets(ctx, sub, where, cargs, out.Connectors); err != nil {
+		return query.ViewObservableFacets{}, 0, err
+	}
+	var fps uint64
+	if err := s.conn.QueryRow(ctx, "SELECT count() FROM ("+sub+") WHERE fp = 1", args...).Scan(&fps); err != nil {
+		return query.ViewObservableFacets{}, 0, fmt.Errorf("view observable facets: %w", err)
+	}
+	return out, int(fps), nil
+}
+
+// typeAndFoundFacets counts the rows of sub (with where) per type and Found by into out.
+func (s ViewObservables) typeAndFoundFacets(
+	ctx context.Context,
+	sub, where string,
+	args []any,
+	out *query.ViewObservableFacets,
+) error {
 	rows, err := s.conn.Query(
 		ctx,
 		`SELECT type, if(length(qs) > 1, '`+domain.FoundSeveral+`', '`+domain.FoundOne+`') AS fb, count()
 FROM (`+sub+`)`+where+` GROUP BY type, fb`,
 		args...)
 	if err != nil {
-		return out, 0, fmt.Errorf("view observable facets: %w", err)
+		return fmt.Errorf("view observable facets: %w", err)
 	}
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var (
 			typ, fb string
 			n       uint64
 		)
 		if err := rows.Scan(&typ, &fb, &n); err != nil {
-			_ = rows.Close()
-			return out, 0, fmt.Errorf("view observable facets: %w", err)
+			return fmt.Errorf("view observable facets: %w", err)
 		}
 		out.Types[domain.ObservableType(typ)] += int(n)
 		out.Found[fb] += int(n)
 	}
 	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return out, 0, fmt.Errorf("view observable facets: %w", err)
+		return fmt.Errorf("view observable facets: %w", err)
 	}
-	_ = rows.Close()
+	return nil
+}
 
-	cargs := append(append([]any{}, args...), memberIDs(members), memberConnectors(members))
-	crows, err := s.conn.Query(ctx, `SELECT c, count() FROM (`+sub+`)
-ARRAY JOIN arrayDistinct(`+connectorsOf+`) AS c`+where+` GROUP BY c`, cargs...)
+// connectorFacets counts the rows of sub (with where) per Connector that found them into out.
+func (s ViewObservables) connectorFacets(ctx context.Context, sub, where string, args []any, out map[string]int) error {
+	rows, err := s.conn.Query(ctx, `SELECT c, count() FROM (`+sub+`)
+ARRAY JOIN arrayDistinct(`+connectorsOf+`) AS c`+where+` GROUP BY c`, args...)
 	if err != nil {
-		return out, 0, fmt.Errorf("view observable facets: %w", err)
+		return fmt.Errorf("view observable connector facets: %w", err)
 	}
-	for crows.Next() {
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
 		var (
 			c string
 			n uint64
 		)
-		if err := crows.Scan(&c, &n); err != nil {
-			_ = crows.Close()
-			return out, 0, fmt.Errorf("view observable facets: %w", err)
+		if err := rows.Scan(&c, &n); err != nil {
+			return fmt.Errorf("view observable connector facets: %w", err)
 		}
-		out.Connectors[c] = int(n)
+		out[c] = int(n)
 	}
-	if err := crows.Err(); err != nil {
-		_ = crows.Close()
-		return out, 0, fmt.Errorf("view observable facets: %w", err)
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("view observable connector facets: %w", err)
 	}
-	_ = crows.Close()
-
-	var fps uint64
-	if err := s.conn.QueryRow(ctx, "SELECT count() FROM ("+sub+") WHERE fp = 1", args...).Scan(&fps); err != nil {
-		return out, 0, fmt.Errorf("view observable facets: %w", err)
-	}
-	return out, int(fps), nil
+	return nil
 }
 
 // ViewObservableCounts implements query.ViewObservableStore: for all views at once, the members' rows are joined to
@@ -318,10 +332,7 @@ func viewRowsJoined(orgID string, members []domain.ViewMember, types []domain.Ob
 	for i, m := range members {
 		joined[i] = m.AddedAt.UTC().Format("2006-01-02 15:04:05.000")
 	}
-	names := make([]string, len(types))
-	for i, t := range types {
-		names[i] = string(t)
-	}
+	names := typeNames(types)
 	return `SELECT type, value, min(fs) AS first_seen, max(ls) AS last_seen, groupArray(query_id) AS qs,
        toUInt8(max(org_marked) OR min(q_marked)) AS fp, max(pre) AS pre
 FROM (` + memberRowsJoined + `)
@@ -342,13 +353,13 @@ func (s ViewObservables) ViewSummary(
 	var distinct, shared, recent uint64
 	if err := s.conn.QueryRow(ctx, `SELECT count(), countIf(length(qs) > 1), countIf(pre = 0 AND first_seen >= ?)
 FROM (`+sub+`) WHERE fp = 0`, append([]any{since.UTC()}, args...)...).Scan(&distinct, &shared, &recent); err != nil {
-		return out, fmt.Errorf("view summary: %w", err)
+		return query.ViewTotals{}, fmt.Errorf("view summary: %w", err)
 	}
 	out.Distinct, out.Shared, out.New = int(distinct), int(shared), int(recent)
 	rows, err := s.conn.Query(ctx, `SELECT toString(q), count(), countIf(length(qs) = 1)
 FROM (`+sub+`) ARRAY JOIN qs AS q WHERE fp = 0 GROUP BY q`, args...)
 	if err != nil {
-		return out, fmt.Errorf("view summary: %w", err)
+		return query.ViewTotals{}, fmt.Errorf("view summary: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
@@ -357,11 +368,14 @@ FROM (`+sub+`) ARRAY JOIN qs AS q WHERE fp = 0 GROUP BY q`, args...)
 			found, unique uint64
 		)
 		if err := rows.Scan(&q, &found, &unique); err != nil {
-			return out, fmt.Errorf("view summary: %w", err)
+			return query.ViewTotals{}, fmt.Errorf("view summary: %w", err)
 		}
 		out.PerMember[q] = query.MemberTotals{Found: int(found), Unique: int(unique)}
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return query.ViewTotals{}, fmt.Errorf("view summary: %w", err)
+	}
+	return out, nil
 }
 
 // ViewTrend implements query.ViewObservableStore: per UTC day in [from, to), the distinct Observables the members saw
@@ -382,33 +396,15 @@ func (s ViewObservables) ViewTrend(
 		}
 		return byDay[k]
 	}
-	joined, jargs := viewRowsJoined(orgID, members, types)
-	rows, err := s.conn.Query(ctx, `SELECT toDate(first_seen) AS d, count() FROM (`+joined+`)
-WHERE fp = 0 AND pre = 0 AND first_seen >= ? AND first_seen < ? GROUP BY d`, append(jargs, from.UTC(), to.UTC())...)
+	newPerDay, err := s.viewNewPerDay(ctx, orgID, members, types, from, to)
 	if err != nil {
-		return nil, fmt.Errorf("view trend: %w", err)
+		return nil, err
 	}
-	for rows.Next() {
-		var (
-			d time.Time
-			n uint64
-		)
-		if err := rows.Scan(&d, &n); err != nil {
-			_ = rows.Close()
-			return nil, fmt.Errorf("view trend: %w", err)
-		}
-		day(d).New = int(n)
+	for d, n := range newPerDay {
+		day(d).New = n
 	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return nil, fmt.Errorf("view trend: %w", err)
-	}
-	_ = rows.Close()
 
-	names := make([]string, len(types))
-	for i, t := range types {
-		names[i] = string(t)
-	}
+	names := typeNames(types)
 	fpSub, fpArgs := viewRows(orgID, members, types, "")
 	ids := memberIDs(members)
 	srows, err := s.conn.Query(ctx, `SELECT toDate(seen_at) AS d, uniqExact(type, value) FROM observable_sightings
@@ -437,5 +433,37 @@ GROUP BY d`, append([]any{orgID, ids, names, from.UTC(), to.UTC()}, fpArgs...)..
 		out = append(out, *d)
 	}
 	slices.SortFunc(out, func(a, b query.ViewDay) int { return strings.Compare(a.Date, b.Date) })
+	return out, nil
+}
+
+// viewNewPerDay counts, per UTC day in [from, to), the Observables new in the view (without False positives).
+func (s ViewObservables) viewNewPerDay(
+	ctx context.Context,
+	orgID string,
+	members []domain.ViewMember,
+	types []domain.ObservableType,
+	from, to time.Time,
+) (map[time.Time]int, error) {
+	joined, args := viewRowsJoined(orgID, members, types)
+	rows, err := s.conn.Query(ctx, `SELECT toDate(first_seen) AS d, count() FROM (`+joined+`)
+WHERE fp = 0 AND pre = 0 AND first_seen >= ? AND first_seen < ? GROUP BY d`, append(args, from.UTC(), to.UTC())...)
+	if err != nil {
+		return nil, fmt.Errorf("view trend: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[time.Time]int{}
+	for rows.Next() {
+		var (
+			d time.Time
+			n uint64
+		)
+		if err := rows.Scan(&d, &n); err != nil {
+			return nil, fmt.Errorf("view trend: %w", err)
+		}
+		out[d] = int(n)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("view trend: %w", err)
+	}
 	return out, nil
 }

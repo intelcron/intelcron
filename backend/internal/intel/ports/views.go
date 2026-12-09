@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/google/uuid"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/intelcron/intelcron/internal/intel/app/query"
@@ -34,30 +33,14 @@ func (h HTTP) ListViewObservables(
 	if p.Fp != nil {
 		r.FP = string(*p.Fp)
 	}
-	if p.Page != nil {
-		r.Page = *p.Page
-		if r.Page == 0 {
-			r.Page = -1
-		}
-	}
-	if p.PageSize != nil {
-		r.PageSize = *p.PageSize
-		if r.PageSize == 0 {
-			r.PageSize = -1
-		}
-	}
+	r.Page, r.PageSize = pageOf(p.Page), pageOf(p.PageSize)
 	res, err := h.ViewObservables.Handle(ctx, req.ViewID.String(), r)
-	var invalid domain.InvalidFieldError
-	switch {
-	case errors.As(err, &invalid):
-		pr := problem(http.StatusBadRequest, invalid.Reason)
-		pr.Errors = &[]struct {
-			Detail  string `json:"detail"`
-			Pointer string `json:"pointer"`
-		}{{Pointer: invalid.Field, Detail: invalid.Reason}}
+	if pr, ok := invalid(err); ok {
 		return gen.ListViewObservables400ApplicationProblemPlusJSONResponse{
-			ProblemApplicationProblemPlusJSONResponse: gen.ProblemApplicationProblemPlusJSONResponse(pr),
+			ProblemApplicationProblemPlusJSONResponse: pr,
 		}, nil
+	}
+	switch {
 	case errors.Is(err, domain.ErrNotFound):
 		return gen.ListViewObservables404ApplicationProblemPlusJSONResponse(
 			problem(http.StatusNotFound, "No such Unified view."),
@@ -68,7 +51,7 @@ func (h HTTP) ListViewObservables(
 	members := map[string]gen.ViewObservableQuery{}
 	for _, m := range res.Members {
 		ref := gen.ViewObservableQuery{Name: m.Name, Connector: gen.ConnectorID(m.Connector)}
-		ref.ID, _ = uuid.Parse(m.QueryID)
+		ref.ID = idOf(m.QueryID)
 		members[m.QueryID] = ref
 	}
 	out := gen.ListViewObservables200JSONResponse{
@@ -97,15 +80,7 @@ func (h HTTP) ListViewObservables(
 		}
 		out.Items[i] = item
 	}
-	out.Facets.Types = []gen.FacetValue{}
-	for _, t := range domain.ObservableTypes {
-		if n := res.Facets.Types[t]; n > 0 {
-			out.Facets.Types = append(
-				out.Facets.Types,
-				gen.FacetValue{Value: string(t), Label: typeLabels[t], Count: n},
-			)
-		}
-	}
+	out.Facets.Types = typeFacets(res.Facets.Types)
 	out.Facets.Connectors = []gen.FacetValue{}
 	for _, c := range domain.Connectors {
 		if n := res.Facets.Connectors[c]; n > 0 {
@@ -156,7 +131,7 @@ func (h HTTP) GetViewSummary(
 			Name:      m.Member.Name,
 			Connector: gen.ConnectorID(m.Member.Connector),
 		}
-		out.Members[i].Query.ID, _ = uuid.Parse(m.Member.QueryID)
+		out.Members[i].Query.ID = idOf(m.Member.QueryID)
 	}
 	return out, nil
 }
@@ -167,17 +142,10 @@ func (h HTTP) GetViewTrend(
 	req gen.GetViewTrendRequestObject,
 ) (gen.GetViewTrendResponseObject, error) {
 	days, err := h.ViewTrend.Handle(ctx, req.ViewID.String(), req.Params.From.String(), req.Params.To.String())
-	var invalid domain.InvalidFieldError
+	if pr, ok := invalid(err); ok {
+		return gen.GetViewTrend400ApplicationProblemPlusJSONResponse{ProblemApplicationProblemPlusJSONResponse: pr}, nil
+	}
 	switch {
-	case errors.As(err, &invalid):
-		pr := problem(http.StatusBadRequest, invalid.Reason)
-		pr.Errors = &[]struct {
-			Detail  string `json:"detail"`
-			Pointer string `json:"pointer"`
-		}{{Pointer: invalid.Field, Detail: invalid.Reason}}
-		return gen.GetViewTrend400ApplicationProblemPlusJSONResponse{
-			ProblemApplicationProblemPlusJSONResponse: gen.ProblemApplicationProblemPlusJSONResponse(pr),
-		}, nil
 	case errors.Is(err, domain.ErrNotFound):
 		return gen.GetViewTrend404ApplicationProblemPlusJSONResponse(
 			problem(http.StatusNotFound, "No such Unified view."),

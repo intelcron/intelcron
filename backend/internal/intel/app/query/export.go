@@ -78,7 +78,8 @@ type ExportStore interface {
 type Export struct {
 	// Name is the Query's or Unified view's name, for the file name; empty for the Observables overview.
 	Name string
-	// Rows is how many lines Lines will give (at most domain.ExportMaxRows).
+	// Rows is how many lines were counted (at most domain.ExportMaxRows); Lines gives at most this many, as it skips
+	// Queries deleted since the count.
 	Rows int
 	read func(ctx context.Context, row func(ExportRow) error) error
 	// queries and authors describe the Queries the rows may refer to.
@@ -104,21 +105,26 @@ func (e Export) Lines(ctx context.Context, line func(ExportLine) error) error {
 	})
 }
 
+// exportSpec is what an export use case found: the file's name, the row count, the Queries the rows may refer to and
+// how to read the rows.
+type exportSpec struct {
+	Name    string
+	Rows    int
+	Queries []QueryInfo
+	Read    func(ctx context.Context, row func(ExportRow) error) error
+}
+
 // exportOf checks the row count and looks up the authors' names of the Queries.
-func exportOf(
-	ctx context.Context,
-	names UserNames,
-	orgID, name string,
-	rows int,
-	queries []QueryInfo,
-	read func(ctx context.Context, row func(ExportRow) error) error,
-) (Export, error) {
+func exportOf(ctx context.Context, names UserNames, orgID string, spec exportSpec) (Export, error) {
+	rows := spec.Rows
 	if rows > domain.ExportMaxRows {
 		return Export{}, domain.ExportTooLargeError{Rows: rows}
 	}
-	out := Export{Name: name, Rows: rows, read: read, queries: map[string]QueryInfo{}, authors: map[string]string{}}
+	out := Export{
+		Name: spec.Name, Rows: rows, read: spec.Read, queries: map[string]QueryInfo{}, authors: map[string]string{},
+	}
 	var ids []string
-	for _, q := range queries {
+	for _, q := range spec.Queries {
 		out.queries[q.ID] = q
 		if q.AuthorID != "" {
 			ids = append(ids, q.AuthorID)
@@ -179,10 +185,10 @@ func (e ExportQueryObservables) Handle(ctx context.Context, queryID string, r Ob
 			return Export{}, err
 		}
 	}
-	return exportOf(ctx, e.Names, p.OrgID, info[0].Name, rows, info,
-		func(ctx context.Context, row func(ExportRow) error) error {
+	return exportOf(ctx, e.Names, p.OrgID, exportSpec{Name: info[0].Name, Rows: rows, Queries: info,
+		Read: func(ctx context.Context, row func(ExportRow) error) error {
 			return e.Store.ExportQuery(ctx, p.OrgID, facts.ID, f, domain.ExportMaxRows, row)
-		})
+		}})
 }
 
 // ExportViewObservables exports a Unified view's Observables with its Observables tab's filters and sort, one line
@@ -230,10 +236,10 @@ func (e ExportViewObservables) Handle(ctx context.Context, viewID string, r View
 			return Export{}, err
 		}
 	}
-	return exportOf(ctx, e.Names, p.OrgID, view.Name, rows, info,
-		func(ctx context.Context, row func(ExportRow) error) error {
+	return exportOf(ctx, e.Names, p.OrgID, exportSpec{Name: view.Name, Rows: rows, Queries: info,
+		Read: func(ctx context.Context, row func(ExportRow) error) error {
 			return e.Store.ExportView(ctx, p.OrgID, view.Members, f, domain.ExportMaxRows, row)
-		})
+		}})
 }
 
 // ExportOrgObservables exports the Organization's Observables with the Observables overview's filters and sort, one
@@ -263,7 +269,7 @@ func (e ExportOrgObservables) Handle(ctx context.Context, r OrgObservableRequest
 	byConnector, byLabel := queryGroups(queries)
 	var none bool
 	if f.QueriesAny, none = queriesAny(connectors, labels, byConnector, byLabel); none || len(queries) == 0 {
-		return exportOf(ctx, e.Names, p.OrgID, "", 0, nil, nil)
+		return exportOf(ctx, e.Names, p.OrgID, exportSpec{})
 	}
 	byName := slices.Clone(queries)
 	slices.SortStableFunc(byName, func(a, b QueryInfo) int {
@@ -277,8 +283,8 @@ func (e ExportOrgObservables) Handle(ctx context.Context, r OrgObservableRequest
 	if err != nil {
 		return Export{}, err
 	}
-	return exportOf(ctx, e.Names, p.OrgID, "", rows, queries,
-		func(ctx context.Context, row func(ExportRow) error) error {
+	return exportOf(ctx, e.Names, p.OrgID, exportSpec{Rows: rows, Queries: queries,
+		Read: func(ctx context.Context, row func(ExportRow) error) error {
 			return e.Store.ExportOrg(ctx, p.OrgID, f, ids, domain.ExportMaxRows, row)
-		})
+		}})
 }

@@ -169,6 +169,22 @@ describe('Connectors page', () => {
     opened = false;
   });
 
+  it('shows ∞ instead of a quota bar for a key without a limit (Shodan corporate plans)', async () => {
+    await open('/connectors', false, 'admin', {
+      valid: true,
+      keyUsed: 'env',
+      plan: 'corp',
+      unlimited: true,
+    });
+    const shodan = card('Shodan');
+    expect(shodan.querySelector('[role="progressbar"]')).toBeNull();
+    expect(shodan.textContent).toContain('∞');
+    expect(shodan.textContent?.replace(/\s+/g, ' ')).toContain(
+      'Unlimited query credits on this key · from Shodan, just now',
+    );
+    expect(shodan.textContent).not.toContain('Resets');
+  });
+
   it('shows a card per Connector with switch, quota usage, last use, Queries and links', async () => {
     await open('/connectors');
     const names = [...el().querySelectorAll('app-connector-card h3')].map((h) =>
@@ -181,7 +197,11 @@ describe('Connectors page', () => {
       '1,240 of 5,000 query credits',
     );
     expect(shodan.textContent).toContain('Quota this month');
-    expect(shodan.textContent).toContain('Resets Dec 1');
+    const next = new Date();
+    next.setUTCMonth(next.getUTCMonth() + 1, 1);
+    expect(shodan.textContent).toContain(
+      `Resets ${next.toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`,
+    );
     expect(
       shodan
         .querySelector('a[href="/queries?connector=shodan"]')

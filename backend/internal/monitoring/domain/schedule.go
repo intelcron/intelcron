@@ -31,12 +31,13 @@ var Presets = map[string]string{
 	"every-8-hours":    "H H/8 * * *",
 	"every-12-hours":   "H H/12 * * *",
 	"daily":            "H H * * *",
+	"weekly":           "H H * * H",
 }
 
 // PresetOrder lists the presets from most to least frequent.
 var PresetOrder = []string{
 	"every-30-minutes", "hourly", "every-2-hours", "every-4-hours", "every-6-hours", "every-8-hours",
-	"every-12-hours", "daily",
+	"every-12-hours", "daily", "weekly",
 }
 
 // Schedule is how often a Query runs: a preset name or a 5-field CRON expression in UTC. An H in a field stands for

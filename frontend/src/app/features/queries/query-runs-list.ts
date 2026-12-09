@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmTableImports } from '@spartan-ng/helm/table';
@@ -8,6 +8,7 @@ import type { Run } from '../../data-access/queries-api';
 import { ACTIVE_RUN_STATUSES } from './query-context';
 import { formatDuration } from './format';
 import { InfoTooltip } from 'ui';
+import { LocalUtcTimePipe } from './local-utc-time';
 
 const STATUS_LABELS: Record<Run['status'], string> = {
   queued: 'Queued',
@@ -25,7 +26,7 @@ const STATUS_LABELS: Record<Run['status'], string> = {
  */
 @Component({
   selector: 'app-query-runs-list',
-  imports: [DatePipe, DecimalPipe, NgIcon, HlmBadgeImports, HlmTableImports, InfoTooltip],
+  imports: [DecimalPipe, LocalUtcTimePipe, NgIcon, HlmBadgeImports, HlmTableImports, InfoTooltip],
   providers: [provideIcons({ lucideLoaderCircle })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -51,7 +52,7 @@ const STATUS_LABELS: Record<Run['status'], string> = {
           @for (run of runs(); track run.id) {
             <tr hlmTr>
               <td hlmTd class="whitespace-nowrap">
-                {{ run.scheduledFor | date: 'MMM d, HH:mm' : 'UTC' }} UTC
+                {{ run.scheduledFor | localUtcTime }}
               </td>
               <td hlmTd>
                 <span

@@ -1279,6 +1279,12 @@ type InvitedUser struct {
 // KeyCheck What the platform says about the key your searches would use (your own key, else the Organization key). A
 // check spends no quota.
 type KeyCheck struct {
+	// Balance Credits left, on a platform that sells credits instead of a limit per period (Censys), and when they reset (Censys Free accounts; absent when they do not reset).
+	Balance *struct {
+		Left     int64      `json:"left"`
+		ResetsAt *time.Time `json:"resetsAt,omitempty"`
+	} `json:"balance,omitempty"`
+
 	// Detail Why the key is not valid.
 	Detail *string `json:"detail,omitempty"`
 
@@ -1293,7 +1299,10 @@ type KeyCheck struct {
 		Limit int `json:"limit"`
 		Used  int `json:"used"`
 	} `json:"quota,omitempty"`
-	Valid bool `json:"valid"`
+
+	// Unlimited The key has no limit on the Connector's quota (Shodan's corporate plans): searches spend nothing, and there is no quota to show.
+	Unlimited *bool `json:"unlimited,omitempty"`
+	Valid     bool  `json:"valid"`
 }
 
 // KeyCheckKeyUsed Which key was checked.
@@ -1748,7 +1757,7 @@ type RunList struct {
 type Schedule struct {
 	Kind ScheduleKind `json:"kind"`
 
-	// Value A preset (`every-30-minutes`, `hourly`, `every-2-hours`, `every-4-hours`, `every-6-hours`, `every-8-hours`, `every-12-hours`, `daily`) or a CRON expression.
+	// Value A preset (`every-30-minutes`, `hourly`, `every-2-hours`, `every-4-hours`, `every-6-hours`, `every-8-hours`, `every-12-hours`, `daily`, `weekly`) or a CRON expression.
 	//
 	// Examples: daily, 0 6 * * 1-5, H */4 * * *
 	Value string `json:"value"`

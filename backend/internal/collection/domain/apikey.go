@@ -103,6 +103,13 @@ type QuotaUsage struct {
 	Limit int
 }
 
+// CreditBalance is the credits left on a key, and when they reset (Censys Free accounts); nil ResetsAt when they
+// do not reset (an organization's bought credits).
+type CreditBalance struct {
+	Left     int64
+	ResetsAt *time.Time
+}
+
 // KeyCheck is what a platform says about an API key.
 type KeyCheck struct {
 	Valid bool
@@ -110,6 +117,10 @@ type KeyCheck struct {
 	Plan string
 	// Quota is the key's usage in the Connector's quota unit, where the platform reports it.
 	Quota *QuotaUsage
+	// Balance is what is left on a platform that sells credits instead of a limit per period (Censys).
+	Balance *CreditBalance
+	// Unlimited is a key without a limit on the Connector's quota (Shodan's corporate plans); Quota is then nil.
+	Unlimited bool
 	// Detail is one sentence for the Connectors page: why a key is invalid, or for a valid one what the platform
 	// adds (limits, credits left).
 	Detail string
@@ -197,3 +208,8 @@ func CheckQuery(q string) (string, error) {
 // TestSearchCost is the estimated quota of one Test search, in the Connector's unit: the first page costs
 // one unit (Shodan: 1 query credit for a search with filters).
 func TestSearchCost(ConnectorID) int { return 1 }
+
+// CountsPages reports the Connectors whose quota used IntelCron counts itself, one unit per search call, instead of
+// reading the platform's usage before and after: Censys (1 credit per call whatever the page size, measured
+// 2026-12-09), as an organization's balance also moves with everyone else's searches.
+func CountsPages(id ConnectorID) bool { return id == Censys }

@@ -9,6 +9,14 @@
 export interface KeyCheck {
 
   /**
+   * Credits left, on a platform that sells credits instead of a limit per period (Censys), and when they reset (Censys Free accounts; absent when they do not reset).
+   */
+  balance?: {
+'left': number;
+'resetsAt'?: string;
+};
+
+  /**
    * Why the key is not valid.
    */
   detail?: string;
@@ -30,5 +38,10 @@ export interface KeyCheck {
 'used': number;
 'limit': number;
 };
+
+  /**
+   * The key has no limit on the Connector's quota (Shodan's corporate plans): searches spend nothing, and there is no quota to show.
+   */
+  unlimited?: boolean;
   valid: boolean;
 }

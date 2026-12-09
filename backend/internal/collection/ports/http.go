@@ -7,6 +7,7 @@ import (
 	"errors"
 	"math"
 	"net/http"
+	"time"
 
 	"github.com/intelcron/intelcron/internal/collection/app/command"
 	"github.com/intelcron/intelcron/internal/collection/app/query"
@@ -274,6 +275,16 @@ func (h HTTP) CheckAPIKey(
 			Limit int `json:"limit"`
 			Used  int `json:"used"`
 		}{Limit: res.Quota.Limit, Used: res.Quota.Used}
+	}
+	if res.Unlimited {
+		unlimited := true
+		out.Unlimited = &unlimited
+	}
+	if res.Balance != nil {
+		out.Balance = &struct {
+			Left     int64      `json:"left"`
+			ResetsAt *time.Time `json:"resetsAt,omitempty"`
+		}{Left: res.Balance.Left, ResetsAt: res.Balance.ResetsAt}
 	}
 	if res.Detail != "" {
 		detail := res.Detail

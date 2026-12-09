@@ -154,8 +154,8 @@ func problemDetail(err error) string {
 }
 
 // CheckKey implements query.KeyChecker with Censys's credit balance, which costs no credits: the Free user balance,
-// or the organization's when OrganizationID is set. The balance and reset date go in the detail; Quota stays empty
-// until Censys's quota is shown (docs/ROADMAP.md item 1d).
+// or the organization's when OrganizationID is set. The balance and reset date go in Balance and the detail; Quota
+// stays empty, as Censys sells credits instead of a limit per period.
 func (c Client) CheckKey(ctx context.Context, key string) (domain.KeyCheck, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.KeyCheckTimeout)
 	defer cancel()
@@ -168,7 +168,11 @@ func (c Client) CheckKey(ctx context.Context, key string) (domain.KeyCheck, erro
 	if resets != nil {
 		detail += ", resets " + resets.UTC().Format("Jan 2")
 	}
-	return domain.KeyCheck{Valid: true, Detail: detail + "."}, nil
+	return domain.KeyCheck{
+		Valid:   true,
+		Balance: &domain.CreditBalance{Left: balance, ResetsAt: resets},
+		Detail:  detail + ".",
+	}, nil
 }
 
 // credits reads the credit balance, and for a Free user its reset date: the organization's when organizationID is

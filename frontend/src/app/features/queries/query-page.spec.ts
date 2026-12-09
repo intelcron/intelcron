@@ -10,6 +10,7 @@ import { queryAlertRules, resetMockQueryAlertRules } from '../../mock/query-aler
 import { provideSignedIn, TEST_USER } from '../../testing/auth';
 import type { Run } from '../../data-access/queries-api';
 import type { QueryObservableList } from '../../data-access/query-observables-api';
+import { localUtcTime } from './local-utc-time';
 
 describe('Query detail page', () => {
   afterEach(() => resetMockQueryAlertRules());
@@ -286,7 +287,7 @@ describe('Query detail page', () => {
       'Recent runs',
       'No Runs yet',
     ]);
-    expect(page).toContain('The next Run is queued Nov 27, 12:00 UTC.');
+    expect(page).toContain(`The next Run is queued ${localUtcTime('2026-11-27T12:00:00Z')}.`);
     const info = [
       ...(harness.routeNativeElement as HTMLElement).querySelectorAll(
         'section[aria-labelledby="info-title"] dt, section[aria-labelledby="info-title"] dd',
@@ -300,7 +301,7 @@ describe('Query detail page', () => {
       'Created',
       'Nov 27, 2026',
       'Next Run',
-      'Nov 27, 12:00 UTC',
+      localUtcTime('2026-11-27T12:00:00Z'),
       'Schedule',
       'Every 6 hours',
       'Max results',
@@ -747,7 +748,8 @@ describe('Query detail page: Run now', () => {
       }
       throw new Error(`no ${method} ${path}`);
     };
-    const reason = "This Query's Connector is disabled. An Admin can enable it on the Connectors page.";
+    const reason =
+      "This Query's Connector is disabled. An Admin can enable it on the Connectors page.";
 
     (await next('GET', '')).flush(S7_QUERY);
     (await next('GET', '/runs')).flush({ items: [], page: 1, pageSize: 50, total: 0 });

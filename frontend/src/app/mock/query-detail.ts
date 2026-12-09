@@ -107,6 +107,7 @@ export function seededRandom(seed: string): () => number {
 export function scheduleHours(schedule: string): number {
   if (schedule.includes('30 minutes')) return 0.5;
   if (schedule.startsWith('Hourly')) return 1;
+  if (schedule.startsWith('Weekly')) return 168;
   const m = /Every (\d+) hours/.exec(schedule);
   return m ? Number(m[1]) : 24;
 }

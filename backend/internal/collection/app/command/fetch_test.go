@@ -246,3 +246,22 @@ func TestFetchRun(t *testing.T) {
 		t.Errorf("no key: %+v", runs.failed)
 	}
 }
+
+// On Censys a Run used one credit per page, counted without asking Censys (domain.CountsPages): an organization's
+// balance also moves with everyone else's searches.
+func TestFetchRunCountsPages(t *testing.T) {
+	censys := target(1000, 0, 0)
+	censys.Connector = "censys"
+	runs, raw, s := &fakeRuns{target: censys}, &fakeRaw{}, &pagedSearcher{total: 250}
+	fetch := newFetch(runs, raw, s, &fakeLimiter{})
+	checker := &countingChecker{}
+	fetch.Searchers = map[domain.ConnectorID]command.Searcher{domain.Censys: s}
+	fetch.Checkers = map[domain.ConnectorID]query.KeyChecker{domain.Censys: checker}
+	fetch.Keys.Env = censysEnv
+	if err := fetch.Handle(context.Background(), "r"); err != nil {
+		t.Fatal(err)
+	}
+	if done := runs.finished; done == nil || done.QuotaUsed != 3 || checker.calls != 0 {
+		t.Errorf("Run %+v with %d key checks, want 3 credits and none", runs.finished, checker.calls)
+	}
+}

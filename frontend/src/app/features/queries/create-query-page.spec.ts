@@ -7,6 +7,7 @@ import { routes } from '../../app.routes';
 import { provideSignedIn, type QueriesAnswers } from '../../testing/auth';
 import { answerConnectors } from '../../testing/connectors';
 import { S7_QUERY } from '../../testing/queries';
+import { localUtcTime } from './local-utc-time';
 
 describe('Create Query page', () => {
   let harness: RouterTestingHarness;
@@ -15,6 +16,21 @@ describe('Create Query page', () => {
       'app-create-query-page',
     ) as HTMLElement;
   const byId = <T extends HTMLElement>(id: string) => page().querySelector<T>(`#${id}`) as T;
+  /** Opens the Schedule dropdown and picks the option whose text starts with `label`. */
+  async function chooseSchedule(label: string): Promise<void> {
+    // The test DOM has no scrolling; the select scrolls its active option into view.
+    Element.prototype.scrollIntoView ??= () => undefined;
+    byId('query-schedule').click();
+    await harness.fixture.whenStable();
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) =>
+      o.textContent?.trim().startsWith(label),
+    );
+    if (!option) {
+      throw new Error(`no Schedule option ${label}`);
+    }
+    option.click();
+    await harness.fixture.whenStable();
+  }
   const button = (text: string) =>
     [...page().querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.textContent?.trim() === text,
@@ -46,10 +62,47 @@ describe('Create Query page', () => {
     });
     harness = await RouterTestingHarness.create(url);
     await answerConnectors();
+    await settle();
+  }
+
+  /** What the platform reports per Connector in the key checks the quota estimate sends (none: no quota). */
+  let quotas: Record<string, { used: number; limit: number } | undefined> = {};
+  /** Credits left per Connector that sells credits (Censys). */
+  let balances: Record<string, { left: number } | undefined> = {};
+  /** Connectors whose key has no limit. */
+  let unlimited: string[] = [];
+  /** Answers the key checks the quota estimate sends (POST …/key-check, no quota spent), then waits. */
+  async function settle(): Promise<void> {
+    for (let i = 0; i < 5; i++) {
+      await tick();
+      http()
+        .match((r) => r.url.endsWith('/key-check'))
+        .forEach((r) => {
+          const id = r.request.url.split('/').at(-2) ?? '';
+          r.flush({
+            valid: true,
+            keyUsed: 'env',
+            quota: quotas[id],
+            balance: balances[id],
+            unlimited: unlimited.includes(id) || undefined,
+          });
+        });
+    }
     await harness.fixture.whenStable();
   }
 
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  beforeEach(() => {
+    quotas = {};
+    balances = {};
+    unlimited = [];
+  });
+
+  afterEach(() => {
+    http()
+      .match((r) => r.url.endsWith('/key-check'))
+      .forEach((r) => r.flush({ valid: true, keyUsed: 'env' }));
+    http().verify();
+  });
 
   it('is prefilled from the URL (e.g. from Home)', async () => {
     await open('/queries/new?connector=censys&q=services.port%3A102');
@@ -59,7 +112,9 @@ describe('Create Query page', () => {
     ).toBe('Censys');
   });
 
-  it('updates the quota estimate with the Schedule and warns above 20% of the budget', async () => {
+  it('estimates quota per Connector against what the platform says is left', async () => {
+    quotas = { shodan: { used: 3_800, limit: 5_000 }, urlscan: { used: 12, limit: 1_000 } };
+    balances = { censys: { left: 1_000 } };
     await open('/queries/new');
     const estimate = () => page().querySelector('aside')?.textContent?.replace(/\s+/g, ' ') ?? '';
     const row = (term: string) =>
@@ -67,15 +122,54 @@ describe('Create Query page', () => {
         .find((d) => d.querySelector('dt')?.textContent?.trim() === term)
         ?.querySelector('dd')
         ?.textContent?.trim();
+    // Shodan, per month: 1 query credit per page of 100 Results.
     expect(row('Runs per month')).toBe('30');
-    expect(estimate()).toContain('≈ 30 query credits');
+    expect(row('Per month')).toBe('≈ 30 query credits');
+    expect(estimate()).toContain('1% of your 5,000 query credits a month · 1,200 left');
     expect(estimate()).not.toContain('Consider a slower Schedule');
 
-    button('Every 30 minutes')?.click();
-    await harness.fixture.whenStable();
-    expect(estimate()).toContain('≈ 1,440 query credits');
-    expect(estimate()).toContain('29% of your monthly budget');
-    expect(estimate()).toContain('Consider a slower Schedule');
+    expect(byId('query-schedule').textContent).toContain('Daily');
+    expect(byId('query-schedule-hint').textContent?.trim()).toBe('≈ 30 Runs per month');
+    await chooseSchedule('Every 30 minutes');
+    expect(byId('query-schedule-hint').textContent).toContain('≈ 1,440 Runs per month');
+    expect(row('Per month')).toBe('≈ 1,440 query credits');
+    expect(estimate()).toContain('More than the 1,200 query credits left this month.');
+
+    // urlscan, per day: 1 search per page, 48 Runs a day, against the daily limit.
+    button('urlscan')?.click();
+    await settle();
+    expect(row('Runs per day')).toBe('≈ 48');
+    expect(row('Per day')).toBe('≈ 48 searches');
+    expect(estimate()).toContain('5% of your 1,000 searches a day · 12 used today');
+    expect(estimate()).not.toContain('Consider a slower Schedule');
+
+    // Censys, per month: 1 credit per search call, against the credits left.
+    button('Censys')?.click();
+    await settle();
+    expect(row('Per Run')).toBe('≈ 1 query credit');
+    expect(row('Per month')).toBe('≈ 1,440 query credits');
+    expect(estimate()).toContain('100% of your 1,000 query credits left');
+    expect(estimate()).toContain('More than the 1,000 query credits left.');
+
+    // VirusTotal: its cost is not known yet, so no key check either.
+    button('VirusTotal')?.click();
+    await settle();
+    expect(row('Per Run')).toBe('Not available yet');
+    expect(estimate()).toContain("VirusTotal's quota cost is not available yet.");
+    expect(http().match((r) => r.url.endsWith('/virustotal/key-check'))).toEqual([]);
+
+    await chooseSchedule('Weekly');
+    expect(byId('query-schedule').textContent).toContain('Weekly');
+    expect(byId('query-schedule-hint').textContent?.trim()).toBe('≈ 4 Runs per month');
+  });
+
+  it('counts the cost against ∞ for a key without a limit (Shodan corporate plans)', async () => {
+    unlimited = ['shodan'];
+    await open('/queries/new');
+    const estimate = () => page().querySelector('aside')?.textContent?.replace(/\s+/g, ' ') ?? '';
+    expect(estimate()).toContain('≈ 30 query credits');
+    expect(estimate()).toContain('∞ Unlimited query credits on this key.');
+    expect(page().querySelector('aside [role="progressbar"]')).toBeNull();
   });
 
   it('validates name and query string, focusing the first problem', async () => {
@@ -160,13 +254,12 @@ describe('Create Query page', () => {
 
   it('accepts a custom CRON Schedule with validation, Runs per month and next Runs', async () => {
     await open('/queries/new');
-    button('Custom')?.click();
-    await harness.fixture.whenStable();
+    await chooseSchedule('Custom (CRON)');
     await setValue('query-cron', '*/2 * * *');
     expect(byId('query-cron-error').textContent).toContain('5 fields');
 
     await setValue('query-cron', '0 * * * *');
-    expect(byId('query-cron-hint').textContent).toContain('720 Runs per month');
+    expect(byId('query-schedule-hint').textContent).toContain('≈ 720 Runs per month · next:');
     const row = (term: string) =>
       [...page().querySelectorAll('aside dl > div')]
         .find((d) => d.querySelector('dt')?.textContent?.trim() === term)
@@ -176,9 +269,7 @@ describe('Create Query page', () => {
 
     // With H the times are picked per Query when it is saved: no times before that.
     await setValue('query-cron', 'H H/4 * * *');
-    expect(byId('query-cron-hint').textContent).toContain('180 Runs per month');
-    expect(byId('query-cron-hint').textContent).toContain('picked when saved');
-    expect(byId('query-cron-hint').textContent).not.toContain('Next:');
+    expect(byId('query-schedule-hint').textContent?.trim()).toBe('≈ 180 Runs per month');
     await setValue('query-cron', '0 * * * *');
 
     await setValue('query-name', 'Hourly via CRON');
@@ -216,16 +307,17 @@ describe('Create Query page', () => {
       nextRuns: ['2026-12-08T02:37:00Z', '2026-12-08T08:37:00Z'],
       spread: true,
     });
-    await tick();
-    harness.fixture.detectChanges();
+    await settle();
     return preview;
   }
 
-  it('shows the edited Query\'s own next Runs for a spread Schedule', async () => {
+  it("shows the edited Query's own next Runs for a spread Schedule", async () => {
     const preview = await openEdit();
     expect(preview.request.params.get('queryId')).toBe(S7_QUERY.id);
     expect(preview.request.body).toEqual({ kind: 'preset', value: 'every-6-hours' });
-    expect(byId('query-schedule-hint').textContent).toContain('Next: Dec 8, 02:37 · Dec 8, 08:37');
+    expect(byId('query-schedule-hint').textContent).toContain(
+      `≈ 120 Runs per month · next: ${localUtcTime('2026-12-08T02:37:00Z')} · ${localUtcTime('2026-12-08T08:37:00Z')}`,
+    );
   });
 
   it('edits a Query: prefilled, Connector fixed, a note on a changed query string, PATCH with If-Match', async () => {

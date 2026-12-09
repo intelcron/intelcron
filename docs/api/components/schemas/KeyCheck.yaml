@@ -22,6 +22,24 @@ properties:
         type: integer
       limit:
         type: integer
+  unlimited:
+    type: boolean
+    description: >-
+      The key has no limit on the Connector's quota (Shodan's corporate plans): searches spend nothing, and there is
+      no quota to show.
+  balance:
+    type: object
+    description: >-
+      Credits left, on a platform that sells credits instead of a limit per period (Censys), and when they reset
+      (Censys Free accounts; absent when they do not reset).
+    required: [left]
+    properties:
+      left:
+        type: integer
+        format: int64
+      resetsAt:
+        type: string
+        format: date-time
   detail:
     type: string
     description: Why the key is not valid.

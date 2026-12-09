@@ -13,6 +13,7 @@ export const SCHEDULE_PRESETS = [
   { value: 'every-8-hours', label: 'Every 8 hours', hours: 8 },
   { value: 'every-12-hours', label: 'Every 12 hours', hours: 12 },
   { value: 'daily', label: 'Daily', hours: 24 },
+  { value: 'weekly', label: 'Weekly', hours: 168 },
 ] as const;
 
 /** "Daily", or "Custom (0 6 * * 1-5)" for a CRON Schedule. */

@@ -33,9 +33,10 @@ func TestCheckKey(t *testing.T) {
 		t.Fatalf("valid key: %+v %v", check, err)
 	}
 
-	body = `{"plan":"enterprise","query_credits":0,"usage_limits":{"query_credits":-1}}`
-	if check, _ = c.CheckKey(t.Context(), testKey); !check.Valid || check.Quota != nil {
-		t.Errorf("unlimited plan has no quota bar: %+v", check)
+	// As a corporate plan answers (2026-12-09): a limit of -1, and searches leave query_credits as it is.
+	body = `{"plan":"corp","query_credits":100000,"usage_limits":{"query_credits":-1}}`
+	if check, _ = c.CheckKey(t.Context(), testKey); !check.Valid || check.Quota != nil || !check.Unlimited {
+		t.Errorf("unlimited plan: no quota, unlimited: %+v", check)
 	}
 
 	status, body = http.StatusUnauthorized, `{"error":"Invalid API key"}`

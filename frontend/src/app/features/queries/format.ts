@@ -1,7 +1,6 @@
-import { MOCK_NOW } from '../../mock/query-detail';
 
 /** "3 min ago", "5 h ago", "2 d ago" relative to the mock clock. */
-export function timeAgo(date: Date, now: Date = MOCK_NOW): string {
+export function timeAgo(date: Date, now: Date = new Date()): string {
   const minutes = Math.round((now.getTime() - date.getTime()) / 60_000);
   if (minutes < 1) return 'just now';
   if (minutes < 60) return `${minutes} min ago`;

@@ -12,7 +12,7 @@ export interface Schedule {
   kind: 'preset' | 'cron';
 
   /**
-   * A preset (`every-30-minutes`, `hourly`, `every-2-hours`, `every-4-hours`, `every-6-hours`, `every-8-hours`, `every-12-hours`, `daily`) or a CRON expression.
+   * A preset (`every-30-minutes`, `hourly`, `every-2-hours`, `every-4-hours`, `every-6-hours`, `every-8-hours`, `every-12-hours`, `daily`, `weekly`) or a CRON expression.
    */
   value: string;
 }

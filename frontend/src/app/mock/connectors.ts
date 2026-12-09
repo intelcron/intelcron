@@ -2,7 +2,6 @@
  * Mock Connectors: per platform a description, links, API key state and an Organization-wide enabled flag
  * (in memory; a signal so every page updates).
  */
-import { MOCK_NOW } from './query-detail';
 import { CONNECTOR_LABELS, type ConnectorId } from './query-tree';
 import { QUOTA_UNITS, type QuotaUnit } from './test-search';
 
@@ -56,7 +55,7 @@ export function connectorInfo(id: ConnectorId): MockConnectorInfo {
 }
 
 /** When the quota resets, e.g. "Resets Dec 1" (monthly) or "Resets daily at 00:00 UTC". */
-export function quotaReset(unit: QuotaUnit, now: Date = MOCK_NOW): string {
+export function quotaReset(unit: QuotaUnit, now: Date = new Date()): string {
   if (unit.period === 'day') {
     return 'Resets daily at 00:00 UTC';
   }

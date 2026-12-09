@@ -22,6 +22,7 @@ import { HlmSelectImports } from '@spartan-ng/helm/select';
 import { HlmSwitchImports } from '@spartan-ng/helm/switch';
 import { HlmTextareaImports } from '@spartan-ng/helm/textarea';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
+import { InfoTooltip } from 'ui';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import {
@@ -37,22 +38,14 @@ import { AlertRulesCard } from './alert-rules-card';
 import { AlertRulesApi, fromDraft } from '../../data-access/alert-rules-api';
 import { AuthService } from '../../data-access/auth';
 import { ChannelsApi } from '../../data-access/channels-api';
+import { ConnectorsApi, KEY_CHECK_CONNECTORS } from '../../data-access/connectors-api';
 import type { AlertRuleDraft } from '../../mock/alert-rules';
 import { CONNECTOR_LABELS, type ConnectorId } from '../../mock/query-tree';
-import {
-  checkSyntax,
-  estimateMonthlyCost,
-  estimateRunCost,
-  formatQuota,
-  MOCK_QUOTA_BUDGET,
-  QUERY_EXAMPLES,
-  SCHEDULE_OPTIONS,
-} from '../../mock/test-search';
+import { checkSyntax, QUERY_EXAMPLES, QUOTA_UNITS, SCHEDULE_OPTIONS } from '../../mock/test-search';
 import { cronRunsIn, isSpread, nextCronRuns, parseCron } from '../../mock/cron';
 import {
   OBSERVABLE_TYPE_LABELS,
   type ObservableType,
-  MOCK_NOW,
   scheduleHours,
 } from '../../mock/query-detail';
 import { DEFAULT_TRACKED_TYPES, typeList } from '../../mock/tracked-types';
@@ -63,33 +56,27 @@ import { LabelInput } from './label-input';
 import { TrackedTypesField } from './tracked-types-field';
 import { folderPaths } from './folder-paths';
 import { type NewFolderRequest, NewFolderDialog } from './new-folder-dialog';
+import { localUtcTime } from './local-utc-time';
+import { PAGE_COST, quotaAmount, quotaEstimate } from './quota-estimate';
 import { presetValue, SCHEDULE_PRESETS } from './schedules';
 
-/** Run times as "Dec 8, 14:37 · …" in UTC. */
+/** Run times in local time with UTC, as "Dec 8, 15:37 (14:37 UTC) · …". */
 function runTimes(times: readonly Date[]): string {
-  return times
-    .map((d) =>
-      d.toLocaleString('en', {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'UTC',
-        hour12: false,
-      }),
-    )
-    .join(' · ');
+  return times.map(localUtcTime).join(' · ');
 }
 
 /** Toggle value for a custom CRON Schedule. */
 const CUSTOM_SCHEDULE = 'Custom';
 
+/** Preset Schedules in the dropdown, most frequent first, each with its Runs per month (30 days). */
+const SCHEDULE_CHOICES = SCHEDULE_PRESETS.map((p) => ({
+  label: p.label,
+  runsPerMonth: Math.round((30 * 24) / p.hours),
+}));
+
 const CONNECTORS = Object.keys(CONNECTOR_LABELS) as ConnectorId[];
 const isConnector = (v: string | undefined): v is ConnectorId =>
   !!v && (CONNECTORS as string[]).includes(v);
-
-/** Share of the monthly Quota budget above which the estimate shows a warning. */
-const BUDGET_WARNING_PCT = 20;
 
 /**
  * Create Query: name, Connector, query string (with Test search), Schedule, Labels, Folder and
@@ -115,6 +102,7 @@ const BUDGET_WARNING_PCT = 20;
     HlmSwitchImports,
     HlmTextareaImports,
     HlmToggleGroupImports,
+    InfoTooltip,
     ConnectorToggle,
     TestSearchResultView,
     LabelInput,
@@ -175,7 +163,8 @@ const BUDGET_WARNING_PCT = 20;
 
                 <div class="grid gap-2">
                   <label hlmLabel for="query-description"
-                    >Description <span class="text-muted-foreground font-normal">(optional)</span></label
+                    >Description
+                    <span class="text-muted-foreground font-normal">(optional)</span></label
                   >
                   <textarea
                     hlmTextarea
@@ -287,65 +276,60 @@ const BUDGET_WARNING_PCT = 20;
                 </div>
 
                 <div class="grid gap-2">
-                  <span hlmLabel id="query-schedule-label">Schedule</span>
-                  <hlm-toggle-group
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    class="flex-wrap"
-                    aria-labelledby="query-schedule-label"
+                  <label hlmLabel for="query-schedule">Schedule</label>
+                  <hlm-select
                     [value]="schedule()"
+                    [itemToString]="scheduleLabel"
                     (valueChange)="setSchedule($event)"
                   >
-                    @for (s of schedules; track s) {
-                      <button hlmToggleGroupItem [value]="s">{{ s }}</button>
-                    }
-                    <button hlmToggleGroupItem [value]="custom">Custom</button>
-                  </hlm-toggle-group>
-                  @if (!isCustom()) {
-                    <p id="query-schedule-hint" class="text-muted-foreground text-xs">
-                      {{ spreadText() }}
-                    </p>
-                  }
+                    <hlm-select-trigger buttonId="query-schedule" class="w-full">
+                      <hlm-select-value />
+                    </hlm-select-trigger>
+                    <hlm-select-content *hlmSelectPortal>
+                      @for (p of scheduleChoices; track p.label) {
+                        <hlm-select-item [value]="p.label">
+                          <span class="flex-1">{{ p.label }}</span>
+                          <span class="text-muted-foreground text-xs tabular-nums"
+                            >{{ p.runsPerMonth | number }}/mo</span
+                          >
+                        </hlm-select-item>
+                      }
+                      <hlm-select-separator />
+                      <hlm-select-item [value]="custom">Custom (CRON)…</hlm-select-item>
+                    </hlm-select-content>
+                  </hlm-select>
                   @if (isCustom()) {
                     <div class="grid gap-2 pt-1">
-                      <label hlmLabel for="query-cron"
-                        >CRON expression
-                        <span class="text-muted-foreground font-normal">(UTC)</span></label
-                      >
+                      <div class="flex items-center gap-1">
+                        <label hlmLabel for="query-cron"
+                          >CRON expression
+                          <span class="text-muted-foreground font-normal">(UTC)</span></label
+                        >
+                        <ui-info-tooltip [text]="cronHelp" label="CRON help" />
+                      </div>
                       <input
                         hlmInput
                         id="query-cron"
                         class="font-mono"
                         autocomplete="off"
                         spellcheck="false"
-                        placeholder="*/30 * * * *"
+                        placeholder="H H/4 * * *"
                         [attr.aria-invalid]="cronError() ? 'true' : null"
                         [attr.aria-describedby]="
-                          cronError() ? 'query-cron-error' : 'query-cron-hint'
+                          cronError() ? 'query-cron-error' : 'query-schedule-hint'
                         "
                         [value]="cron()"
                         (input)="cron.set(valueOf($event))"
                       />
                       @if (cronError(); as error) {
                         <p id="query-cron-error" class="text-destructive text-sm">{{ error }}</p>
-                      } @else {
-                        <p id="query-cron-hint" class="text-muted-foreground text-xs">
-                          minute · hour · day of month · month · day of week. E.g.
-                          <code>*/2 * * * *</code> every 2 minutes,
-                          <code>0 6 * * 1-5</code> weekdays at 06:00,
-                          <code>H H/4 * * *</code> every 4 hours at a minute and hour picked per
-                          Query (spreads Runs).
-                          @if (spread()) {
-                            <br />≈ {{ monthly().runsPerMonth | number }} Runs per month.
-                            {{ spreadText() }}
-                          } @else if (cronNext().length) {
-                            <br />≈ {{ monthly().runsPerMonth | number }} Runs per month. Next:
-                            {{ cronNextText() }}
-                          }
-                        </p>
                       }
                     </div>
+                  }
+                  @if (scheduleSummary(); as summary) {
+                    <p id="query-schedule-hint" class="text-muted-foreground text-xs">
+                      {{ summary }}
+                    </p>
                   }
                 </div>
 
@@ -493,66 +477,74 @@ const BUDGET_WARNING_PCT = 20;
                 </p>
               </div>
               <div hlmCardContent class="space-y-3 text-sm" aria-live="polite">
+                @let e = estimate();
                 <dl class="space-y-2">
                   <div class="flex justify-between gap-4">
                     <dt class="text-muted-foreground">Per Run</dt>
-                    <dd class="font-medium">≈ {{ perRunLabel() }}</dd>
+                    <dd class="font-medium">{{ amountText(e.perRun) }}</dd>
                   </div>
                   <div class="flex justify-between gap-4">
                     <dt class="text-muted-foreground">Runs per month</dt>
-                    <dd class="font-medium tabular-nums">{{ monthly().runsPerMonth | number }}</dd>
+                    <dd class="font-medium tabular-nums">{{ runsPerMonth() | number }}</dd>
                   </div>
-                  @if (dailyLimit()) {
+                  @if (e.period === 'day') {
                     <div class="flex justify-between gap-4">
-                      <dt class="text-muted-foreground">Per day</dt>
-                      <dd class="font-medium">
-                        ≈ {{ perDay() | number }}
-                        {{ perDay() === 1 ? monthly().unit.singular : monthly().unit.plural }}
+                      <dt class="text-muted-foreground">Runs per day</dt>
+                      <dd class="font-medium tabular-nums">
+                        ≈ {{ e.runsPerPeriod | number: '1.0-1' }}
                       </dd>
                     </div>
-                  } @else {
-                    <div class="flex justify-between gap-4 border-t pt-2">
-                      <dt class="text-muted-foreground">Per month</dt>
-                      <dd class="font-semibold">≈ {{ monthlyLabel() }}</dd>
-                    </div>
                   }
+                  <div class="flex justify-between gap-4 border-t pt-2">
+                    <dt class="text-muted-foreground">
+                      {{ e.period === 'day' ? 'Per day' : 'Per month' }}
+                    </dt>
+                    <dd class="font-semibold">{{ amountText(e.perPeriod) }}</dd>
+                  </div>
                 </dl>
-                @if (dailyLimit()) {
+                @if (e.perRun === null) {
                   <p class="text-muted-foreground">
-                    {{ connectorLabel() }} limits {{ monthly().unit.plural }} per day, so this
-                    counts against the daily limit, not your monthly budget.
+                    {{ connectorLabel() }}'s quota cost is not available yet.
                   </p>
-                } @else {
+                } @else if (estimateUnlimited()) {
+                  <p class="text-muted-foreground flex items-center gap-2">
+                    <span class="text-foreground text-lg leading-none" aria-hidden="true">∞</span>
+                    Unlimited {{ e.unit.plural }} on this key.
+                  </p>
+                } @else if (meter(); as m) {
                   <div class="space-y-1.5">
                     <div
                       class="bg-muted h-1.5 overflow-hidden rounded-full"
                       role="progressbar"
-                      aria-label="Share of your monthly Quota budget"
-                      [attr.aria-valuenow]="budgetPct()"
+                      [attr.aria-label]="m.label"
+                      [attr.aria-valuenow]="m.sharePct"
                       aria-valuemin="0"
                       aria-valuemax="100"
                     >
                       <div
                         class="h-full rounded-full"
-                        [class]="overWarning() ? 'bg-warning' : 'bg-primary'"
-                        [style.width.%]="budgetPct()"
+                        [class]="m.over ? 'bg-warning' : 'bg-primary'"
+                        [style.width.%]="m.sharePct"
                       ></div>
                     </div>
-                    <p class="text-muted-foreground">
-                      {{ budgetPct() }}% of your monthly budget ({{ budget | number }} credits)
-                    </p>
+                    <p class="text-muted-foreground">{{ m.text }}</p>
                   </div>
-                  @if (overWarning()) {
+                  @if (m.over) {
                     <p class="text-warning flex items-start gap-2">
                       <ng-icon
                         name="lucideCircleAlert"
                         class="mt-0.5 shrink-0"
                         aria-hidden="true"
-                      />
-                      This Query alone uses more than {{ warningPct }}% of your budget. Consider a
-                      slower Schedule.
+                      />{{ m.overText }}
                     </p>
                   }
+                } @else if (account.isLoading()) {
+                  <p class="text-muted-foreground">Reading your {{ connectorLabel() }} usage…</p>
+                } @else if (accountUnknown()) {
+                  <p class="text-muted-foreground">
+                    Your {{ connectorLabel() }} usage could not be read: check the API key on the
+                    Connectors page.
+                  </p>
                 }
               </div>
             </aside>
@@ -633,6 +625,7 @@ export class CreateQueryPage {
   protected readonly saving = signal(false);
   protected readonly saveError = signal('');
   private readonly api = inject(QueriesApi);
+  private readonly connectorsApi = inject(ConnectorsApi);
   private readonly router = inject(Router);
   private readonly folderDialog = viewChild.required(NewFolderDialog);
   protected readonly search = new TestSearchState();
@@ -680,7 +673,6 @@ export class CreateQueryPage {
     });
   }
 
-  protected readonly schedules = SCHEDULE_OPTIONS;
   /** Organization-wide Folders with their paths (from the shared tree). */
   protected readonly folders = computed(() =>
     folderPaths(this.api.tree.hasValue() ? (this.api.tree.value()?.folders ?? []) : []),
@@ -695,8 +687,6 @@ export class CreateQueryPage {
   protected readonly labelSuggestions = computed(() =>
     this.labelsInUse.hasValue() ? (this.labelsInUse.value() ?? []) : [],
   );
-  protected readonly budget = MOCK_QUOTA_BUDGET;
-  protected readonly warningPct = BUDGET_WARNING_PCT;
 
   protected readonly connectorLabel = computed(() => CONNECTOR_LABELS[this.selectedConnector()]);
   /** Disabled Connectors (from the API): Test searches are blocked and the Query would not run. */
@@ -720,7 +710,7 @@ export class CreateQueryPage {
   });
   protected readonly cronNext = computed(() => {
     const parsed = this.parsedCron();
-    return parsed?.ok ? nextCronRuns(parsed.cron, MOCK_NOW, 3) : [];
+    return parsed?.ok ? nextCronRuns(parsed.cron, new Date(), 3) : [];
   });
   protected readonly cronNextText = computed(() => runTimes(this.cronNext()));
   /**
@@ -737,19 +727,34 @@ export class CreateQueryPage {
     params: () => {
       const id = this.queryId();
       const valid = !this.isCustom() || !!this.parsedCron()?.ok;
-      return id && this.loaded() && this.spread() && valid ? { schedule: this.apiSchedule(), id } : undefined;
+      return id && this.loaded() && this.spread() && valid
+        ? { schedule: this.apiSchedule(), id }
+        : undefined;
     },
     loader: ({ params }) => this.api.preview(params.schedule, params.id),
   });
-  protected readonly spreadText = computed(() => {
-    if (!this.editing()) {
-      return 'Runs at a fixed time per Query within the interval, picked when saved, so Queries do not all run at once.';
+  /** One line under the Schedule: Runs per month, and the next Runs where they are known. */
+  protected readonly scheduleSummary = computed(() => {
+    if (this.isCustom() && !this.parsedCron()?.ok) {
+      return '';
     }
+    const runs = `≈ ${this.runsPerMonth().toLocaleString('en')} Runs per month`;
+    if (!this.spread()) {
+      return this.cronNext().length ? `${runs} · next: ${this.cronNextText()}` : runs;
+    }
+    // A spread Schedule's times are picked per Query (ADR-0018): known only for a saved Query.
     const next = this.exactNext.hasValue() ? (this.exactNext.value()?.nextRuns ?? []) : [];
     return next.length
-      ? `Next: ${runTimes(next.map((t) => new Date(t)))} (UTC, picked for this Query).`
-      : 'Runs at a fixed time picked for this Query within the interval.';
+      ? `${runs} · next: ${runTimes(next.slice(0, 2).map((t) => new Date(t)))}`
+      : runs;
   });
+  protected readonly scheduleChoices = SCHEDULE_CHOICES;
+  protected readonly scheduleLabel = (value: unknown): string =>
+    value === CUSTOM_SCHEDULE ? 'Custom (CRON)' : String(value ?? '');
+  protected readonly cronHelp =
+    'Five fields in UTC: minute, hour, day of month, month, day of week. ' +
+    'E.g. 0 6 * * 1-5 runs weekdays at 06:00; H H/4 * * * runs every 4 hours at a minute and hour ' +
+    'picked per Query, so Queries do not all run at once. H, H/n, H(a-b) and H(a-b)/n work in every field.';
   protected readonly scheduleText = computed(() =>
     this.isCustom() ? `Custom (${this.cron().trim()})` : this.schedule(),
   );
@@ -764,36 +769,84 @@ export class CreateQueryPage {
   protected readonly runPages = computed(() =>
     Math.max(1, Math.ceil((this.maxResults() || 1) / 100)),
   );
-  protected readonly perRunLabel = computed(() => {
-    const unit = estimateRunCost(this.selectedConnector());
-    return formatQuota({ amount: unit.amount * this.runPages(), unit: unit.unit });
-  });
-  protected readonly monthly = computed(() => {
-    const parsed = this.parsedCron();
-    const pages = this.runPages();
-    if (this.isCustom()) {
-      const runsPerMonth = parsed?.ok ? cronRunsIn(parsed.cron, MOCK_NOW, 30) : 0;
-      const unit = estimateRunCost(this.selectedConnector());
-      return { amount: unit.amount * pages * runsPerMonth, unit: unit.unit, runsPerMonth };
+  protected readonly runsPerMonth = computed(() => {
+    if (!this.isCustom()) {
+      return Math.round((30 * 24) / scheduleHours(this.schedule()));
     }
-    const m = estimateMonthlyCost(this.selectedConnector(), this.schedule());
-    return { ...m, amount: m.amount * pages };
+    const parsed = this.parsedCron();
+    return parsed?.ok ? cronRunsIn(parsed.cron, new Date(), 30) : 0;
   });
-  protected readonly monthlyLabel = computed(() => formatQuota(this.monthly()));
-  protected readonly dailyLimit = computed(() => this.monthly().unit.period === 'day');
-  protected readonly perDay = computed(() =>
-    this.isCustom()
-      ? Math.round(this.monthly().amount / 30)
-      : Math.round(
-          (24 / scheduleHours(this.schedule())) *
-            estimateRunCost(this.selectedConnector()).amount *
-            this.runPages(),
-        ),
+  /** The platform's usage of the key the Query would use (a key check spends no quota), where its cost is known. */
+  protected readonly account = resource({
+    params: () => {
+      const id = this.selectedConnector();
+      return PAGE_COST[id] !== undefined &&
+        KEY_CHECK_CONNECTORS.includes(id) &&
+        !this.connectorOff()
+        ? id
+        : undefined;
+    },
+    loader: ({ params }) => this.connectorsApi.checkKey(params),
+  });
+  private readonly checkedKey = computed(() =>
+    this.account.hasValue() ? this.account.value() : undefined,
   );
-  protected readonly budgetPct = computed(() =>
-    Math.min(100, Math.round((this.monthly().amount / this.budget) * 100)),
+  /** The key has no limit (Shodan's corporate plans): the cost is still counted, against ∞. */
+  protected readonly estimateUnlimited = computed(() => this.checkedKey()?.unlimited === true);
+  protected readonly accountUnknown = computed(
+    () => this.account.status() === 'error' || this.checkedKey()?.valid === false,
   );
-  protected readonly overWarning = computed(() => this.budgetPct() > BUDGET_WARNING_PCT);
+  /** Quota per Run and per period (a month, or a day for urlscan), against what the platform says is left. */
+  protected readonly estimate = computed(() => {
+    const id = this.selectedConnector();
+    const key = this.checkedKey();
+    return quotaEstimate({
+      connector: id,
+      unit: this.search.connector(id)?.quotaUnit ?? QUOTA_UNITS[id],
+      pages: this.runPages(),
+      runsPerMonth: this.runsPerMonth(),
+      account: key?.valid ? key.quota : undefined,
+      balance: key?.valid ? key.balance?.left : undefined,
+    });
+  });
+  protected readonly amountText = (amount: number | null): string =>
+    amount === null ? 'Not available yet' : `≈ ${quotaAmount(amount, this.estimate().unit)}`;
+  /**
+   * The estimate against what the platform reports: the monthly limit (Shodan), the daily limit (urlscan) or the
+   * credits left (Censys), with a warning when it does not fit.
+   */
+  protected readonly meter = computed(() => {
+    const e = this.estimate();
+    const name = this.connectorLabel();
+    const slower = ' Consider a slower Schedule or fewer Max results.';
+    const n = (v: number) => v.toLocaleString('en');
+    if (e.balance) {
+      const b = e.balance;
+      return {
+        ...b,
+        label: `Share of your ${name} credits left`,
+        text: `${b.sharePct}% of your ${quotaAmount(b.left, e.unit)} left`,
+        overText: `More than the ${quotaAmount(b.left, e.unit)} left.${slower}`,
+      };
+    }
+    const a = e.account;
+    if (!a) {
+      return undefined;
+    }
+    return e.period === 'day'
+      ? {
+          ...a,
+          label: `Share of your daily ${name} limit`,
+          text: `${a.sharePct}% of your ${quotaAmount(a.limit, e.unit)} a day · ${n(a.used)} used today`,
+          overText: `More than the ${quotaAmount(a.limit, e.unit)} ${name} allows a day.${slower}`,
+        }
+      : {
+          ...a,
+          label: `Share of your monthly ${name} limit`,
+          text: `${a.sharePct}% of your ${quotaAmount(a.limit, e.unit)} a month · ${n(a.left)} left`,
+          overText: `More than the ${quotaAmount(a.left, e.unit)} left this month.${slower}`,
+        };
+  });
 
   /** Query string error: shown after a submit attempt (empty) or for a syntax problem once typed. */
   protected readonly queryError = computed(() => {

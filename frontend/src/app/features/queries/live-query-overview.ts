@@ -49,6 +49,7 @@ import { NextRunText } from './next-run-text';
 import { confidenceLabel, tlpLabel } from './query-markings';
 import { scheduleText } from './schedules';
 import { type TrendChart, TrendCharts } from './trend-charts';
+import { LocalUtcTimePipe } from './local-utc-time';
 
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const onOrBefore = (a: Date, b: Date) => a.getTime() <= b.getTime();
@@ -61,6 +62,7 @@ const onOrBefore = (a: Date, b: Date) => a.getTime() <= b.getTime();
   selector: 'app-live-query-overview',
   imports: [
     DatePipe,
+    LocalUtcTimePipe,
     DecimalPipe,
     RouterLink,
     NgIcon,
@@ -203,9 +205,7 @@ const onOrBefore = (a: Date, b: Date) => a.getTime() <= b.getTime();
                     @if (q.status === 'paused') {
                       Paused
                     } @else if (q.nextRunAt) {
-                      <time [attr.datetime]="q.nextRunAt"
-                        >{{ q.nextRunAt | date: 'MMM d, HH:mm' : 'UTC' }} UTC</time
-                      >
+                      <time [attr.datetime]="q.nextRunAt">{{ q.nextRunAt | localUtcTime }}</time>
                     } @else {
                       None within a year
                     }

@@ -158,3 +158,37 @@ func TestTestSearch(t *testing.T) {
 		t.Errorf("bad query: %v", err)
 	}
 }
+
+// censysEnv sets Censys's Organization key in its environment variable (from the catalog).
+func censysEnv(name string) string {
+	if c, _ := domain.FindConnector(domain.Censys); name == c.EnvVar {
+		return "env-key-5678"
+	}
+	return ""
+}
+
+// countingChecker counts its calls; a Connector that counts pages needs none.
+type countingChecker struct{ calls int }
+
+func (c *countingChecker) CheckKey(context.Context, string) (domain.KeyCheck, error) {
+	c.calls++
+	return domain.KeyCheck{Valid: true, Balance: &domain.CreditBalance{Left: 500}}, nil
+}
+
+// On Censys a Test search used one credit, its one page, counted without asking Censys (domain.CountsPages).
+func TestTestSearchCountsPages(t *testing.T) {
+	s, l := &fakeSearcher{}, &fakeLimiter{}
+	ts := newTestSearch(s, l)
+	checker := &countingChecker{}
+	ts.Searchers = map[domain.ConnectorID]command.Searcher{domain.Censys: s}
+	ts.Checkers = map[domain.ConnectorID]query.KeyChecker{domain.Censys: checker}
+	ts.Keys.Env = censysEnv
+
+	res, err := ts.Handle(as(auth.RoleAnalyst, "ana"), domain.Censys, "services.port: 102", "req-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.QuotaUsed == nil || *res.QuotaUsed != 1 || checker.calls != 0 {
+		t.Errorf("quota used %v with %d key checks, want 1 credit and none", res.QuotaUsed, checker.calls)
+	}
+}

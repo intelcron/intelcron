@@ -57,10 +57,21 @@ describe('quotaEstimate', () => {
     ).toEqual({ left: 10, sharePct: 100, over: true });
   });
 
-  it('has no cost for a Connector whose cost is not known yet, and no account without a limit', () => {
-    const e = quotaEstimate({ connector: 'virustotal', unit: credits, pages: 1, runsPerMonth: 30 });
-    expect(e.perRun).toBeNull();
-    expect(e.perPeriod).toBeNull();
+  it('counts VirusTotal per day: 1 API request per page, against the daily limit', () => {
+    const requests = { singular: 'API request', plural: 'API requests', period: 'day' } as const;
+    const e = quotaEstimate({
+      connector: 'virustotal',
+      unit: requests,
+      pages: 3,
+      runsPerMonth: 1_440,
+      account: { used: 13_216, limit: 30_000 },
+    });
+    expect(e.perRun).toBe(3);
+    expect(e.perPeriod).toBe(144);
+    expect(e.account).toEqual({ used: 13_216, limit: 30_000, left: 16_784, sharePct: 0, over: false });
+  });
+
+  it('has no account without a limit', () => {
     expect(
       quotaEstimate({
         connector: 'shodan',

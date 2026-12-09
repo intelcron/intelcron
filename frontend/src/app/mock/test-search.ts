@@ -17,7 +17,7 @@ export const QUOTA_UNITS: Record<ConnectorId, QuotaUnit> = {
   shodan: { singular: 'query credit', plural: 'query credits', period: 'month' },
   censys: { singular: 'query credit', plural: 'query credits', period: 'month' },
   urlscan: { singular: 'search', plural: 'searches', period: 'day' },
-  virustotal: { singular: 'lookup', plural: 'lookups', period: 'day' },
+  virustotal: { singular: 'API request', plural: 'API requests', period: 'day' },
 };
 
 /** Example query per Connector, shown as placeholder. */

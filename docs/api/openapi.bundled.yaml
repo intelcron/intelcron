@@ -402,7 +402,7 @@ paths:
         Analysts and Admins. Runs the first page of a search with your key (your own, else the Organization key)
         through the Connector's shared rate limit, synchronously, within about 30 seconds (ADR-0009). Spends
         quota; stores nothing. A repeated Idempotency-Key within 24 hours is refused (409), so a retried request
-        never spends quota twice. Shodan only for now.
+        never spends quota twice. Also 409 when the platform rejects the key or says a quota of the key is used up.
       parameters:
         - $ref: '#/components/parameters/ConnectorIdPath'
         - name: Idempotency-Key

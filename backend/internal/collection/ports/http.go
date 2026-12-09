@@ -338,7 +338,8 @@ func (h HTTP) RunTestSearch(
 		errors.Is(err, domain.ErrNoAPIKey),
 		errors.Is(err, domain.ErrKeyStorageOff),
 		errors.Is(err, domain.ErrDuplicateRequest),
-		errors.Is(err, domain.ErrKeyRejected):
+		errors.Is(err, domain.ErrKeyRejected),
+		errors.Is(err, domain.ErrQuotaExhausted):
 		return gen.RunTestSearch409ApplicationProblemPlusJSONResponse(problem(http.StatusConflict, err.Error())), nil
 	case errors.As(err, &busy):
 		secs := int(math.Ceil(busy.RetryAfter.Seconds()))

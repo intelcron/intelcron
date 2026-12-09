@@ -10,7 +10,7 @@ import { toApiError } from './api-error';
 export type { TestSearchResult };
 
 /** Connectors IntelCron can Test search so far (the API answers 409 for the others). */
-export const TEST_SEARCH_CONNECTORS: readonly Connector['id'][] = ['shodan', 'urlscan', 'censys'];
+export const TEST_SEARCH_CONNECTORS: readonly Connector['id'][] = ['shodan', 'urlscan', 'censys', 'virustotal'];
 
 /**
  * Data access for Test search (ADR-0009): one call per search, each with a fresh Idempotency-Key, so a

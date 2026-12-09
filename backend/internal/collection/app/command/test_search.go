@@ -77,8 +77,8 @@ const throttlePause = 5 * time.Second
 
 // Handle requires an Analyst or Admin. Errors: auth errors, domain.ErrUnknownConnector,
 // domain.ErrSearchNotSupported, domain.InvalidQueryError, domain.ErrIdempotencyKey, domain.ErrDuplicateRequest,
-// the key resolver's errors, domain.RateLimitBusyError, domain.ErrKeyRejected, domain.QueryRejectedError,
-// domain.ErrPlatformTimeout, domain.ErrPlatformUnreachable.
+// the key resolver's errors, domain.RateLimitBusyError, domain.ErrKeyRejected, domain.ErrQuotaExhausted,
+// domain.QueryRejectedError, domain.ErrPlatformTimeout, domain.ErrPlatformUnreachable.
 func (c TestSearch) Handle(
 	ctx context.Context,
 	id domain.ConnectorID,

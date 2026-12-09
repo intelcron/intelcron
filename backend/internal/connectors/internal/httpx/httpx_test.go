@@ -132,6 +132,27 @@ func TestClientLogsEachCallWithoutTheQueryString(t *testing.T) {
 	}
 }
 
+func TestClientLogsWithLogPath(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	var buf bytes.Buffer
+	c := NewClient(logging.New(&buf, slog.LevelDebug, "json"), domain.VirusTotal)
+	ctx := WithLogPath(t.Context(), "/users/{key}/overall_quotas")
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/users/secret-key/overall_quotas", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := c.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if line := buf.String(); strings.Contains(line, "secret-key") ||
+		!strings.Contains(line, `"path":"/users/{key}/overall_quotas"`) {
+		t.Errorf("logged path: %s", line)
+	}
+}
+
 func TestThousands(t *testing.T) {
 	for n, want := range map[int64]string{0: "0", 999: "999", 1000: "1,000", 12500: "12,500", -1234567: "-1,234,567"} {
 		if got := Thousands(n); got != want {

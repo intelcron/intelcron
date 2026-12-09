@@ -10,7 +10,7 @@ describe('mock quota estimates and syntax check', () => {
 
   it('estimates quota per Run and per month in the Connector unit', () => {
     expect(formatQuota(estimateRunCost('shodan'))).toBe('1 query credit');
-    expect(formatQuota(estimateRunCost('virustotal'))).toBe('1 lookup');
+    expect(formatQuota(estimateRunCost('virustotal'))).toBe('1 API request');
     const daily = estimateMonthlyCost('censys', 'Daily');
     expect(daily.runsPerMonth).toBe(30);
     expect(formatQuota(daily)).toBe('30 query credits');

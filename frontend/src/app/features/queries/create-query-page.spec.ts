@@ -113,7 +113,11 @@ describe('Create Query page', () => {
   });
 
   it('estimates quota per Connector against what the platform says is left', async () => {
-    quotas = { shodan: { used: 3_800, limit: 5_000 }, urlscan: { used: 12, limit: 1_000 } };
+    quotas = {
+      shodan: { used: 3_800, limit: 5_000 },
+      urlscan: { used: 12, limit: 1_000 },
+      virustotal: { used: 100, limit: 1_000 },
+    };
     balances = { censys: { left: 1_000 } };
     await open('/queries/new');
     const estimate = () => page().querySelector('aside')?.textContent?.replace(/\s+/g, ' ') ?? '';
@@ -151,12 +155,12 @@ describe('Create Query page', () => {
     expect(estimate()).toContain('100% of your 1,000 query credits left');
     expect(estimate()).toContain('More than the 1,000 query credits left.');
 
-    // VirusTotal: its cost is not known yet, so no key check either.
+    // VirusTotal, per day: 1 API request per page, against the daily limit of the key or its group.
     button('VirusTotal')?.click();
     await settle();
-    expect(row('Per Run')).toBe('Not available yet');
-    expect(estimate()).toContain("VirusTotal's quota cost is not available yet.");
-    expect(http().match((r) => r.url.endsWith('/virustotal/key-check'))).toEqual([]);
+    expect(row('Per Run')).toBe('≈ 1 API request');
+    expect(row('Per day')).toBe('≈ 48 API requests');
+    expect(estimate()).toContain('5% of your 1,000 API requests a day · 100 used today');
 
     await chooseSchedule('Weekly');
     expect(byId('query-schedule').textContent).toContain('Weekly');

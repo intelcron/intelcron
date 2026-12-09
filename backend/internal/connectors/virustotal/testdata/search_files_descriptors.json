@@ -1,0 +1,33 @@
+{
+  "data": [
+    {
+      "type": "file",
+      "id": "5da3b5aeced5d09b5b1c66e44a11b5a0cd3645786e5636e9c9db25e338efdcbc"
+    },
+    {
+      "type": "file",
+      "id": "9573662ac60e05927afa77a3daf76de71e5a87692896e5a83c84ca28ce0c4271"
+    }
+  ],
+  "meta": {
+    "total_hits": 2,
+    "execution_time_s": 0.284766389,
+    "allowed_orders": [
+      "first_association_date",
+      "first_submission_date",
+      "last_association_date",
+      "last_submission_date",
+      "positives",
+      "times_submitted",
+      "size",
+      "unique_sources",
+      "gti_score"
+    ],
+    "st_search": true,
+    "estimated_total_hits": true,
+    "days_back": 365
+  },
+  "links": {
+    "self": "https://www.virustotal.com/api/v3/intelligence/search?query=p:20%2B%20fs:2d&limit=3"
+  }
+}

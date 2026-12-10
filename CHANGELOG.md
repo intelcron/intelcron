@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.2](https://github.com/intelcron/intelcron/compare/v0.1.1...v0.1.2) (2026-12-09)
+
+
+### Features
+
+* VirusTotal connector and quota ([#18](https://github.com/intelcron/intelcron/issues/18)) ([557a4e9](https://github.com/intelcron/intelcron/commit/557a4e949776354ccc48dd57475376ae8f030b96))
+
+
+### Bug Fixes
+
+* intel review: URL and mark normalization, False positives without Queries, extraction log lines ([#16](https://github.com/intelcron/intelcron/issues/16)) ([834d156](https://github.com/intelcron/intelcron/commit/834d156345595218c183a1d0c01eca58cda6fde4))
+
 ## [0.1.1](https://github.com/intelcron/intelcron/compare/v0.1.0...v0.1.1) (2026-12-09)
 
 

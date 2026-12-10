@@ -16,6 +16,14 @@ export interface ObservableSightings {
   falsePositive?: FalsePositiveMark;
   firstSeen: string;
   lastSeen: string;
+
+  /**
+   * The Observable's page on each enabled Connector's platform that has one for its type (e.g. its host on Shodan, its report on VirusTotal), whichever Queries found it; in the Connectors' display order.
+   */
+  platformLinks: Array<{
+'connector': ConnectorId;
+'url': string;
+}>;
   queries: Array<{
 'id': string;
 'name': string;
@@ -33,11 +41,6 @@ export interface ObservableSightings {
  */
 'deleted': boolean;
 'falsePositive'?: FalsePositiveMark;
-
-/**
- * The Observable's page on the Query's platform (e.g. its host on Shodan, or the urlscan scan it was last seen in); absent when the platform has no page for this Observable type, or for a deleted Query.
- */
-'platformUrl'?: string;
 }>;
   type: ObservableType;
   value: string;

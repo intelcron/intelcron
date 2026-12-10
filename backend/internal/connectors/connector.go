@@ -44,8 +44,8 @@ type Connector struct {
 	ObservableURL ObservableURL
 }
 
-// ObservableURL returns the address of an Observable's page on a platform's site (the side panel's and Alert
-// messages' "Open in" links), or "" when the platform has no page for that type. ref is the id of the Result the
-// Observable was last seen in, as the Connector's extractor recorded it (inteldomain.ObservableSet.AddRef); "" when
-// there is none. Pages that need it (a urlscan scan) have no link without it.
+// ObservableURL returns the address of an Observable's page on a platform's site, or "" when the platform has no page
+// for that type. ref is the id of the Result a Query of this platform last saw it in, as the Connector's extractor
+// recorded it (inteldomain.ObservableSet.AddRef), for Alert messages' links (e.g. a urlscan scan); "" for the side
+// panel's "Open in" links, which go to the platform's general page for the Observable, whoever found it.
 type ObservableURL func(t inteldomain.ObservableType, value, ref string) string

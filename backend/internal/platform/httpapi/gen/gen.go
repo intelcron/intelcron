@@ -1433,7 +1433,14 @@ type ObservableSightings struct {
 	FalsePositive *FalsePositiveMark `json:"falsePositive,omitempty"`
 	FirstSeen     time.Time          `json:"firstSeen"`
 	LastSeen      time.Time          `json:"lastSeen"`
-	Queries       []struct {
+
+	// PlatformLinks The Observable's page on each enabled Connector's platform that has one for its type (e.g. its host on Shodan, its report on VirusTotal), whichever Queries found it; in the Connectors' display order.
+	PlatformLinks []struct {
+		// Connector Connector identifier.
+		Connector ConnectorID `json:"connector"`
+		URL       string      `json:"url"`
+	} `json:"platformLinks"`
+	Queries []struct {
 		// Connector Connector identifier.
 		Connector ConnectorID `json:"connector"`
 
@@ -1446,9 +1453,6 @@ type ObservableSightings struct {
 		ID            openapi_types.UUID `json:"id"`
 		LastSeen      time.Time          `json:"lastSeen"`
 		Name          string             `json:"name"`
-
-		// PlatformURL The Observable's page on the Query's platform (e.g. its host on Shodan, or the urlscan scan it was last seen in); absent when the platform has no page for this Observable type, or for a deleted Query.
-		PlatformURL *string `json:"platformUrl,omitempty"`
 
 		// TimesSeen In how many complete Runs of this Query it was seen.
 		TimesSeen int `json:"timesSeen"`

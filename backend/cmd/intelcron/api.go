@@ -373,8 +373,9 @@ func newIntel(b backends, monitoring monitoringports.HTTP) (intelports.HTTP, err
 		},
 		Sightings: intelquery.GetObservableSightings{
 			Queries: directory, Store: intelch.NewOrgObservables(ch), Marks: marks,
-			Names: userNames{query.UserNames{Store: identitypg.New(pool)}},
-			Links: newConnectors(b.cfg, b.log).links(),
+			Names:      userNames{query.UserNames{Store: identitypg.New(pool)}},
+			Links:      newConnectors(b.cfg, b.log).links(),
+			Connectors: connectorStates{collectionquery.ConnectorStates{Store: collectionpg.New(pool)}},
 		},
 		ViewObservables: intelquery.ListViewObservables{
 			Views: intelViews{view},

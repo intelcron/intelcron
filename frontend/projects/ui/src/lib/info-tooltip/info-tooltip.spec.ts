@@ -38,7 +38,7 @@ describe('InfoTooltip', () => {
     expect(b?.getAttribute('aria-label')).toBe('Details');
     expect(b?.getAttribute('type')).toBe('button');
 
-    b?.dispatchEvent(new FocusEvent('focus'));
+    b?.focus();
     await tick();
     await fixture.whenStable();
     const tip = tooltip();
@@ -56,7 +56,7 @@ describe('InfoTooltip', () => {
 
   it('closes on Escape (dismissible, WCAG 1.4.13)', async () => {
     const { fixture, button } = await setup('Timed out');
-    button()?.dispatchEvent(new FocusEvent('focus'));
+    button()?.focus();
     await tick();
     await fixture.whenStable();
     expect(tooltip()).not.toBeNull();

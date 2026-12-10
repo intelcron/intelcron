@@ -74,7 +74,7 @@ describe('QueryRunsList', () => {
     const info = details[1].querySelector('button');
     expect(info?.getAttribute('aria-label')).toBe('Details');
 
-    info?.dispatchEvent(new FocusEvent('focus'));
+    info?.focus();
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
     const tooltip = document.querySelector('[role="tooltip"]');

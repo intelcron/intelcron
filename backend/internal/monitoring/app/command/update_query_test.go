@@ -133,7 +133,7 @@ func TestUpdateQuery(t *testing.T) {
 			domain.QueryChange{Schedule: &domain.Schedule{Kind: domain.ScheduleCron, Value: "61 * * * *"}},
 			"/schedule",
 		},
-		"max results":    {domain.QueryChange{MaxResults: ptr(20000)}, "/maxResults"},
+		"max results":    {domain.QueryChange{MaxResults: ptr(domain.MaxMaxResults + 1)}, "/maxResults"},
 		"zero max":       {domain.QueryChange{MaxResults: ptr(0)}, "/maxResults"},
 		"unknown type":   {domain.QueryChange{TrackedTypes: ptr([]string{"email"})}, "/trackedTypes"},
 		"unknown Folder": {domain.QueryChange{FolderID: ptr("f9")}, "/folderId"},

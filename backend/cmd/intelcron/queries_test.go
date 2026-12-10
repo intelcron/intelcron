@@ -137,11 +137,11 @@ func TestQueriesAndFolders(t *testing.T) {
 		t.Fatalf("create Query: %d %v", resp.StatusCode, s7)
 	}
 	resp, body = analyst.do(http.MethodPost, "/queries", map[string]any{
-		"name": "too many", "connector": "shodan", "query": "port:102", "maxResults": 20000,
+		"name": "too many", "connector": "shodan", "query": "port:102", "maxResults": 100001,
 		"schedule": map[string]string{"kind": "preset", "value": "daily"},
 	})
 	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(toJSON(body), `"pointer":"/maxResults"`) {
-		t.Errorf("Max results above 10,000: %d %v", resp.StatusCode, body)
+		t.Errorf("Max results above 100,000: %d %v", resp.StatusCode, body)
 	}
 	resp, _ = admin.do(http.MethodPost, "/queries", map[string]any{
 		"name": "Danfoss AK-SM", "connector": "shodan", "query": `http.title:"Danfoss"`, "status": "paused",

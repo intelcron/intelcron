@@ -40,6 +40,21 @@ describe('Shell', () => {
     links.forEach((a) => expect(a.querySelector('ng-icon')).not.toBeNull());
   });
 
+  it("shows the instance's own name instead of IntelCron and its logo", async () => {
+    expect(el.querySelector('hlm-sidebar-header img[src="logo.png"]')).not.toBeNull();
+    const config = TestBed.inject(AuthService).authConfig();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/v1/auth-config')
+      .flush({ passwordSignIn: 'everyone', appName: 'Acme Exposure Watch' });
+    await config;
+    await harness.fixture.whenStable();
+    const header = el.querySelector('hlm-sidebar-header');
+    expect(header?.textContent).toContain('Acme Exposure Watch');
+    expect(header?.textContent).not.toContain('IntelCron');
+    expect(header?.querySelector('img')).toBeNull();
+    expect(header?.querySelector('a')?.getAttribute('aria-label')).toBe('Acme Exposure Watch home');
+  });
+
   it('marks the active entry and updates the page title on navigation', async () => {
     const active = () => el.querySelector('nav a[aria-current="page"]')?.textContent?.trim();
     await harness.fixture.whenStable();

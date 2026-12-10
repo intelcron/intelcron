@@ -124,6 +124,7 @@ func newIdentity(
 		SecureCookies:       cfg.SecureCookies,
 		TrustedProxies:      cfg.TrustedProxies,
 		PublicURL:           cfg.PublicURL,
+		AppName:             cfg.AppName,
 		SSO:                 sso,
 		Log:                 log,
 	}, nil
@@ -268,6 +269,7 @@ func newAlerting(pool *pgxpool.Pool, get monitoringquery.GetQuery, cfg config.Co
 			Integrations: integrations,
 			Senders:      newSenders(cfg),
 			PublicURL:    strings.TrimRight(cfg.PublicURL, "/"),
+			AppName:      cfg.AppName,
 		},
 		Channels:      alertingquery.ListChannels{Store: store},
 		NewChannel:    alertingcmd.CreateChannel{Store: store},

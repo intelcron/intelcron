@@ -265,3 +265,48 @@ func TestFetchRunCountsPages(t *testing.T) {
 		t.Errorf("Run %+v with %d key checks, want 3 credits and none", runs.finished, checker.calls)
 	}
 }
+
+func TestFetchTimeout(t *testing.T) {
+	for _, tc := range []struct {
+		maxResults int
+		want       time.Duration
+	}{
+		{1, 10*time.Minute + 15*time.Second},
+		{100, 10*time.Minute + 15*time.Second},
+		{101, 10*time.Minute + 30*time.Second},
+		{100_000, 10*time.Minute + 1000*15*time.Second},
+	} {
+		if got := command.FetchTimeout(tc.maxResults); got != tc.want {
+			t.Errorf("FetchTimeout(%d) = %s, want %s", tc.maxResults, got, tc.want)
+		}
+	}
+}
+
+// slowSearcher serves its first page at once, then waits until the fetch's deadline passes.
+type slowSearcher struct{ inner *pagedSearcher }
+
+func (s slowSearcher) Search(ctx context.Context, key, q, cursor string) (domain.SearchPage, error) {
+	if cursor == "" {
+		return s.inner.Search(ctx, key, q, cursor)
+	}
+	<-ctx.Done()
+	return domain.SearchPage{}, ctx.Err()
+}
+
+func TestFetchRunDeadline(t *testing.T) {
+	// The deadline passes on page 2 (here the caller's, which the fetch's own deadline never extends): the Run
+	// fails, partial, with the reason; the job does not return an error, so River does not retry it.
+	runs, s := &fakeRuns{target: target(1000, 0, 0)}, &pagedSearcher{total: 250}
+	fetch := newFetch(runs, &fakeRaw{}, s, &fakeLimiter{})
+	fetch.Searchers[domain.Shodan] = slowSearcher{s}
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	if err := fetch.Handle(ctx, "r"); err != nil {
+		t.Fatal(err)
+	}
+	f := runs.failed
+	if f == nil || !f.Partial || f.FailedPage != 2 || !strings.Contains(f.Reason, "took longer than its limit") ||
+		runs.finished != nil {
+		t.Errorf("deadline: failed %+v finished %+v", f, runs.finished)
+	}
+}

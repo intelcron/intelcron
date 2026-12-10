@@ -15,6 +15,9 @@ import type { Problem } from '../api/generated/models/problem';
 
 export type { AuthConfig, Me };
 
+/** The app's name when the instance has none of its own (INTELCRON_APP_NAME). */
+export const DEFAULT_APP_NAME = 'IntelCron';
+
 /** Used when the sign-in options cannot be loaded: password sign-in for everyone, no SSO. */
 export const DEFAULT_AUTH_CONFIG: AuthConfig = { passwordSignIn: 'everyone' };
 
@@ -42,6 +45,15 @@ export class AuthService {
   private readonly current = signal<Me | null>(null);
   private loaded: Promise<Me | null> | null = null;
   private config: Promise<AuthConfig> | null = null;
+  private readonly ownName = signal<string | null>(null);
+
+  /**
+   * The instance's own name (INTELCRON_APP_NAME, from GET /auth-config), or null: IntelCron with its logo.
+   * Shown instead of "IntelCron", without the logo.
+   */
+  readonly customAppName = this.ownName.asReadonly();
+  /** The name to show: the instance's own, else IntelCron. */
+  readonly appName = computed(() => this.ownName() ?? DEFAULT_APP_NAME);
 
   /** The signed-in user, or null. */
   readonly user = this.current.asReadonly();
@@ -63,14 +75,20 @@ export class AuthService {
     return this.loaded;
   }
 
-  /** How users sign in here (GET /auth-config), loaded once; DEFAULT_AUTH_CONFIG when it cannot be loaded. */
+  /**
+   * How users sign in here and the instance's name (GET /auth-config), loaded once (at app start, see
+   * app.config.ts); DEFAULT_AUTH_CONFIG when it cannot be loaded.
+   */
   authConfig(): Promise<AuthConfig> {
     this.config ??= firstValueFrom(
       getAuthConfig(this.http, this.apiConfig.rootUrl).pipe(
         map((r) => r.body),
         catchError(() => of(DEFAULT_AUTH_CONFIG)),
       ),
-    );
+    ).then((config) => {
+      this.ownName.set(config.appName?.trim() || null);
+      return config;
+    });
     return this.config;
   }
 
@@ -131,7 +149,7 @@ function toAuthError(e: unknown): AuthError {
     const problem = e.error as Partial<Problem> | null;
     const retry = Number(e.headers?.get('Retry-After'));
     if (e.status === 0) {
-      return new AuthError('Cannot reach the IntelCron server. Try again in a moment.', 0);
+      return new AuthError('Cannot reach the server. Try again in a moment.', 0);
     }
     return new AuthError(
       problem?.detail ?? problem?.title ?? 'Something went wrong. Try again.',

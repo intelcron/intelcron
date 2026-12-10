@@ -3,9 +3,14 @@
 
 
 /**
- * How users sign in on this instance (ADR-0010), for the sign-in page.
+ * How users sign in on this instance (ADR-0010) and its name, for the sign-in page and the app shell.
  */
 export interface AuthConfig {
+
+  /**
+   * The instance's own name (INTELCRON_APP_NAME), shown instead of "IntelCron" and without the logo. Absent when not set: the UI shows IntelCron with its logo.
+   */
+  appName?: string;
 
   /**
    * `everyone`, or `admins` when only Admins may use a password (INTELCRON_LOCAL_SIGNIN=admins).

@@ -197,6 +197,7 @@ func TestSSOSignIn(t *testing.T) {
 	pool, base := startAPI(ctx, t, config.Config{
 		SecureCookies: true,
 		PublicURL:     publicURL,
+		AppName:       "Acme Exposure Watch",
 		LocalSignIn:   "admins",
 		OIDC: config.OIDC{
 			Issuer:       idp.srv.URL,
@@ -210,7 +211,8 @@ func TestSSOSignIn(t *testing.T) {
 	pw := "correct horse battery staple"
 
 	if resp, body := anon.do(http.MethodGet, "/auth-config", nil); resp.StatusCode != http.StatusOK ||
-		body["passwordSignIn"] != "admins" || body["sso"].(map[string]any)["name"] != "Acme SSO" {
+		body["passwordSignIn"] != "admins" || body["sso"].(map[string]any)["name"] != "Acme SSO" ||
+		body["appName"] != "Acme Exposure Watch" {
 		t.Fatalf("auth-config: %d %v", resp.StatusCode, body)
 	}
 

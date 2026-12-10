@@ -40,13 +40,20 @@ type Cell struct {
 	Link string `json:"link,omitempty"`
 }
 
-// TestNotification is the message an Admin sends to check a Channel.
-func TestNotification(channelName, publicURL string) Notification {
+// DefaultAppName is the name messages use when the instance has no name of its own (INTELCRON_APP_NAME).
+const DefaultAppName = "IntelCron"
+
+// TestNotification is the message an Admin sends to check a Channel, named after the instance (appName; empty:
+// IntelCron).
+func TestNotification(channelName, publicURL, appName string) Notification {
+	if appName == "" {
+		appName = DefaultAppName
+	}
 	return Notification{
-		Title:    "IntelCron test message",
-		Heading:  "IntelCron test message",
+		Title:    appName + " test message",
+		Heading:  appName + " test message",
 		Text:     fmt.Sprintf("The Channel “%s” works: Alerts of rules that use it will arrive here.", channelName),
 		Link:     publicURL + "/settings/channels",
-		LinkText: "Open Channels in IntelCron",
+		LinkText: "Open Channels in " + appName,
 	}
 }

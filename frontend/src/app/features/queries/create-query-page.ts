@@ -67,6 +67,10 @@ function runTimes(times: readonly Date[]): string {
 
 /** Toggle value for a custom CRON Schedule. */
 const CUSTOM_SCHEDULE = 'Custom';
+/** The most Results one Run may fetch (docs/PRODUCT.md: Max results; the API's maximum). */
+const MAX_MAX_RESULTS = 100_000;
+/** The longest query string (docs/PRODUCT.md: Query; the API's maximum). */
+const MAX_QUERY_LENGTH = 5_000;
 
 /** Preset Schedules in the dropdown, most frequent first, each with its Runs per month (30 days). */
 const SCHEDULE_CHOICES = SCHEDULE_PRESETS.map((p) => ({
@@ -419,7 +423,7 @@ const isConnector = (v: string | undefined): v is ConnectorId =>
                     id="query-max-results"
                     type="number"
                     min="1"
-                    max="10000"
+                    [max]="maxMaxResults"
                     step="100"
                     class="w-40"
                     aria-describedby="query-max-results-hint"
@@ -760,11 +764,12 @@ export class CreateQueryPage {
   );
   /** Max results per Run (docs/PRODUCT.md: Max results); a Run fetches pages of 100. */
   protected readonly maxResults = signal(100);
+  protected readonly maxMaxResults = MAX_MAX_RESULTS;
   protected readonly maxResultsError = computed(() => {
     const n = this.maxResults();
-    return Number.isInteger(n) && n >= 1 && n <= 10000
+    return Number.isInteger(n) && n >= 1 && n <= MAX_MAX_RESULTS
       ? null
-      : 'Max results is a whole number from 1 to 10,000.';
+      : `Max results is a whole number from 1 to ${MAX_MAX_RESULTS.toLocaleString('en-US')}.`;
   });
   protected readonly runPages = computed(() =>
     Math.max(1, Math.ceil((this.maxResults() || 1) / 100)),
@@ -853,6 +858,9 @@ export class CreateQueryPage {
     const q = this.query();
     if (!q.trim()) {
       return this.showErrors() ? 'Enter a query string.' : null;
+    }
+    if ([...q.trim()].length > MAX_QUERY_LENGTH) {
+      return `A query string has at most ${MAX_QUERY_LENGTH.toLocaleString('en-US')} characters.`;
     }
     return checkSyntax(q);
   });

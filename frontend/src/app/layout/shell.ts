@@ -94,10 +94,21 @@ const NAV_ITEMS: readonly NavItem[] = [
             <a
               routerLink="/"
               class="text-sidebar-foreground flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-lg font-semibold tracking-tight"
-              aria-label="IntelCron home"
+              [attr.aria-label]="appName() + ' home'"
             >
-              <img src="logo.png" alt="" class="size-7 shrink-0 rounded-md" width="28" height="28" />
-              <span class="truncate group-data-[collapsible=icon]:hidden">IntelCron</span>
+              @if (customAppName(); as name) {
+                <!-- The instance's own name has no logo: its first letter stands in while the sidebar is icons only. -->
+                <span
+                  class="bg-sidebar-primary text-sidebar-primary-foreground hidden size-7 shrink-0 items-center justify-center rounded-md text-sm group-data-[collapsible=icon]:flex"
+                  aria-hidden="true"
+                  >{{ name.charAt(0).toUpperCase() }}</span
+                >
+              } @else {
+                <img src="logo.png" alt="" class="size-7 shrink-0 rounded-md" width="28" height="28" />
+              }
+              <span class="truncate group-data-[collapsible=icon]:hidden" [title]="appName()">{{
+                appName()
+              }}</span>
             </a>
             <!-- Subtle shortcut (not primary colour) so it does not keep pulling focus. -->
             @if (canCreate()) {
@@ -210,6 +221,9 @@ export class Shell {
   protected readonly theme = inject(ThemeService);
 
   private readonly auth = inject(AuthService);
+  /** The instance's own name (INTELCRON_APP_NAME) replaces "IntelCron" and its logo. */
+  protected readonly appName = this.auth.appName;
+  protected readonly customAppName = this.auth.customAppName;
   protected readonly navItems = computed(() =>
     this.auth.user()?.role === 'viewer' ? NAV_ITEMS.filter((i) => !i.notForViewers) : NAV_ITEMS,
   );

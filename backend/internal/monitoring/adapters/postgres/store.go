@@ -61,7 +61,7 @@ func (s Store) CreateQuery(ctx context.Context, q domain.Query) (domain.Query, e
 		Labels:       q.Labels,
 		FolderID:     fid,
 		Status:       string(q.Status),
-		MaxResults:   int32(q.MaxResults), //nolint:gosec // G115: checked 1..10,000
+		MaxResults:   int32(q.MaxResults), //nolint:gosec // G115: checked 1..100,000
 		Confidence:   string(q.Confidence),
 		Tlp:          string(q.TLP),
 	})
@@ -419,7 +419,7 @@ func (s Store) UpdateQuery(ctx context.Context, q domain.Query, version string) 
 		Labels:       q.Labels,
 		FolderID:     fid,
 		Status:       string(q.Status),
-		MaxResults:   int32(q.MaxResults), //nolint:gosec // G115: checked 1..10,000
+		MaxResults:   int32(q.MaxResults), //nolint:gosec // G115: checked 1..100,000
 		NextRunAt:    next,
 		OrgID:        oid,
 		ID:           qid,

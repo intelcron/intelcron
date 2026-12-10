@@ -53,6 +53,8 @@ type HTTP struct {
 	TrustedProxies []netip.Prefix
 	// PublicURL is where users reach IntelCron (no trailing slash), for links and SSO redirects.
 	PublicURL string
+	// AppName is the instance's own name (INTELCRON_APP_NAME); empty: IntelCron.
+	AppName string
 	// SSO is single sign-on; zero value = off.
 	SSO SSO
 	// Log is the process logger (required): refused sign-ins, why single sign-on failed (never emails, codes

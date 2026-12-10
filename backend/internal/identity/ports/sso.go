@@ -43,6 +43,9 @@ func (h HTTP) GetAuthConfig(context.Context, gen.GetAuthConfigRequestObject) (ge
 	if h.SignIn.AdminsOnly {
 		res.PasswordSignIn = gen.AuthConfigPasswordSignInAdmins
 	}
+	if h.AppName != "" {
+		res.AppName = &h.AppName
+	}
 	if h.SSO.Enabled {
 		res.Sso = &struct {
 			Name string `json:"name"`

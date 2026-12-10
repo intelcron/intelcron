@@ -197,6 +197,8 @@ type TestChannel struct {
 	Integrations IntegrationResolver
 	Senders      map[domain.ChannelKind]Sender
 	PublicURL    string
+	// AppName is the instance's own name for the message (INTELCRON_APP_NAME); empty: IntelCron.
+	AppName string
 }
 
 // Handle errors: auth.ErrForbidden, domain.ErrNotFound, domain.NotSetUpError, domain.ErrCannotDecrypt,
@@ -218,7 +220,7 @@ func (t TestChannel) Handle(ctx context.Context, channelID string) error {
 	if err != nil {
 		return err
 	}
-	err = sender.Send(ctx, ch.Target, creds, domain.TestNotification(ch.Name, t.PublicURL))
+	err = sender.Send(ctx, ch.Target, creds, domain.TestNotification(ch.Name, t.PublicURL, t.AppName))
 	var delivery domain.DeliveryError
 	unexplained := err != nil && !errors.As(err, &delivery) && ctx.Err() == nil
 	if unexplained {

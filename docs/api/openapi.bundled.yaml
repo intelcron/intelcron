@@ -1873,7 +1873,7 @@ paths:
       tags:
         - identity
       summary: How users sign in
-      description: Whether single sign-on is on and who may sign in with a password. Public, for the sign-in page.
+      description: Whether single sign-on is on, who may sign in with a password, and the instance's name when it has its own. Public, for the sign-in page and the app shell.
       security: []
       responses:
         '200':
@@ -2448,7 +2448,7 @@ components:
         query:
           type: string
           description: The query string in the platform's own syntax.
-          maxLength: 2000
+          maxLength: 5000
     ObservableType:
       type: string
       description: 'Observable type (glossary: Observable): IP, domain, URL, hash, ASN, open port/service.'
@@ -2737,7 +2737,7 @@ components:
           $ref: '#/components/schemas/ConnectorId'
         query:
           type: string
-          maxLength: 2000
+          maxLength: 5000
         schedule:
           $ref: '#/components/schemas/Schedule'
         trackedTypes:
@@ -2761,7 +2761,7 @@ components:
         maxResults:
           type: integer
           minimum: 1
-          maximum: 10000
+          maximum: 100000
           description: The most Results one Run fetches (default 100).
         confidence:
           $ref: '#/components/schemas/Confidence'
@@ -2782,7 +2782,7 @@ components:
           description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
         query:
           type: string
-          maxLength: 2000
+          maxLength: 5000
         schedule:
           $ref: '#/components/schemas/Schedule'
         trackedTypes:
@@ -2804,7 +2804,7 @@ components:
         maxResults:
           type: integer
           minimum: 1
-          maximum: 10000
+          maximum: 100000
         confidence:
           $ref: '#/components/schemas/Confidence'
         tlp:
@@ -4066,10 +4066,14 @@ components:
           $ref: '#/components/schemas/Role'
     AuthConfig:
       type: object
-      description: How users sign in on this instance (ADR-0010), for the sign-in page.
+      description: How users sign in on this instance (ADR-0010) and its name, for the sign-in page and the app shell.
       required:
         - passwordSignIn
       properties:
+        appName:
+          type: string
+          maxLength: 64
+          description: 'The instance''s own name (INTELCRON_APP_NAME), shown instead of "IntelCron" and without the logo. Absent when not set: the UI shows IntelCron with its logo.'
         passwordSignIn:
           type: string
           description: '`everyone`, or `admins` when only Admins may use a password (INTELCRON_LOCAL_SIGNIN=admins).'

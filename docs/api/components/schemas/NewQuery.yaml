@@ -12,7 +12,7 @@ properties:
     $ref: ./ConnectorId.yaml
   query:
     type: string
-    maxLength: 2000
+    maxLength: 5000
   schedule:
     $ref: ./Schedule.yaml
   trackedTypes:
@@ -34,7 +34,7 @@ properties:
   maxResults:
     type: integer
     minimum: 1
-    maximum: 10000
+    maximum: 100000
     description: The most Results one Run fetches (default 100).
   confidence:
     $ref: ./Confidence.yaml

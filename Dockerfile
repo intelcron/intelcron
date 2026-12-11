@@ -12,7 +12,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # 2. Build a static Go binary that embeds the UI, cross-compiled for the target platform.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS server
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS server
 ARG TARGETOS TARGETARCH
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./

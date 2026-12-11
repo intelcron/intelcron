@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"time"
@@ -62,7 +63,7 @@ func ApplyChange(q Query, c QueryChange, now time.Time) (Query, error) {
 	if c.MaxResults != nil {
 		out.MaxResults = *c.MaxResults
 		if out.MaxResults == 0 {
-			return q, InvalidFieldError{"/maxResults", "Max results is between 1 and 10000."}
+			return q, InvalidFieldError{"/maxResults", fmt.Sprintf("Max results is between 1 and %d.", MaxMaxResults)}
 		}
 	}
 	if c.Confidence != nil {

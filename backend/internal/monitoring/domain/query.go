@@ -32,7 +32,7 @@ const (
 // Limits on Query fields.
 const (
 	MaxNameLength        = 200
-	MaxQueryStringLength = 2000
+	MaxQueryStringLength = 5000
 	// MaxDescriptionLength applies to the description of a Query and of a Unified view.
 	MaxDescriptionLength = 2000
 	MaxLabels            = 20
@@ -40,7 +40,7 @@ const (
 	MaxFolderNameLength  = 100
 	// Max results per Run (docs/PRODUCT.md: Max results).
 	DefaultMaxResults = 100
-	MaxMaxResults     = 10000
+	MaxMaxResults     = 100000
 )
 
 // Query is the primary object: a saved search on one Connector with its Schedule (docs/PRODUCT.md: Query).

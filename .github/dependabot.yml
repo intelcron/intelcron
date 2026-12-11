@@ -1,6 +1,7 @@
 # Dependency updates (ADR-0011): weekly, grouped, after a 7-day cooldown so brand-new releases settle first.
 # Not covered, update by hand:
 # - River (github.com/riverqueue/*), upgraded deliberately with its migrations (ADR-0008).
+# - PostgreSQL major versions (compose files and testcontainers images; patches are proposed), ADR-0005.
 # - Go tools in backend/go.tool.mod (golangci-lint, sqlc, oapi-codegen, air, govulncheck, actionlint): Dependabot
 #   only reads go.mod files.
 # - Versions that must move together: Node in .nvmrc and the Dockerfile, Go in backend/go.mod (toolchain) and the
@@ -76,6 +77,11 @@ updates:
       - dependency-name: intelcron/*
       - dependency-name: intelcron-dev/*
       - dependency-name: ghcr.io/intelcron/intelcron
+      # A new PostgreSQL major is a deliberate upgrade (ADR-0005): the image keeps its data in a folder per major
+      # (/var/lib/postgresql/18/docker), so a bumped image would start an empty cluster on an existing volume. Move
+      # compose, the testcontainers images and the upgrade steps together, by hand.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
     groups:
       compose:
         patterns: ["*"]

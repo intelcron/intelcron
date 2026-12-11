@@ -49,3 +49,16 @@ func TestOrgKeySourceAndEnvVars(t *testing.T) {
 		t.Error("unknown Connector found")
 	}
 }
+
+func TestCheckQuery(t *testing.T) {
+	if q, err := CheckQuery("  " + strings.Repeat("é", MaxQueryLength) + "  "); err != nil || len([]rune(q)) != 5000 {
+		t.Errorf("5,000 characters (trimmed) are allowed: %d %v", len([]rune(q)), err)
+	}
+	var invalid InvalidQueryError
+	if _, err := CheckQuery(strings.Repeat("x", MaxQueryLength+1)); !errors.As(err, &invalid) {
+		t.Errorf("5,001 characters: %v", err)
+	}
+	if _, err := CheckQuery("   "); !errors.As(err, &invalid) {
+		t.Errorf("empty: %v", err)
+	}
+}

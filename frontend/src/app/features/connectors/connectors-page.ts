@@ -48,7 +48,7 @@ interface PendingRemoval {
           role="alert"
           class="border-destructive/40 text-destructive flex flex-wrap items-center gap-3 rounded-md border px-4 py-3 text-sm"
         >
-          <span>Could not load the Connectors. Check that the IntelCron server is running.</span>
+          <span>Could not load the Connectors. Check that the server is running.</span>
           <button hlmBtn variant="outline" size="sm" type="button" (click)="catalog.reload()">
             Try again
           </button>

@@ -247,7 +247,12 @@ type ObservableSightings struct {
 	// OrgMark is the Organization-wide False positive mark, if any.
 	OrgMark *domain.Mark
 	Queries []QuerySightingInfo
+	// PlatformLinks are its pages on the enabled Connectors' platforms that have one, whichever Queries found it.
+	PlatformLinks []PlatformLink
 }
+
+// PlatformLink is an Observable's page on one Connector's platform.
+type PlatformLink struct{ Connector, URL string }
 
 // QuerySightingInfo is a sighting with the Query's name and Connector.
 type QuerySightingInfo struct {
@@ -257,14 +262,19 @@ type QuerySightingInfo struct {
 	Mark *domain.Mark
 	// Deleted: shown faded and without a link; it does not count for the Observable (docs/PRODUCT.md: Query).
 	Deleted bool
-	// PlatformURL is the Observable's page on the Query's platform; "" when there is none (PlatformLinks).
-	PlatformURL string
 }
 
 // PlatformLinks gives the address of an Observable's page on a Connector's platform (the Connector packages' links,
-// wired in cmd: ADR-0015); "" when the platform has no page for it. ref is the Result the Observable was last seen in.
+// wired in cmd: ADR-0015); "" when the platform has no page for it. ref is the Result a Query of that platform last
+// saw it in; "" for the platform's general page for the Observable.
 type PlatformLinks interface {
 	ObservableURL(connector string, t domain.ObservableType, value, ref string) string
+}
+
+// EnabledConnectors lists the Connectors an Organization has enabled, in display order (the collection context,
+// through its app layer).
+type EnabledConnectors interface {
+	EnabledConnectors(ctx context.Context, orgID string) ([]string, error)
 }
 
 // GetObservableSightings shows where one Observable was seen (the Observables overview's side panel). Every signed-in
@@ -274,8 +284,9 @@ type GetObservableSightings struct {
 	Store   OrgObservableStore
 	Marks   MarkReader
 	Names   UserNames
-	// Links may be nil: no platform links.
-	Links PlatformLinks
+	// Links and Connectors may be nil: no platform links.
+	Links      PlatformLinks
+	Connectors EnabledConnectors
 }
 
 // Handle returns domain.ErrNotFound when no Query of the Organization found the Observable.
@@ -346,9 +357,6 @@ func (g GetObservableSightings) Handle(
 	for _, s := range sightings {
 		if q, ok := info[s.QueryID]; ok {
 			item := QuerySightingInfo{QuerySighting: s, Name: q.Name, Connector: q.Connector, Deleted: gone[s.QueryID]}
-			if g.Links != nil && !item.Deleted {
-				item.PlatformURL = g.Links.ObservableURL(q.Connector, t, value, s.LastRef)
-			}
 			if m, ok := byQuery[s.QueryID]; ok {
 				item.Mark = &m
 			}
@@ -366,5 +374,32 @@ func (g GetObservableSightings) Handle(
 	allMarked = allMarked && counted > 0
 	out.Observable.FalsePositive = out.OrgMark != nil || allMarked
 	slices.SortFunc(out.Queries, func(a, b QuerySightingInfo) int { return b.LastSeen.Compare(a.LastSeen) })
+	if out.PlatformLinks, err = g.platformLinks(ctx, p.OrgID, t, value); err != nil {
+		return ObservableSightings{}, err
+	}
+	return out, nil
+}
+
+// platformLinks returns the Observable's general page on each enabled Connector's platform that has one (no ref:
+// the same link whoever found it; docs/PRODUCT.md: Observable).
+func (g GetObservableSightings) platformLinks(
+	ctx context.Context,
+	orgID string,
+	t domain.ObservableType,
+	value string,
+) ([]PlatformLink, error) {
+	if g.Links == nil || g.Connectors == nil {
+		return nil, nil
+	}
+	enabled, err := g.Connectors.EnabledConnectors(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	var out []PlatformLink
+	for _, c := range enabled {
+		if u := g.Links.ObservableURL(c, t, value, ""); u != "" {
+			out = append(out, PlatformLink{Connector: c, URL: u})
+		}
+	}
 	return out, nil
 }

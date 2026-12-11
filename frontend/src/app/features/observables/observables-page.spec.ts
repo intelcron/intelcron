@@ -325,7 +325,6 @@ describe('Observables overview page', () => {
           lastSeen: '2026-11-27T06:00:00Z',
           timesSeen: 3,
           deleted: false,
-          platformUrl: 'https://www.shodan.io/host/198.51.100.7',
         },
         {
           id: '019c1d6e-0000-7000-8000-0000000000b2',
@@ -337,6 +336,10 @@ describe('Observables overview page', () => {
           deleted: false,
         },
       ],
+      platformLinks: [
+        { connector: 'shodan', url: 'https://www.shodan.io/host/198.51.100.7' },
+        { connector: 'virustotal', url: 'https://www.virustotal.com/gui/ip-address/198.51.100.7' },
+      ],
     });
     for (let i = 0; i < 5; i++) {
       await tick();
@@ -345,14 +348,20 @@ describe('Observables overview page', () => {
     const sheet =
       document.querySelector('hlm-sheet-content')?.textContent?.replace(/\s+/g, ' ') ?? '';
     expect(sheet).toContain('198.51.100.7');
-    // A link to the Observable's page per Query, only where the API gives one; it opens in a new tab.
+    // One link per platform the API gives, in its own section (not on the Queries); each opens in a new tab.
+    const section = document.querySelector('[aria-labelledby="observable-platforms-title"]');
+    expect(section?.querySelector('h4')?.textContent?.trim()).toBe('Open in');
     const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-platform-link]')];
-    expect(links.map((a) => a.href)).toEqual(['https://www.shodan.io/host/198.51.100.7']);
-    expect(links[0].target).toBe('_blank');
-    expect(links[0].rel).toBe('noopener noreferrer');
-    expect(links[0].textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Open in Shodan (opens in a new tab)',
-    );
+    expect(links.every((a) => section?.contains(a))).toBe(true);
+    expect(links.map((a) => a.href)).toEqual([
+      'https://www.shodan.io/host/198.51.100.7',
+      'https://www.virustotal.com/gui/ip-address/198.51.100.7',
+    ]);
+    expect(links.every((a) => a.target === '_blank' && a.rel === 'noopener noreferrer')).toBe(true);
+    expect(links.map((a) => a.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
+      'Shodan (opens in a new tab)',
+      'VirusTotal (opens in a new tab)',
+    ]);
     // Counted from the sightings (Organization-wide), so the same in every list that opens it.
     expect(sheet).toContain('Found by 2 Queries');
     expect(sheet).toContain('S7comm on port 102 (NL)');
@@ -415,6 +424,7 @@ describe('Observables overview page', () => {
           falsePositive: { scope: 'query', reason: 'cdn', by, at: '2026-11-26T08:00:00Z' },
         },
       ],
+      platformLinks: [],
     });
     for (let i = 0; i < 5; i++) {
       await tick();
@@ -426,6 +436,8 @@ describe('Observables overview page', () => {
     expect(sheet).toContain('Known scanner farm');
     expect(sheet).toContain('by Ada Analyst');
     expect(sheet).toMatch(/False positive\s*CDN \/ shared hosting · by Ada Analyst/);
+    // No enabled platform has a page for it: no Open in section.
+    expect(document.querySelector('[aria-labelledby="observable-platforms-title"]')).toBeNull();
   });
 
   it('lists a deleted Query faded, without a link', async () => {

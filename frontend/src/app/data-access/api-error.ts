@@ -17,7 +17,7 @@ export class ApiError extends Error {
 export function toApiError(e: unknown): ApiError {
   if (e instanceof HttpErrorResponse) {
     if (e.status === 0) {
-      return new ApiError('Cannot reach the IntelCron server. Try again in a moment.', 0);
+      return new ApiError('Cannot reach the server. Try again in a moment.', 0);
     }
     const problem = parseProblem(e.error);
     const field = problem?.errors?.[0];

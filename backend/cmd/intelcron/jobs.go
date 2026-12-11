@@ -51,6 +51,22 @@ func (c connectorStates) Enabled(ctx context.Context, orgID string) (map[string]
 	return c.q.Handle(ctx, orgID)
 }
 
+// EnabledConnectors implements intel's EnabledConnectors: the enabled Connectors in display order (the side panel's
+// platform links).
+func (c connectorStates) EnabledConnectors(ctx context.Context, orgID string) ([]string, error) {
+	on, err := c.q.Handle(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, conn := range collectiondomain.Catalog() {
+		if on[string(conn.ID)] {
+			out = append(out, string(conn.ID))
+		}
+	}
+	return out, nil
+}
+
 // runs adapts monitoring's RunLifecycle to collection's Runs interface (ADR-0007).
 type runs struct{ l monitoringcmd.RunLifecycle }
 

@@ -13,8 +13,9 @@ import (
 	"github.com/riverqueue/river/rivertype"
 )
 
-// jobTimeout bounds one attempt of any job. A fetch attempt handles one page of a Run and an extract attempt one
-// Run's Results (docs/design/run-pipeline.md); both take seconds, so 10 minutes only stops a job that hangs.
+// jobTimeout bounds one attempt of a job that does not set its own. An extract attempt handles one Run's Results
+// (docs/design/run-pipeline.md) in seconds, so 10 minutes only stops a job that hangs. fetch_run sets none: a fetch
+// takes a page per rate-limit slot, up to 1,000 pages, under its own deadline from the Query's Max results.
 const jobTimeout = 10 * time.Minute
 
 // NewInserter returns an insert-only River client (it never works jobs).

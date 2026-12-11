@@ -200,6 +200,21 @@ describe('Authentication (frontend)', () => {
     );
   });
 
+  it("names the instance's own app, without the logo, when it has one", async () => {
+    await openAnonymous('/sign-in?ssoError=other-identity', true, {
+      passwordSignIn: 'everyone',
+      sso: { name: 'Okta' },
+      appName: 'Acme Exposure Watch',
+    });
+    const card = el().querySelector('section[hlmCard]');
+    expect(card?.querySelector('img')).toBeNull();
+    expect(card?.textContent).toContain('Acme Exposure Watch');
+    expect(card?.textContent).not.toContain('IntelCron');
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain(
+      'Your Acme Exposure Watch account is already linked',
+    );
+  });
+
   it('only returns to paths inside the app', () => {
     expect(safeReturnUrl('/observables?fp=only')).toBe('/observables?fp=only');
     for (const bad of [

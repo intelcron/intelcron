@@ -196,7 +196,6 @@ func (h HTTP) GetObservableSightings(
 		ID            openapi_types.UUID     `json:"id"`
 		LastSeen      time.Time              `json:"lastSeen"`
 		Name          string                 `json:"name"`
-		PlatformURL   *string                `json:"platformUrl,omitempty"`
 		TimesSeen     int                    `json:"timesSeen"`
 	}, len(res.Queries))
 	for i, q := range res.Queries {
@@ -206,9 +205,13 @@ func (h HTTP) GetObservableSightings(
 		o.FirstSeen, o.LastSeen = q.FirstSeen.UTC(), q.LastSeen.UTC()
 		o.FalsePositive = toMark(q.Mark)
 		o.Deleted = q.Deleted
-		if q.PlatformURL != "" {
-			o.PlatformURL = &q.PlatformURL
-		}
+	}
+	out.PlatformLinks = make([]struct {
+		Connector gen.ConnectorID `json:"connector"`
+		URL       string          `json:"url"`
+	}, len(res.PlatformLinks))
+	for i, l := range res.PlatformLinks {
+		out.PlatformLinks[i].Connector, out.PlatformLinks[i].URL = gen.ConnectorID(l.Connector), l.URL
 	}
 	return out, nil
 }

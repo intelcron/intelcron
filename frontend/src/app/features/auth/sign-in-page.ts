@@ -23,18 +23,17 @@ export function safeReturnUrl(url: string | undefined): string {
   return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\') ? url : '/';
 }
 
-/** What the `ssoError` codes from the SSO callback mean (ADR-0010). */
-export const SSO_ERRORS: Record<string, string> = {
-  failed: 'Single sign-on did not work. Try again, or ask an Admin if it keeps failing.',
-  cancelled: 'Single sign-on was cancelled.',
-  'no-email':
-    'Your identity provider did not share your email address, which IntelCron needs. Ask an Admin.',
-  'email-unverified':
-    'Your identity provider has not verified your email address, which IntelCron needs to sign you in. Ask an Admin.',
-  'other-identity':
-    'Your IntelCron account is already linked to another single sign-on identity. Ask an Admin.',
-  deactivated: 'Your account is deactivated. Ask an Admin to reactivate it.',
-};
+/** What the `ssoError` codes from the SSO callback mean (ADR-0010), naming the app (appName). */
+export function ssoErrors(appName: string): Record<string, string> {
+  return {
+    failed: 'Single sign-on did not work. Try again, or ask an Admin if it keeps failing.',
+    cancelled: 'Single sign-on was cancelled.',
+    'no-email': `Your identity provider did not share your email address, which ${appName} needs. Ask an Admin.`,
+    'email-unverified': `Your identity provider has not verified your email address, which ${appName} needs to sign you in. Ask an Admin.`,
+    'other-identity': `Your ${appName} account is already linked to another single sign-on identity. Ask an Admin.`,
+    deactivated: 'Your account is deactivated. Ask an Admin to reactivate it.',
+  };
+}
 
 /**
  * Sign in (ADR-0010): with single sign-on when the instance has it, and/or with email and password. With
@@ -60,15 +59,17 @@ export const SSO_ERRORS: Record<string, string> = {
       <section hlmCard aria-labelledby="sign-in-title">
         <div hlmCardHeader>
           <div class="mb-2 flex items-center gap-2" aria-hidden="true">
-            <img src="logo.png" alt="" class="size-7 rounded-md" width="28" height="28" />
-            <span class="font-semibold">IntelCron</span>
+            @if (!auth.customAppName()) {
+              <img src="logo.png" alt="" class="size-7 rounded-md" width="28" height="28" />
+            }
+            <span class="font-semibold">{{ auth.appName() }}</span>
           </div>
           <h1 hlmCardTitle id="sign-in-title">Sign in</h1>
           <p hlmCardDescription>
             @if (config()?.sso) {
               Use your organization's account.
             } @else {
-              Use the email address and password of your IntelCron account.
+              Use the email address and password of your {{ auth.appName() }} account.
             }
           </p>
         </div>
@@ -180,7 +181,7 @@ export const SSO_ERRORS: Record<string, string> = {
   `,
 })
 export class SignInPage {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
@@ -197,7 +198,11 @@ export class SignInPage {
   protected readonly ssoHref = computed(() => this.auth.ssoUrl(safeReturnUrl(this.returnUrl())));
   protected readonly ssoMessage = computed(() => {
     const code = this.ssoError();
-    return code ? (SSO_ERRORS[code] ?? SSO_ERRORS['failed']) : null;
+    if (!code) {
+      return null;
+    }
+    const errors = ssoErrors(this.auth.appName());
+    return errors[code] ?? errors['failed'];
   });
 
   protected readonly email = signal('');

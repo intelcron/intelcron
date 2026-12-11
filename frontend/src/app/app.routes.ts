@@ -4,18 +4,18 @@ import { adminGuard, authGuard, guestGuard, notViewerGuard } from './data-access
 export const routes: Routes = [
   {
     path: 'showcase',
-    title: 'Showcase · IntelCron',
+    title: 'Showcase',
     loadComponent: () => import('./features/showcase/showcase').then((m) => m.Showcase),
   },
   {
     path: 'sign-in',
-    title: 'Sign in · IntelCron',
+    title: 'Sign in',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/sign-in-page').then((m) => m.SignInPage),
   },
   {
     path: 'setup-password',
-    title: 'Set your password · IntelCron',
+    title: 'Set your password',
     loadComponent: () =>
       import('./features/auth/setup-password-page').then((m) => m.SetupPasswordPage),
   },
@@ -27,19 +27,19 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        title: 'Home · IntelCron',
+        title: 'Home',
         loadComponent: () => import('./features/home/home-page').then((m) => m.HomePage),
         data: { heading: 'Home' },
       },
       {
         path: 'queries',
-        title: 'Queries · IntelCron',
+        title: 'Queries',
         loadComponent: () => import('./features/queries/queries-page').then((m) => m.QueriesPage),
         data: { heading: 'Queries' },
       },
       {
         path: 'queries/new',
-        title: 'New Query · IntelCron',
+        title: 'New Query',
         canActivate: [notViewerGuard],
         loadComponent: () =>
           import('./features/queries/create-query-page').then((m) => m.CreateQueryPage),
@@ -47,14 +47,14 @@ export const routes: Routes = [
       },
       {
         path: 'queries/:queryId/edit',
-        title: 'Edit Query · IntelCron',
+        title: 'Edit Query',
         loadComponent: () =>
           import('./features/queries/create-query-page').then((m) => m.CreateQueryPage),
         data: { heading: 'Edit Query' },
       },
       {
         path: 'queries/:queryId',
-        title: 'Query · IntelCron',
+        title: 'Query',
         loadComponent: () => import('./features/queries/query-page').then((m) => m.QueryPage),
         data: { heading: 'Query' },
         children: [
@@ -82,14 +82,14 @@ export const routes: Routes = [
       },
       {
         path: 'unified-views',
-        title: 'Unified views · IntelCron',
+        title: 'Unified views',
         loadComponent: () =>
           import('./features/unified-views/unified-views-page').then((m) => m.UnifiedViewsPage),
         data: { heading: 'Unified views' },
       },
       {
         path: 'unified-views/new',
-        title: 'New Unified view · IntelCron',
+        title: 'New Unified view',
         canActivate: [notViewerGuard],
         loadComponent: () =>
           import('./features/unified-views/create-unified-view-page').then(
@@ -99,7 +99,7 @@ export const routes: Routes = [
       },
       {
         path: 'unified-views/:viewId',
-        title: 'Unified view · IntelCron',
+        title: 'Unified view',
         loadComponent: () =>
           import('./features/unified-views/unified-view-page').then((m) => m.UnifiedViewPage),
         data: { heading: 'Unified view' },
@@ -137,14 +137,14 @@ export const routes: Routes = [
       },
       {
         path: 'observables',
-        title: 'Observables · IntelCron',
+        title: 'Observables',
         loadComponent: () =>
           import('./features/observables/observables-page').then((m) => m.ObservablesPage),
         data: { heading: 'Observables' },
       },
       {
         path: 'connectors',
-        title: 'Connectors · IntelCron',
+        title: 'Connectors',
         canActivate: [notViewerGuard],
         loadComponent: () =>
           import('./features/connectors/connectors-page').then((m) => m.ConnectorsPage),
@@ -153,14 +153,14 @@ export const routes: Routes = [
       { path: 'settings', pathMatch: 'full', redirectTo: 'settings/users' },
       {
         path: 'settings/users',
-        title: 'Users · Settings · IntelCron',
+        title: 'Users · Settings',
         canActivate: [adminGuard],
         loadComponent: () => import('./features/settings/users-page').then((m) => m.UsersPage),
         data: { heading: 'Settings' },
       },
       {
         path: 'settings/channels',
-        title: 'Channels · Settings · IntelCron',
+        title: 'Channels · Settings',
         canActivate: [adminGuard],
         loadComponent: () =>
           import('./features/settings/channels-page').then((m) => m.ChannelsPage),

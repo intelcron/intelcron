@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideExternalLink } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
+import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { OrgObservablesApi } from '../../data-access/org-observables-api';
 import { OBSERVABLE_TYPE_LABELS, type ObservableType } from '../../mock/query-detail';
@@ -20,15 +21,15 @@ export interface ObservableRef {
 
 /**
  * Side panel with one Observable's details across the Organization: when it was first seen and last observed, its
- * Connectors and which Queries found it (first / last seen and how often per Query, with links, and a link to the
- * Observable's page on the Query's platform where the API gives one). Deleted Queries are
+ * Connectors, links to its page on each enabled Connector's platform that has one (whichever Queries found it), and
+ * which Queries found it (first / last seen and how often per Query, with links). Deleted Queries are
  * still listed, faded and without a link (docs/PRODUCT.md: Query); they do not count for the Observable. Shared by the
  * Observables overview, a Query's and a Unified view's Observables tab: the Observable (null = closed) in, it loads
  * the sightings itself (GET /observable-sightings), `closed` out.
  */
 @Component({
   selector: 'app-observable-details-sheet',
-  imports: [DatePipe, NgIcon, RouterLink, HlmBadgeImports, HlmSheetImports],
+  imports: [DatePipe, NgIcon, RouterLink, HlmBadgeImports, HlmButtonImports, HlmSheetImports],
   providers: [provideIcons({ lucideExternalLink })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -81,6 +82,33 @@ export interface ObservableRef {
               </dl>
             }
 
+            @if (sightings()?.platformLinks; as links) {
+              @if (links.length) {
+                <section aria-labelledby="observable-platforms-title" class="space-y-2">
+                  <h4 id="observable-platforms-title" class="text-sm font-medium">Open in</h4>
+                  <ul class="flex flex-wrap gap-2">
+                    @for (l of links; track l.connector) {
+                      <li>
+                        <a
+                          hlmBtn
+                          variant="outline"
+                          size="sm"
+                          [href]="l.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          data-platform-link
+                        >
+                          <ng-icon name="lucideExternalLink" aria-hidden="true" />{{
+                            connectorLabels[l.connector]
+                          }}<span class="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            }
+
             <section aria-labelledby="observable-queries-title" class="space-y-2">
               <h4 id="observable-queries-title" class="text-sm font-medium">Found by Queries</h4>
               @if (failed()) {
@@ -113,20 +141,6 @@ export interface ObservableRef {
                             class="truncate text-sm font-medium underline-offset-4 hover:underline"
                             >{{ q.name }}</a
                           >
-                        }
-                        @if (q.platformUrl; as url) {
-                          <a
-                            [href]="url"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-muted-foreground hover:text-foreground ms-auto inline-flex shrink-0 items-center gap-1 text-xs underline-offset-4 hover:underline"
-                            data-platform-link
-                          >
-                            <ng-icon name="lucideExternalLink" aria-hidden="true" />Open in
-                            {{ connectorLabels[q.connector] }}<span class="sr-only">
-                              (opens in a new tab)</span
-                            >
-                          </a>
                         }
                       </div>
                       @if (q.falsePositive; as m) {

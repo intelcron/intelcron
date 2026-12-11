@@ -72,17 +72,14 @@ proxy) and set `INTELCRON_PUBLIC_URL` in `.env` to that address.
 Upcoming changes on the way to the first beta:
 
 - [X] Exporting of observables to CSV.
+- [X] Add the VirusTotal Intelligence search connector.
 - [ ] Alert query owners when a query reaches its "max results".
-- [ ] Add a "history" tab on the query detail page too see who made what changes to a query.
 - [ ] Add alerting to Unified Views.
-- [ ] Add the VirusTotal Intelligence search connector.
-- [ ] Add the LeakIx search connector.
+- [ ] Asset Management: manage your organization's assets (such as IP addresses and URLs) and receive alerts when observables match them.
+- [ ] Add a "history" tab on the query detail page too see who made what changes to a query.
 - [ ] Add integration for exporting observables to OpenCTI and possibly marking them as indicators.
-- [ ] Asset Management: manage your organization's assets (such as IP addresses and URLs) and receive alerts when
-  observables match them.
 - [ ] Manage folders.
 - [ ] Manage labels.
-
 
 
 ## Screenshots

@@ -58,7 +58,7 @@ import { ROLE_LABELS, signInMethodsText, STATUS_LABELS } from './user-labels';
       <div hlmCardHeader>
         <h2 hlmCardTitle id="users-title">Users</h2>
         <p hlmCardDescription>
-          Who can use IntelCron, and with which role. Users are deactivated, never deleted.
+          Who can use {{ appName() }}, and with which role. Users are deactivated, never deleted.
         </p>
         <div hlmCardAction>
           <button hlmBtn size="sm" type="button" (click)="inviteDialog().open()">
@@ -222,6 +222,7 @@ import { ROLE_LABELS, signInMethodsText, STATUS_LABELS } from './user-labels';
 export class UsersPage {
   protected readonly api = inject(UsersApi);
   private readonly auth = inject(AuthService);
+  protected readonly appName = this.auth.appName;
   private readonly router = inject(Router);
 
   protected readonly inviteDialog = viewChild.required(InviteUserDialog);

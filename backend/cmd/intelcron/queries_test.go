@@ -137,11 +137,11 @@ func TestQueriesAndFolders(t *testing.T) {
 		t.Fatalf("create Query: %d %v", resp.StatusCode, s7)
 	}
 	resp, body = analyst.do(http.MethodPost, "/queries", map[string]any{
-		"name": "too many", "connector": "shodan", "query": "port:102", "maxResults": 20000,
+		"name": "too many", "connector": "shodan", "query": "port:102", "maxResults": 100001,
 		"schedule": map[string]string{"kind": "preset", "value": "daily"},
 	})
 	if resp.StatusCode != http.StatusBadRequest || !strings.Contains(toJSON(body), `"pointer":"/maxResults"`) {
-		t.Errorf("Max results above 10,000: %d %v", resp.StatusCode, body)
+		t.Errorf("Max results above 100,000: %d %v", resp.StatusCode, body)
 	}
 	resp, _ = admin.do(http.MethodPost, "/queries", map[string]any{
 		"name": "Danfoss AK-SM", "connector": "shodan", "query": `http.title:"Danfoss"`, "status": "paused",
@@ -539,12 +539,45 @@ func TestQueriesAndFolders(t *testing.T) {
 		seen["queries"].([]any)[0].(map[string]any)["name"] != "Danfoss AK-SM" {
 		t.Errorf("sightings: %d %v", resp.StatusCode, seen)
 	}
-	// Each Query links the Observable to its page on the Query's platform (both are on Shodan).
-	for _, q := range seen["queries"].([]any) {
-		if u := q.(map[string]any)["platformUrl"]; u != "https://www.shodan.io/host/198.51.100.7" {
-			t.Errorf("platform link of %v: %v", q.(map[string]any)["name"], u)
+	// The Observable links to its page on every enabled platform that has one, whichever Queries found it (both
+	// are on Shodan); a disabled Connector is left out.
+	links := func(seen map[string]any) string {
+		var out []string
+		for _, l := range seen["platformLinks"].([]any) {
+			m := l.(map[string]any)
+			out = append(out, fmt.Sprintf("%s %s", m["connector"], m["url"]))
+		}
+		return strings.Join(out, ", ")
+	}
+	const allLinks = "shodan https://www.shodan.io/host/198.51.100.7, " +
+		"censys https://platform.censys.io/hosts/198.51.100.7, urlscan https://urlscan.io/ip/198.51.100.7, " +
+		"virustotal https://www.virustotal.com/gui/ip-address/198.51.100.7"
+	if got := links(seen); got != allLinks {
+		t.Errorf("platform links: %s", got)
+	}
+	setEnabled := func(id string, on bool) {
+		t.Helper()
+		if resp, _ := admin.do(
+			http.MethodPatch,
+			"/connectors/"+id,
+			map[string]bool{"enabled": on},
+		); resp.StatusCode != http.StatusOK {
+			t.Fatalf("switch %s to %v: %d", id, on, resp.StatusCode)
 		}
 	}
+	setEnabled("censys", false)
+	_, seen = viewer.do(http.MethodGet, "/observable-sightings?type=ip&value=198.51.100.7", nil)
+	if got := links(
+		seen,
+	); got != strings.Replace(
+		allLinks,
+		"censys https://platform.censys.io/hosts/198.51.100.7, ",
+		"",
+		1,
+	) {
+		t.Errorf("platform links with Censys disabled: %s", got)
+	}
+	setEnabled("censys", true)
 	resp, _ = viewer.do(http.MethodGet, "/observable-sightings?type=ip&value=203.0.113.99", nil)
 	if resp.StatusCode != http.StatusNotFound {
 		t.Errorf("sightings of an unknown Observable: %d", resp.StatusCode)
@@ -991,10 +1024,10 @@ func TestQueriesAndFolders(t *testing.T) {
 	var flags []string
 	for _, q := range seen["queries"].([]any) {
 		m := q.(map[string]any)
-		flags = append(flags, fmt.Sprintf("%s %v %v", m["name"], m["deleted"], m["platformUrl"] != nil))
+		flags = append(flags, fmt.Sprintf("%s %v", m["name"], m["deleted"]))
 	}
 	slices.Sort(flags)
-	if strings.Join(flags, ", ") != "Danfoss AK-SM true false, S7 (NL, renamed) false true" {
+	if strings.Join(flags, ", ") != "Danfoss AK-SM true, S7 (NL, renamed) false" {
 		t.Errorf("side panel Queries: %v", flags)
 	}
 }

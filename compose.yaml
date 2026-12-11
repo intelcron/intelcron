@@ -48,6 +48,9 @@ services:
       INTELCRON_CLICKHOUSE_DATABASE: ${INTELCRON_CLICKHOUSE_DATABASE:-intelcron}
       INTELCRON_CLICKHOUSE_CLUSTER: ${INTELCRON_CLICKHOUSE_CLUSTER:-}
       INTELCRON_PUBLIC_URL: ${INTELCRON_PUBLIC_URL:-http://localhost:8080}
+      # Your own name for this instance (optional, at most 64 characters): shown instead of IntelCron, without
+      # the logo, in the sidebar, on the sign-in page, in tab titles and in Channel test messages.
+      INTELCRON_APP_NAME: ${INTELCRON_APP_NAME:-}
       INTELCRON_SECURE_COOKIES: ${INTELCRON_SECURE_COOKIES:-true}
       # Single sign-on (optional, ADR-0010): set the issuer, client id and secret of your identity provider and
       # register <INTELCRON_PUBLIC_URL>/api/v1/sessions/oidc/callback as its redirect URI.

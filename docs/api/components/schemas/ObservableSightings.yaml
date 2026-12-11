@@ -1,6 +1,6 @@
 type: object
 description: An Observable and the Queries that found it.
-required: [type, value, firstSeen, lastSeen, queries]
+required: [type, value, firstSeen, lastSeen, queries, platformLinks]
 properties:
   type:
     $ref: ./ObservableType.yaml
@@ -44,9 +44,17 @@ properties:
             Observable's Queries, Found in or the Connector and Label facets.
         falsePositive:
           $ref: ./FalsePositiveMark.yaml
-        platformUrl:
+  platformLinks:
+    type: array
+    description: >-
+      The Observable's page on each enabled Connector's platform that has one for its type (e.g. its host on Shodan,
+      its report on VirusTotal), whichever Queries found it; in the Connectors' display order.
+    items:
+      type: object
+      required: [connector, url]
+      properties:
+        connector:
+          $ref: ./ConnectorId.yaml
+        url:
           type: string
           format: uri
-          description: >-
-            The Observable's page on the Query's platform (e.g. its host on Shodan, or the urlscan scan it was last
-            seen in); absent when the platform has no page for this Observable type, or for a deleted Query.

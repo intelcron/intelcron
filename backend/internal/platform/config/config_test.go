@@ -36,7 +36,8 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.HTTPAddr != ":8080" || cfg.LogFormat != "json" || cfg.LogLevel != slog.LevelInfo ||
 		cfg.ShutdownTimeout != 15*time.Second ||
 		cfg.PublicURL != "http://localhost:8080" ||
-		!cfg.SecureCookies {
+		!cfg.SecureCookies ||
+		cfg.AppName != "" {
 		t.Errorf("unexpected defaults: %+v", cfg)
 	}
 }
@@ -327,6 +328,22 @@ func TestLoadDatabases(t *testing.T) {
 		}))
 		if err != nil || s.Port != c.port {
 			t.Errorf("%s, secure %s: port %d (%v), want %d", c.protocol, c.secure, s.Port, err, c.port)
+		}
+	}
+}
+
+func TestLoadAppName(t *testing.T) {
+	cfg, err := Load(env(map[string]string{"INTELCRON_APP_NAME": "  Acme Exposure Watch  "}))
+	if err != nil || cfg.AppName != "Acme Exposure Watch" {
+		t.Errorf("AppName = %q, %v", cfg.AppName, err)
+	}
+	if _, err = Load(env(map[string]string{"INTELCRON_APP_NAME": strings.Repeat("é", MaxAppNameLength)})); err != nil {
+		t.Errorf("64 characters (not bytes) are allowed: %v", err)
+	}
+	for _, bad := range []string{strings.Repeat("x", MaxAppNameLength+1), "Acme\nWatch"} {
+		if _, err := Load(env(map[string]string{"INTELCRON_APP_NAME": bad})); err == nil ||
+			!strings.Contains(err.Error(), "INTELCRON_APP_NAME") {
+			t.Errorf("%q: want an error, got %v", bad, err)
 		}
 	}
 }

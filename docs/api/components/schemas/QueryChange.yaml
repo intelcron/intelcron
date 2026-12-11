@@ -14,7 +14,7 @@ properties:
     description: Optional plain text (at most 2,000 characters, line breaks kept); trimmed, empty for none.
   query:
     type: string
-    maxLength: 2000
+    maxLength: 5000
   schedule:
     $ref: ./Schedule.yaml
   trackedTypes:
@@ -36,7 +36,7 @@ properties:
   maxResults:
     type: integer
     minimum: 1
-    maximum: 10000
+    maximum: 100000
   confidence:
     $ref: ./Confidence.yaml
   tlp:

@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.3](https://github.com/intelcron/intelcron/compare/v0.1.2...v0.1.3) (2026-12-10)
+## [0.1.3](https://github.com/intelcron/intelcron/compare/v0.1.2...v0.1.3) (2026-12-11)
 
 
 ### Bug Fixes
@@ -8,6 +8,8 @@
 * **deps:** bump @angular/cdk ([#2](https://github.com/intelcron/intelcron/issues/2)) ([7365a6a](https://github.com/intelcron/intelcron/commit/7365a6abc94cfecfeda117e1c0f7d0cf38da829b))
 * **deps:** bump github.com/pressly/goose/v3 ([#3](https://github.com/intelcron/intelcron/issues/3)) ([8eb1da7](https://github.com/intelcron/intelcron/commit/8eb1da7bf82f50b1f8e4a4fb741523b431fb749f))
 * **deps:** bump the npm group across 1 directory with 6 updates ([#7](https://github.com/intelcron/intelcron/issues/7)) ([5b34572](https://github.com/intelcron/intelcron/commit/5b345721f9d31cd9a095d2fd049864a39e03d362))
+* **deps:** bump the spartan group across 1 directory with 2 updates ([#6](https://github.com/intelcron/intelcron/issues/6)) ([7ab1594](https://github.com/intelcron/intelcron/commit/7ab159496613c192db27fe92bbdada50ebc134e2))
+* open observable in all platforms ([#19](https://github.com/intelcron/intelcron/issues/19)) ([3b24e21](https://github.com/intelcron/intelcron/commit/3b24e2167111e2b5b19a3752ad90b251f6ec1d49))
 
 ## [0.1.2](https://github.com/intelcron/intelcron/compare/v0.1.1...v0.1.2) (2026-12-09)
 

@@ -73,7 +73,7 @@ func TestRender(t *testing.T) {
 	) {
 		t.Errorf("Slack rows: %s", rows)
 	}
-	test := plain(domain.TestNotification("CTI alerts", "https://intelcron.example.org"))
+	test := plain(domain.TestNotification("CTI alerts", "https://intelcron.example.org", ""))
 	if strings.Contains(test, "tlp") || !strings.Contains(test, "“CTI alerts” works") {
 		t.Errorf("test message: %s", test)
 	}

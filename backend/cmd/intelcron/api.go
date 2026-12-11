@@ -124,6 +124,7 @@ func newIdentity(
 		SecureCookies:       cfg.SecureCookies,
 		TrustedProxies:      cfg.TrustedProxies,
 		PublicURL:           cfg.PublicURL,
+		AppName:             cfg.AppName,
 		SSO:                 sso,
 		Log:                 log,
 	}, nil
@@ -268,6 +269,7 @@ func newAlerting(pool *pgxpool.Pool, get monitoringquery.GetQuery, cfg config.Co
 			Integrations: integrations,
 			Senders:      newSenders(cfg),
 			PublicURL:    strings.TrimRight(cfg.PublicURL, "/"),
+			AppName:      cfg.AppName,
 		},
 		Channels:      alertingquery.ListChannels{Store: store},
 		NewChannel:    alertingcmd.CreateChannel{Store: store},
@@ -373,8 +375,9 @@ func newIntel(b backends, monitoring monitoringports.HTTP) (intelports.HTTP, err
 		},
 		Sightings: intelquery.GetObservableSightings{
 			Queries: directory, Store: intelch.NewOrgObservables(ch), Marks: marks,
-			Names: userNames{query.UserNames{Store: identitypg.New(pool)}},
-			Links: newConnectors(b.cfg, b.log).links(),
+			Names:      userNames{query.UserNames{Store: identitypg.New(pool)}},
+			Links:      newConnectors(b.cfg, b.log).links(),
+			Connectors: connectorStates{collectionquery.ConnectorStates{Store: collectionpg.New(pool)}},
 		},
 		ViewObservables: intelquery.ListViewObservables{
 			Views: intelViews{view},

@@ -69,6 +69,22 @@ const (
 	maxLimiterWait = 2 * time.Minute
 )
 
+// A fetch's deadline grows with the pages its Max results can take (FetchTimeout): every page waits for its slot in
+// the shared rate limit (one call a second on most platforms, shared with other Runs), so 1,000 pages take well over
+// River's 10-minute job timeout, which is off for fetch_run (ports.FetchRunWorker).
+const (
+	fetchTimeoutBase    = 10 * time.Minute
+	fetchTimeoutPerPage = 15 * time.Second
+	resultsPerPage      = 100
+)
+
+// FetchTimeout is how long one fetch of a Run with maxResults may take before the Run fails: 10 minutes plus 15
+// seconds per page of 100 Results (about 4 hours 20 minutes at 100,000).
+func FetchTimeout(maxResults int) time.Duration {
+	pages := (max(maxResults, 1) + resultsPerPage - 1) / resultsPerPage
+	return fetchTimeoutBase + time.Duration(pages)*fetchTimeoutPerPage
+}
+
 // FetchRun fetches a queued Run's pages (docs/design/run-pipeline.md §2): through the shared rate limit, with
 // the author's API key, one ClickHouse insert and one checkpoint per page, up to the Query's Max results. A
 // page that keeps failing after its retries ends the Run as failed (partial when earlier pages arrived); an
@@ -129,14 +145,34 @@ func (c FetchRun) Handle(ctx context.Context, runID string) error {
 		before = c.quota(ctx, connector, key.Key)
 	}
 
+	limit := FetchTimeout(t.MaxResults)
+	fetchCtx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	// timedOut fails the Run at page once its deadline passed; the Run is recorded with ctx, which has none.
+	timedOut := func(page int) error {
+		return c.Runs.FailRun(ctx, runID, FetchFailure{
+			Partial:    page > 1,
+			FailedPage: page,
+			Reason: fmt.Sprintf(
+				"page %d: the fetch took longer than its limit of %s",
+				page,
+				limit.Round(time.Minute),
+			),
+			QuotaUsed: c.used(ctx, connector, key.Key, before, page-1),
+		})
+	}
+
 	results, done, cursor := t.Results, t.PagesDone, t.Cursor
 	var total *int
 	capped := false
 	// After an interrupted fetch, an empty cursor means its last checkpoint was the last page.
 	for page := done + 1; results < t.MaxResults && (done == 0 || cursor != ""); page++ {
-		p, err := c.fetchPage(ctx, searcher, connector, key.Key, t.QueryString, cursor)
+		p, err := c.fetchPage(fetchCtx, searcher, connector, key.Key, t.QueryString, cursor)
 		if errors.Is(err, context.Canceled) || errors.Is(ctx.Err(), context.Canceled) {
 			return context.Canceled // shutting down: retried later, continues after the checkpoint
+		}
+		if err != nil && errors.Is(fetchCtx.Err(), context.DeadlineExceeded) {
+			return timedOut(page)
 		}
 		if err != nil {
 			return c.Runs.FailRun(ctx, runID, FetchFailure{
@@ -153,15 +189,21 @@ func (c FetchRun) Handle(ctx context.Context, runID string) error {
 			rows, capped = rows[:room], true
 		}
 		if len(rows) > 0 {
-			if err := c.Raw.InsertPage(ctx, RawPage{
+			if err := c.Raw.InsertPage(fetchCtx, RawPage{
 				OrgID: t.OrgID, QueryID: t.QueryID, RunID: runID, Connector: t.Connector, Schema: p.Schema,
 				Page: page, FetchedAt: c.Now(), Results: rows,
 			}); err != nil {
+				if errors.Is(fetchCtx.Err(), context.DeadlineExceeded) {
+					return timedOut(page)
+				}
 				return err
 			}
 		}
 		results += len(rows)
-		if err := c.Runs.Checkpoint(ctx, runID, page, results, p.Next); err != nil {
+		if err := c.Runs.Checkpoint(fetchCtx, runID, page, results, p.Next); err != nil {
+			if errors.Is(fetchCtx.Err(), context.DeadlineExceeded) {
+				return timedOut(page) // the page is stored but not checkpointed: the extractor skips a repeat
+			}
 			return err
 		}
 		done, cursor = page, p.Next

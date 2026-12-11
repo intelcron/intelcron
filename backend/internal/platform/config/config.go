@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/intelcron/intelcron/internal/platform/database"
 )
@@ -49,6 +51,9 @@ type Config struct {
 	Postgres database.Postgres
 	// ClickHouse is how to reach ClickHouse (INTELCRON_CLICKHOUSE_*; ADR-0005).
 	ClickHouse database.ClickHouse
+	// AppName is the name the UI shows instead of "IntelCron", without the logo, and Channel test messages use
+	// (INTELCRON_APP_NAME, at most 64 characters). Empty (the default): IntelCron with its logo.
+	AppName string
 	// PublicURL is where users reach IntelCron, used in links such as password setup links
 	// (INTELCRON_PUBLIC_URL, default http://localhost:8080).
 	PublicURL string
@@ -208,6 +213,10 @@ func Load(getenv func(string) string) (Config, error) {
 	if err != nil {
 		errs = append(errs, err)
 	}
+	cfg.AppName = get("INTELCRON_APP_NAME", "")
+	if err := checkAppName(cfg.AppName); err != nil {
+		errs = append(errs, fmt.Errorf("INTELCRON_APP_NAME: %w", err))
+	}
 	cfg.LocalSignIn = get("INTELCRON_LOCAL_SIGNIN", "on")
 	switch {
 	case cfg.LocalSignIn != "on" && cfg.LocalSignIn != "admins":
@@ -261,6 +270,21 @@ func ParsePrefixes(s string) ([]netip.Prefix, error) {
 func isHTTPURL(s string) bool {
 	u, err := url.Parse(s)
 	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
+}
+
+// MaxAppNameLength is the most characters INTELCRON_APP_NAME may have: it fits the sidebar header and a tab title.
+const MaxAppNameLength = 64
+
+// checkAppName refuses a name that is too long or holds control characters (line breaks, tabs), which the UI and
+// message titles cannot show.
+func checkAppName(name string) error {
+	if n := utf8.RuneCountInString(name); n > MaxAppNameLength {
+		return fmt.Errorf("%d characters, at most %d", n, MaxAppNameLength)
+	}
+	if strings.ContainsFunc(name, unicode.IsControl) {
+		return errors.New("must not contain control characters such as line breaks")
+	}
+	return nil
 }
 
 // readOIDC reads INTELCRON_OIDC_*; without an issuer single sign-on is off and the rest is not checked.

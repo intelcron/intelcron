@@ -2,6 +2,7 @@ package ports
 
 import (
 	"context"
+	"time"
 
 	"github.com/riverqueue/river"
 
@@ -14,6 +15,10 @@ type FetchRunWorker struct {
 	river.WorkerDefaults[jobs.FetchRunArgs]
 	Fetch command.FetchRun
 }
+
+// Timeout implements river.Worker: none from River, as the fetch sets its own deadline from the Query's Max
+// results (command.FetchTimeout); River's 10-minute default would end a Run of many pages halfway.
+func (FetchRunWorker) Timeout(*river.Job[jobs.FetchRunArgs]) time.Duration { return -1 }
 
 // Work implements river.Worker. An error retries the job, which continues after the last checkpoint.
 func (w FetchRunWorker) Work(ctx context.Context, job *river.Job[jobs.FetchRunArgs]) error {

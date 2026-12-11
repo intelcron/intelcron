@@ -179,7 +179,7 @@ type ResultSample struct {
 
 // Test search rules (ADR-0009).
 const (
-	MaxQueryLength          = 2000
+	MaxQueryLength          = 5000
 	MaxIdempotencyKeyLength = 255
 )
 

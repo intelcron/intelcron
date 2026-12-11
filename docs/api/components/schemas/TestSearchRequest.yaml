@@ -4,4 +4,4 @@ properties:
   query:
     type: string
     description: The query string in the platform's own syntax.
-    maxLength: 2000
+    maxLength: 5000

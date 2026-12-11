@@ -176,6 +176,27 @@ describe('Create Query page', () => {
     expect(page().querySelector('aside [role="progressbar"]')).toBeNull();
   });
 
+  it('accepts Max results up to 100,000 (1,000 pages per Run)', async () => {
+    await open('/queries/new');
+    const hint = () => byId('query-max-results-hint').textContent?.replace(/\s+/g, ' ') ?? '';
+    await setValue('query-max-results', '100000');
+    expect(hint()).toContain('1000 pages of 100 per Run.');
+    expect(byId('query-max-results').getAttribute('aria-invalid')).toBeNull();
+    await setValue('query-max-results', '100001');
+    expect(hint()).toContain('Max results is a whole number from 1 to 100,000.');
+    expect(byId('query-max-results').getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('accepts a query string of up to 5,000 characters', async () => {
+    await open('/queries/new');
+    await setValue('query-string', 'x'.repeat(5000));
+    expect(page().textContent).not.toContain('at most 5,000 characters');
+    await setValue('query-string', 'x'.repeat(5001));
+    expect(byId('query-string-error').textContent).toContain(
+      'A query string has at most 5,000 characters.',
+    );
+  });
+
   it('validates name and query string, focusing the first problem', async () => {
     await open('/queries/new');
     button('Create Query')?.click();

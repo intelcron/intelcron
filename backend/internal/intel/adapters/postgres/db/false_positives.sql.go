@@ -35,7 +35,8 @@ type ChangesAfterRow struct {
 	ChangedAt       pgtype.Timestamptz
 }
 
-// All changes in id order (UUIDv7, so oldest first), for copying the marks to ClickHouse in pages.
+// All changes in id order, for copying the marks to ClickHouse in pages (each change carries its own version, so
+// the order does not matter).
 func (q *Queries) ChangesAfter(ctx context.Context, arg ChangesAfterParams) ([]ChangesAfterRow, error) {
 	rows, err := q.db.Query(ctx, changesAfter, arg.After, arg.PageSize)
 	if err != nil {

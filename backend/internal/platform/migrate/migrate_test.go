@@ -21,9 +21,10 @@ import (
 	"github.com/intelcron/intelcron/migrations"
 )
 
-// Same image versions as compose.dev.yaml.
+// PostgreSQL is the oldest supported version (ADR-0019), so the tests catch a feature it lacks; ClickHouse is the
+// version in compose.dev.yaml.
 const (
-	postgresImage   = "postgres:18.7"
+	postgresImage   = "postgres:15.20"
 	clickhouseImage = "clickhouse/clickhouse-server:26.8.46.6"
 )
 

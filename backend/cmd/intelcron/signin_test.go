@@ -236,7 +236,8 @@ func startAPI(ctx context.Context, t *testing.T, cfg config.Config) (*pgxpool.Po
 // while the API and the migrations use the native one, so both are tested end to end.
 func startStack(ctx context.Context, t *testing.T, cfg config.Config) (*pgxpool.Pool, string, database.ClickHouse) {
 	t.Helper()
-	pg, err := tcpostgres.Run(ctx, "postgres:18.7", tcpostgres.WithDatabase("intelcron"),
+	// The oldest supported PostgreSQL (ADR-0019), so the tests catch a feature it lacks.
+	pg, err := tcpostgres.Run(ctx, "postgres:15.20", tcpostgres.WithDatabase("intelcron"),
 		tcpostgres.WithUsername("intelcron"), tcpostgres.WithPassword("intelcron"), tcpostgres.BasicWaitStrategies())
 	testcontainers.CleanupContainer(t, pg)
 	if err != nil {

@@ -8,6 +8,8 @@ name: Image
 on:
   push:
     branches: [main]
+    # A release commit changes only these (release-please); the release image is built by release-please.yml.
+    paths-ignore: [CHANGELOG.md, .release-please-manifest.json]
   workflow_call:
     inputs:
       version:

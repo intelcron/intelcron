@@ -21,8 +21,46 @@ env:
   TASK_VERSION: v3.54.0
 
 jobs:
+  # Release PRs and release commits change only the changelog and the version (release-please), on code that already
+  # passed. The checks below then skip, which counts as passed for required checks, instead of running again.
+  # They run whenever this job does not say "release only", also when it fails, so an error never skips them.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      release_only: ${{ steps.files.outputs.release_only }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: files
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        # pull_request checks out the merge commit, whose first parent is the base branch. A push compares with the
+        # commit before it. workflow_dispatch (the release PR) compares with where its branch left main.
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+          elif [ "$EVENT" = push ] && [ -n "${BEFORE//0/}" ]; then
+            files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          else
+            files=$(git diff --name-only origin/main...HEAD)
+          fi
+          release_only=false
+          if [ -n "$files" ] && ! printf '%s\n' "$files" | grep -qvxE 'CHANGELOG\.md|\.release-please-manifest\.json'; then
+            release_only=true
+          fi
+          printf 'Changed files:\n%s\n' "$files"
+          echo "release_only=$release_only" >> "$GITHUB_OUTPUT"
+
   generated:
     name: Spec lint and generated code
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.release_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -49,6 +87,8 @@ jobs:
 
   frontend:
     name: Frontend
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.release_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -72,6 +112,8 @@ jobs:
 
   backend:
     name: Backend
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.release_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -86,11 +128,35 @@ jobs:
             backend/go.sum
             backend/go.tool.sum
       - run: go install "github.com/go-task/task/v3/cmd/task@${TASK_VERSION}"
-      # fmt, vet, golangci-lint, tests incl. the testcontainers integration tests (Docker on the runner), build.
-      - run: task check:backend
+      # fmt, vet, golangci-lint, build, and the tests apart from the end-to-end ones (incl. testcontainers: Docker
+      # on the runner).
+      - run: task check:backend:main
+
+  backend-e2e:
+    name: Backend end-to-end
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.release_only != 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: |
+            backend/go.sum
+            backend/go.tool.sum
+      - run: go install "github.com/go-task/task/v3/cmd/task@${TASK_VERSION}"
+      # cmd/intelcron: API and workers on real PostgreSQL and ClickHouse (testcontainers), in parallel with Backend.
+      - run: task check:backend:e2e
 
   govulncheck:
     name: govulncheck
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.release_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -109,6 +175,8 @@ jobs:
 
   actionlint:
     name: actionlint
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.release_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -144,14 +144,27 @@ tasks:
 
   check:backend:
     desc: gofmt/goimports, go vet, golangci-lint, tests (incl. testcontainers; needs Docker) and build
+    cmds:
+      - task: check:backend:main
+      - task: check:backend:e2e
+
+  # CI runs these two as parallel jobs; the end-to-end tests take most of the time.
+  check:backend:main:
+    desc: gofmt/goimports, go vet, golangci-lint, build and every test except the end-to-end tests
     dir: backend
     cmds:
       - "{{.GOLANGCI}} fmt --diff"
       - go vet ./...
       - "{{.GOLANGCI}} run ./..."
-      # -p 1: testcontainers' reaper can race when two packages start containers at the same moment.
-      - go test -p 1 ./...
       - go build -o /dev/null ./cmd/intelcron
+      # -p 1: testcontainers' reaper can race when two packages start containers at the same moment.
+      - go test -p 1 $(go list ./... | grep -v '/cmd/intelcron$')
+
+  check:backend:e2e:
+    desc: The end-to-end tests in cmd/intelcron (API and workers on real PostgreSQL and ClickHouse; needs Docker)
+    dir: backend
+    cmds:
+      - go test ./cmd/intelcron
 
   bench:overview:
     desc: Time the Observables overview at 10 million Observables on the dev ClickHouse (ADR-0013 target under 1 s; run `task up` first)

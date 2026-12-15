@@ -4,8 +4,11 @@ name: CodeQL
 
 on:
   pull_request:
+    # Release PRs and release commits change only these files (release-please): no code to analyze.
+    paths-ignore: [CHANGELOG.md, .release-please-manifest.json]
   push:
     branches: [main]
+    paths-ignore: [CHANGELOG.md, .release-please-manifest.json]
   schedule:
     - cron: "23 4 * * 1" # weekly, for newly published queries
 

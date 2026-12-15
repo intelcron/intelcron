@@ -5,6 +5,23 @@
 
 -- +goose Up
 
+-- uuidv7() is built in from PostgreSQL 18; PostgreSQL 15 to 17 get this stand-in (ADR-0019). It sets the first
+-- 48 bits of a random version 4 UUID to the Unix time in milliseconds and the version to 7. Unlike the built-in
+-- one it is not ordered within one millisecond, which a primary key does not need.
+-- +goose StatementBegin
+DO $do$
+BEGIN
+    IF to_regprocedure('uuidv7()') IS NULL THEN
+        CREATE FUNCTION uuidv7() RETURNS uuid LANGUAGE sql VOLATILE PARALLEL SAFE AS $fn$
+            SELECT encode(set_bit(set_bit(overlay(uuid_send(gen_random_uuid())
+                PLACING substring(int8send(floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint) FROM 3)
+                FROM 1 FOR 6), 52, 1), 53, 1), 'hex')::uuid
+        $fn$;
+    END IF;
+END
+$do$;
+-- +goose StatementEnd
+
 -- Organizations: the tenant (docs/PRODUCT.md).
 CREATE TABLE organizations (
     id         uuid        PRIMARY KEY DEFAULT uuidv7(),
@@ -461,3 +478,13 @@ DROP TABLE password_setup_tokens;
 DROP TABLE sessions;
 DROP TABLE users;
 DROP TABLE organizations;
+-- Drops the stand-in only; the built-in uuidv7() of PostgreSQL 18 lives in pg_catalog.
+-- +goose StatementBegin
+DO $do$
+BEGIN
+    IF (SELECT pronamespace <> 'pg_catalog'::regnamespace FROM pg_proc WHERE oid = to_regprocedure('uuidv7()')) THEN
+        DROP FUNCTION uuidv7();
+    END IF;
+END
+$do$;
+-- +goose StatementEnd

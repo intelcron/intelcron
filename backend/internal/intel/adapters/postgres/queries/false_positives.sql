@@ -20,7 +20,8 @@ VALUES (@org_id, sqlc.narg(query_id), @observable_type, @observable_value, @acti
 RETURNING changed_at;
 
 -- name: ChangesAfter :many
--- All changes in id order (UUIDv7, so oldest first), for copying the marks to ClickHouse in pages.
+-- All changes in id order, for copying the marks to ClickHouse in pages (each change carries its own version, so
+-- the order does not matter).
 SELECT id, org_id, query_id, observable_type, observable_value, action, reason, changed_at
 FROM false_positive_changes
 WHERE id > @after

@@ -229,7 +229,7 @@ func (s Marks) change(
 	return out, err
 }
 
-// ChangesAfter implements command.MarkHistory: a page of all changes, oldest first, after the change with id
+// ChangesAfter implements command.MarkHistory: a page of all changes in id order, after the change with id
 // after ("" = from the start).
 func (s Marks) ChangesAfter(ctx context.Context, after string, limit int) ([]domain.MarkChange, string, error) {
 	var aid pgtype.UUID

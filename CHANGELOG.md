@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4](https://github.com/intelcron/intelcron/compare/v0.1.3...v0.1.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* pg 15 compatible ([#28](https://github.com/intelcron/intelcron/issues/28)) ([3f79227](https://github.com/intelcron/intelcron/commit/3f79227adc23c43422527843d1f52a2db3da0d4a))
+
 ## [0.1.3](https://github.com/intelcron/intelcron/compare/v0.1.2...v0.1.3) (2026-12-11)
 
 

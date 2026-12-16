@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5](https://github.com/intelcron/intelcron/compare/v0.1.4...v0.1.5) (2026-12-16)
+
+
+### Bug Fixes
+
+* ClickHouse cluster inserts with insert_quorum 'auto', without reading system.clusters ([#34](https://github.com/intelcron/intelcron/issues/34)) ([7faa10e](https://github.com/intelcron/intelcron/commit/7faa10e6ac088bf37c9504a6c63686d18c52b624))
+* parallel testing ([#30](https://github.com/intelcron/intelcron/issues/30)) ([611d9c8](https://github.com/intelcron/intelcron/commit/611d9c8249bdb557f58fbd35748f135b0e9adedb))
+
 ## [0.1.4](https://github.com/intelcron/intelcron/compare/v0.1.3...v0.1.4) (2026-12-15)
 
 

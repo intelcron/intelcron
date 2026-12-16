@@ -77,7 +77,7 @@ func OpenPostgres(ctx context.Context, s Postgres) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// OpenClickHouse returns a ClickHouse connection for s. On a cluster its inserts wait for every replica
+// OpenClickHouse returns a ClickHouse connection for s. On a cluster its inserts wait for a majority of the replicas
 // (ADR-0017).
 func OpenClickHouse(s ClickHouse) (driver.Conn, error) {
 	conn, err := clickhouse.Open(clickhouseOptions(s))
@@ -85,7 +85,7 @@ func OpenClickHouse(s ClickHouse) (driver.Conn, error) {
 		return nil, fmt.Errorf("open clickhouse: %w", err)
 	}
 	if s.Cluster != "" {
-		return &quorumConn{Conn: conn, cluster: s.Cluster}, nil
+		return quorumConn{Conn: conn}, nil
 	}
 	return conn, nil
 }

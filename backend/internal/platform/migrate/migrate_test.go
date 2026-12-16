@@ -3,7 +3,7 @@ package migrate_test
 import (
 	"context"
 	"database/sql"
-	"errors"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"strings"
@@ -15,6 +15,8 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	tcclickhouse "github.com/testcontainers/testcontainers-go/modules/clickhouse"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+	"github.com/testcontainers/testcontainers-go/network"
+	"golang.org/x/sync/errgroup"
 
 	"github.com/intelcron/intelcron/internal/platform/database"
 	"github.com/intelcron/intelcron/internal/platform/migrate"
@@ -224,9 +226,9 @@ func checkObservableState(ctx context.Context, t *testing.T, chDB *sql.DB) {
 	}
 }
 
-// TestClickHouseOnCluster applies the ClickHouse migrations twice on a one-node cluster (ADR-0017): every table,
+// TestClickHouseOnCluster applies the ClickHouse migrations twice on a two-replica cluster (ADR-0017): every table,
 // goose's version table too, is created ON CLUSTER with a Replicated engine, and an insert through
-// database.OpenClickHouse waits for the replicas. Needs Docker; skipped with -short.
+// database.OpenClickHouse waits for a majority of the replicas (here: both). Needs Docker; skipped with -short.
 func TestClickHouseOnCluster(t *testing.T) {
 	if testing.Short() {
 		t.Skip("needs Docker (testcontainers); skipped with -short")
@@ -234,18 +236,37 @@ func TestClickHouseOnCluster(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
 	defer cancel()
 
-	ch, err := tcclickhouse.Run(
-		ctx,
-		clickhouseImage,
-		tcclickhouse.WithDatabase("app_intelcron"),
-		tcclickhouse.WithUsername("intelcron"),
-		tcclickhouse.WithPassword("intelcron"),
-		tcclickhouse.WithConfigFile("testdata/cluster.xml"),
-	)
-	testcontainers.CleanupContainer(t, ch)
+	nw, err := network.New(ctx)
+	if err != nil {
+		t.Fatalf("create network: %v", err)
+	}
+	testcontainers.CleanupNetwork(t, nw)
+	nodes := make([]*tcclickhouse.ClickHouseContainer, 2)
+	var g errgroup.Group
+	for i := range nodes {
+		g.Go(func() error {
+			name := fmt.Sprintf("ch%d", i+1)
+			node, err := tcclickhouse.Run(
+				ctx,
+				clickhouseImage,
+				tcclickhouse.WithDatabase("app_intelcron"),
+				tcclickhouse.WithUsername("intelcron"),
+				tcclickhouse.WithPassword("intelcron"),
+				tcclickhouse.WithConfigFile(fmt.Sprintf("testdata/cluster-%d.xml", i+1)),
+				network.WithNetwork([]string{name}, nw),
+			)
+			nodes[i] = node
+			return err
+		})
+	}
+	err = g.Wait()
+	for _, node := range nodes {
+		testcontainers.CleanupContainer(t, node)
+	}
 	if err != nil {
 		t.Fatalf("start ClickHouse: %v", err)
 	}
+	ch := nodes[0]
 	host, err := ch.Host(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -296,7 +317,7 @@ func TestClickHouseOnCluster(t *testing.T) {
 		t.Errorf("goose version 1 applied %d times (err %v), want 1", applied, err)
 	}
 
-	// An insert with the quorum of all (here: one) replicas.
+	// An insert with the quorum of a majority of (here: both) replicas.
 	conn, err := database.OpenClickHouse(settings)
 	if err != nil {
 		t.Fatal(err)
@@ -323,11 +344,31 @@ func TestClickHouseOnCluster(t *testing.T) {
 		t.Errorf("false_positives: %d rows (err %v), want 1", marks, err)
 	}
 
-	// A cluster with another name is refused before anything is created.
+	// The same insert over the native protocol, which sends the quorum 'auto' as a string setting.
+	nativePort, err := ch.MappedPort(ctx, "9000/tcp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	native := settings
+	native.Protocol, native.Port = database.ProtocolNative, int(nativePort.Num())
+	nativeConn, err := database.OpenClickHouse(native)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = nativeConn.Close() }()
+	if err := nativeConn.Exec(
+		ctx,
+		`INSERT INTO false_positives (org_id, type, value, query_id, reason, removed, version)
+		VALUES ('019b0000-0000-7000-8000-000000000001', 'ip', '192.0.2.2',
+			'00000000-0000-0000-0000-000000000000', 'honeypot', 0, now64(3))`,
+	); err != nil {
+		t.Fatalf("native insert with quorum: %v", err)
+	}
+
+	// A cluster with another name is refused by ClickHouse at the first DDL ON CLUSTER (here: goose's version table).
 	other := settings
-	other.Cluster = "no_such_cluster"
-	var ce database.ClusterError
-	if err := migrate.ClickHouse(ctx, chDB, other, log); !errors.As(err, &ce) {
-		t.Errorf("unknown cluster: err = %v, want a ClusterError", err)
+	other.Cluster, other.Database = "no_such_cluster", "other_intelcron"
+	if err := migrate.ClickHouse(ctx, chDB, other, log); err == nil {
+		t.Error("unknown cluster: want error")
 	}
 }

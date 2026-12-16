@@ -15,7 +15,7 @@
 # Already running PostgreSQL or ClickHouse (managed or on-premise)? Remove that service and its depends_on entry
 # below and set the INTELCRON_POSTGRES_* / INTELCRON_CLICKHOUSE_* variables in .env to your instance (ADR-0005; all
 # of them in .env.example). A ClickHouse behind an HTTPS proxy: INTELCRON_CLICKHOUSE_PROTOCOL=http,
-# INTELCRON_CLICKHOUSE_SECURE=true; a one-shard ClickHouse cluster: INTELCRON_CLICKHOUSE_CLUSTER (ADR-0017).
+# INTELCRON_CLICKHOUSE_SECURE=true; a one-shard ClickHouse cluster (two or more replicas): INTELCRON_CLICKHOUSE_CLUSTER (ADR-0017).
 # Sizing: about 8 GB RAM for the whole stack with the bundled databases.
 name: intelcron
 

@@ -82,10 +82,7 @@ func ClickHouse(ctx context.Context, db *sql.DB, s database.ClickHouse, log *slo
 	if err != nil {
 		return fmt.Errorf("clickhouse migrations: %w", err)
 	}
-	ctx, err = database.WithQuorum(ctx, db, s)
-	if err != nil {
-		return fmt.Errorf("clickhouse migrations: %w", err)
-	}
+	ctx = database.WithQuorum(ctx, s)
 	return gooseUp(ctx, goose.DialectCustom, db, files, "clickhouse", log, goose.WithStore(store))
 }
 

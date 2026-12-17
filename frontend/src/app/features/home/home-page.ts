@@ -145,7 +145,8 @@ export class HomePage {
     Math.round((this.stats.quota.used / this.stats.quota.budget) * 100),
   );
 
-  protected readonly connector = signal<ConnectorId>('shodan');
+  /** Censys is chosen first. */
+  protected readonly connector = signal<ConnectorId>('censys');
   protected readonly query = signal('');
   protected readonly search = new TestSearchState();
 

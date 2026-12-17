@@ -422,6 +422,10 @@ describe('Connectors page', () => {
     await harness.navigateByUrl('/');
     await stable();
     const home = el().querySelector('app-home-page') as HTMLElement;
+    [...home.querySelectorAll<HTMLButtonElement>('app-connector-toggle button')]
+      .find((b) => b.textContent?.trim() === 'Shodan')
+      ?.click();
+    await stable();
     const textarea = home.querySelector('textarea') as HTMLTextAreaElement;
     textarea.value = 'port:102';
     textarea.dispatchEvent(new Event('input'));

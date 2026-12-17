@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/intelcron/intelcron/compare/v0.1.5...v0.1.6) (2026-12-17)
+
+
+### Features
+
+* Shared url state ([#35](https://github.com/intelcron/intelcron/issues/35)) ([e02bf8e](https://github.com/intelcron/intelcron/commit/e02bf8e6db2d6f1b622b00ef1fc2661704fca690))
+
 ## [0.1.5](https://github.com/intelcron/intelcron/compare/v0.1.4...v0.1.5) (2026-12-16)
 
 

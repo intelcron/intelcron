@@ -174,7 +174,8 @@ describe('Queries overview page', () => {
   it('opens the Query page from the name link or a click anywhere on the row', async () => {
     await open('/queries');
     rows()[1].querySelector<HTMLElement>('td:nth-child(3)')?.click();
-    for (let i = 0; i < 50 && TestBed.inject(Router).url === '/queries'; i++) {
+    // The Query page is lazy-loaded: loading its chunk can take a while on a cold run.
+    for (let i = 0; i < 500 && TestBed.inject(Router).url === '/queries'; i++) {
       await tick();
     }
     expect(TestBed.inject(Router).url).toBe(`/queries/${S7_QUERY.id}/overview`);

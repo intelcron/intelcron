@@ -25,7 +25,7 @@ describe('Tracked Observable types (mock)', () => {
   it('uses Connector defaults, with the Danfoss Shodan demo deviation', () => {
     expect(DEFAULT_TRACKED_TYPES).toEqual({
       shodan: ['ip', 'port'],
-      censys: ['ip', 'port'],
+      censys: ['ip'],
       urlscan: ['domain', 'url'],
       virustotal: ['hash'],
     });

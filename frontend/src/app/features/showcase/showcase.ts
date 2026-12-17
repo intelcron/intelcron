@@ -6,6 +6,7 @@ import { toast } from '@spartan-ng/brain/sonner';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmEmptyImports } from '@spartan-ng/helm/empty';
 import { HlmToasterImports } from '@spartan-ng/helm/sonner';
+import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import {
   ExpandableText,
   FacetFilter,
@@ -37,6 +38,7 @@ import {
     HlmButtonImports,
     HlmEmptyImports,
     HlmToasterImports,
+    HlmToggleGroupImports,
     NgIcon,
     FacetFilter,
     FilterDialog,
@@ -70,6 +72,27 @@ import {
           <button hlmBtn variant="link" type="button">Link</button>
           <button hlmBtn type="button" disabled>Disabled</button>
         </div>
+      </section>
+
+      <section aria-labelledby="toggle-group-heading" class="space-y-4">
+        <h2 id="toggle-group-heading" class="text-lg font-medium">Toggle group (Spartan helm)</h2>
+        <p class="text-muted-foreground text-sm">
+          One choice of a few (e.g. the Connector on Home); the selected item has a light primary
+          tint.
+        </p>
+        <hlm-toggle-group
+          type="single"
+          variant="outline"
+          size="sm"
+          aria-label="Connector"
+          [value]="toggleValue()"
+          (valueChange)="selectToggle($event)"
+        >
+          <button hlmToggleGroupItem value="shodan">Shodan</button>
+          <button hlmToggleGroupItem value="censys">Censys</button>
+          <button hlmToggleGroupItem value="urlscan">urlscan</button>
+          <button hlmToggleGroupItem value="virustotal">VirusTotal</button>
+        </hlm-toggle-group>
       </section>
 
       <section aria-labelledby="toast-heading" class="space-y-4">
@@ -256,6 +279,14 @@ export class Showcase {
   protected readonly theme = inject(ThemeService);
 
   protected readonly exporting = signal(false);
+  protected readonly toggleValue = signal('censys');
+
+  /** Keeps one item selected (a single toggle group emits null when the active item is clicked again). */
+  protected selectToggle(value: unknown): void {
+    if (typeof value === 'string') {
+      this.toggleValue.set(value);
+    }
+  }
 
   private static readonly chartEnd = Date.UTC(2026, 11, 8, 12);
   protected readonly pickedSpan = signal<TimeSpan | null>(null);

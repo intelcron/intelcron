@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { Location } from '@angular/common';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routerFeatures } from '../../app.router';
@@ -239,8 +240,8 @@ describe('Observables overview page', () => {
       typeIn('198.51');
       root().querySelector<HTMLButtonElement>('ui-search-bar button[type="submit"]')?.click();
       await urlContains('q=198.51');
-      expect(url()).toContain('type=ip');
-      expect(url()).not.toContain('page=');
+      // IP is the default type, so the URL leaves it out; the page goes back to 1.
+      expect(url()).toBe('/observables?q=198.51');
       const req = await next('q=198.51');
       expect(req.request.urlWithParams).toBe(
         '/api/v1/observables?type=ip&q=198.51&page=1&pageSize=50',
@@ -289,6 +290,52 @@ describe('Observables overview page', () => {
       [...(dialog?.querySelectorAll('legend') ?? [])].map((l) => l.textContent?.trim()),
     ).not.toContain('Type');
     expect(text).toContain('Connector');
+  });
+
+  it('falls back to the defaults for invalid or unknown values in the URL, without errors', async () => {
+    const sent = await open(
+      '/observables?connector=shodan,bogus&found=9&seen=24h&fp=maybe&sort=evil.desc&page=abc&type=nope&q=198',
+    );
+    expect(sent).toBe(
+      '/api/v1/observables?type=ip&connector=shodan&lastSeen=24h&q=198&page=1&pageSize=50',
+    );
+  });
+
+  it('shows the last page when the URL asks for an empty page past the end', async () => {
+    await open('/observables?page=9', { ...PAGE, items: [], page: 9, total: 60 });
+    const req = await next('page=2');
+    expect(req.request.urlWithParams).toBe('/api/v1/observables?page=2&pageSize=50');
+    req.flush({ ...PAGE, page: 2, total: 60 });
+    expect(TestBed.inject(Router).url).toBe('/observables?page=2');
+  });
+
+  it('adds a history entry for a page change, and replaces it for filters and sort', async () => {
+    await open('/observables', { ...PAGE, total: 120 });
+    const location = TestBed.inject(Location);
+    const settle = async (part: string) => {
+      (await next(part)).flush({ ...PAGE, total: 120 });
+      for (let i = 0; i < 5; i++) {
+        await tick();
+        harness.fixture.detectChanges();
+      }
+    };
+    [...root().querySelectorAll<HTMLButtonElement>('nav[aria-label="Observable pages"] button')]
+      .find((b) => b.textContent?.trim() === 'Next')
+      ?.click();
+    await settle('page=2');
+    expect(location.path()).toBe('/observables?page=2');
+    const header = [...root().querySelectorAll<HTMLButtonElement>('thead button')].find(
+      (b) => b.textContent?.trim() === 'Queries',
+    );
+    header?.click();
+    await settle('sort=queries.desc');
+    // Sorting replaced the page-2 entry and went back to page 1.
+    expect(location.path()).toBe('/observables?sort=queries.desc');
+    location.back();
+    for (let i = 0; i < 5; i++) {
+      await tick();
+    }
+    expect(location.path()).toBe('/observables');
   });
 
   it('sorts through the URL', async () => {

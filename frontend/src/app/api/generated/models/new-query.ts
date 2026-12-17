@@ -37,7 +37,7 @@ export interface NewQuery {
   tlp?: TlpMarking;
 
   /**
-   * Defaults per Connector when left out (Shodan and Censys IP + open port/service, urlscan URL + domain, VirusTotal hash).
+   * Defaults per Connector when left out (Shodan IP + open port/service, Censys IP, urlscan URL + domain, VirusTotal hash).
    */
   trackedTypes?: Array<ObservableType>;
 }

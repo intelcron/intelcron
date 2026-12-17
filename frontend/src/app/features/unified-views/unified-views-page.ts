@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import type { SortingState } from '@tanstack/angular-table';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -10,15 +11,24 @@ import type { FacetValue } from '../../api/generated/models/facet-value';
 import { AuthService } from '../../data-access/auth';
 import { UnifiedViewsApi } from '../../data-access/unified-views-api';
 import { CONNECTOR_LABELS, type ConnectorId } from '../../mock/query-tree';
-import { UnifiedViewsTable } from './unified-views-table';
+import {
+  fromSorting,
+  injectUrlState,
+  listParam,
+  sortParam,
+  textParam,
+  toSorting,
+  type UrlSort,
+} from '../../routing/url-state';
+import { UnifiedViewsTable, VIEW_SORT_FIELDS, type ViewSortField } from './unified-views-table';
 import { toViewRow, type ViewFilters, type ViewRow } from './view-rows';
 
-const list = (param: string | undefined): string[] =>
-  param ? param.split(',').filter(Boolean) : [];
+const CONNECTORS: readonly string[] = Object.keys(CONNECTOR_LABELS);
+const DEFAULT_SORT: UrlSort<ViewSortField> = { id: 'name', desc: false };
 
 /**
  * Unified views overview: same look and behaviour as the Queries overview (Filters dialog with search,
- * Connector and Author, kept in the URL and applied by the server; sortable table; click to open), plus
+ * Connector and Author, applied by the server; a sortable table; both kept in the URL; click to open), plus
  * "New Unified view". Distinct Observables and Overlap show a dash until the views' Observable data is built.
  */
 @Component({
@@ -41,7 +51,7 @@ const list = (param: string | undefined): string[] =>
             [searchEnabled]="true"
             [fields]="filterFields()"
             [values]="filterValues()"
-            [search]="q() ?? ''"
+            [search]="state.q()"
             (applied)="applyFilters($event)"
           />
           @if (canCreate()) {
@@ -63,7 +73,12 @@ const list = (param: string | undefined): string[] =>
         } @else if (!views.hasValue()) {
           <p class="text-muted-foreground text-sm" aria-live="polite">Loading Unified views…</p>
         } @else {
-          <app-unified-views-table [rows]="rows()" (open)="openView($event)">
+          <app-unified-views-table
+            [rows]="rows()"
+            [sorting]="sorting()"
+            (sortingChange)="setSorting($event)"
+            (open)="openView($event)"
+          >
             <span empty>
               @if (hasFilters()) {
                 No Unified views match these filters.
@@ -95,28 +110,31 @@ const list = (param: string | undefined): string[] =>
 })
 export class UnifiedViewsPage {
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   protected readonly canCreate = inject(AuthService).canCreate;
 
-  /** Query params (withComponentInputBinding): comma-separated values. */
-  readonly q = input<string>();
-  readonly connector = input<string>();
-  readonly author = input<string>();
+  /** Search, filters (comma-separated values) and the table's sort, kept in the URL. */
+  protected readonly state = injectUrlState({
+    q: textParam(),
+    connector: listParam(CONNECTORS),
+    author: listParam(),
+    sort: sortParam(VIEW_SORT_FIELDS, DEFAULT_SORT),
+  });
+  protected readonly sorting = computed<SortingState>(() => toSorting(this.state.sort()));
 
   private readonly api = inject(UnifiedViewsApi);
 
   protected readonly filters = computed<ViewFilters>(() => ({
-    search: this.q() ?? '',
-    connectors: list(this.connector()),
-    authors: list(this.author()),
+    search: this.state.q(),
+    connectors: this.state.connector(),
+    authors: this.state.author(),
   }));
 
   /** GET /api/v1/unified-views with the filters from the URL (the server filters; the table sorts). */
   protected readonly views = rxResource({
     params: () => ({
-      connector: this.connector() || undefined,
-      author: this.author() || undefined,
-      q: this.q()?.trim() || undefined,
+      connector: this.state.connector().join(',') || undefined,
+      author: this.state.author().join(',') || undefined,
+      q: this.state.q().trim() || undefined,
       pageSize: 200,
     }),
     stream: ({ params }) => this.api.list(params),
@@ -152,33 +170,27 @@ export class UnifiedViewsPage {
   });
 
   protected readonly filterValues = computed(() => ({
-    connector: this.filters().connectors,
-    author: this.filters().authors,
+    connector: [...this.filters().connectors],
+    author: [...this.filters().authors],
   }));
 
   protected applyFilters({ values, search }: FilterDialogResult): void {
-    const param = (key: string) => (values[key]?.length ? values[key].join(',') : null);
-    this.updateParams({
-      q: search || null,
-      connector: param('connector'),
-      author: param('author'),
+    this.state.set({
+      q: search,
+      connector: values['connector'] ?? [],
+      author: values['author'] ?? [],
     });
   }
 
   protected clearFilters(): void {
-    this.updateParams({ q: null, connector: null, author: null });
+    this.state.set({ q: '', connector: [], author: [] });
+  }
+
+  protected setSorting(sorting: SortingState): void {
+    this.state.set({ sort: fromSorting(sorting, VIEW_SORT_FIELDS, DEFAULT_SORT) });
   }
 
   protected openView(id: string): void {
     void this.router.navigate(['/unified-views', id]);
-  }
-
-  private updateParams(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
   }
 }

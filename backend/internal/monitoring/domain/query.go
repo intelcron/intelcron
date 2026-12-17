@@ -16,7 +16,7 @@ var Connectors = []string{"shodan", "censys", "urlscan", "virustotal"}
 var (
 	ObservableTypes     = []string{"ip", "domain", "url", "hash", "asn", "port"}
 	DefaultTrackedTypes = map[string][]string{
-		"shodan": {"ip", "port"}, "censys": {"ip", "port"}, "urlscan": {"url", "domain"}, "virustotal": {"hash"},
+		"shodan": {"ip", "port"}, "censys": {"ip"}, "urlscan": {"url", "domain"}, "virustotal": {"hash"},
 	}
 )
 

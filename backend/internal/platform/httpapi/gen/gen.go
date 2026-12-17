@@ -1406,7 +1406,7 @@ type NewQuery struct {
 	// Tlp TLP:AMBER when left out.
 	Tlp *TlpMarking `json:"tlp,omitempty"`
 
-	// TrackedTypes Defaults per Connector when left out (Shodan and Censys IP + open port/service, urlscan URL + domain, VirusTotal hash).
+	// TrackedTypes Defaults per Connector when left out (Shodan IP + open port/service, Censys IP, urlscan URL + domain, VirusTotal hash).
 	TrackedTypes *[]ObservableType `json:"trackedTypes,omitempty"`
 }
 

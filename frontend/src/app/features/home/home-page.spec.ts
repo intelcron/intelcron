@@ -84,6 +84,13 @@ describe('Home page', () => {
     expect(document.querySelector('label[for="home-query"]')?.textContent).toContain(
       'Query string',
     );
+    // Censys is chosen first.
+    expect(
+      page().querySelector('app-connector-toggle [aria-pressed="true"]')?.textContent?.trim(),
+    ).toBe('Censys');
+    expect(textarea().placeholder).toContain('services.http.response.html_title:');
+
+    await pick('Shodan');
     expect(textarea().placeholder).toContain('http.title:');
     expect(runButton()?.disabled).toBe(true);
     expect(page().textContent).toContain('≈ 1 query credit');
@@ -105,6 +112,7 @@ describe('Home page', () => {
 
   it('runs a Test search through the API and shows Results, quota used and Observables', async () => {
     await open();
+    await pick('Shodan');
     await type('  http.title:"Danfoss" country:NL ');
     runButton()?.click();
     const request = await nextSearch();
@@ -138,6 +146,7 @@ describe('Home page', () => {
 
   it("shows the platform's message when it rejects the query", async () => {
     await open();
+    await pick('Shodan');
     await type('port:');
     textarea().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true }));
     (await nextSearch()).flush(
@@ -156,6 +165,7 @@ describe('Home page', () => {
 
   it('blocks Test searches on a disabled Connector or one without a key', async () => {
     await open(withConnector('shodan', { enabled: false }));
+    await pick('Shodan');
     await type('port:102');
     expect(page().querySelector('[role="status"]')?.textContent).toContain('Shodan is disabled');
     expect(runButton()?.disabled).toBe(true);
@@ -163,6 +173,7 @@ describe('Home page', () => {
 
   it('links to Create Query with the Connector and query prefilled', async () => {
     await open();
+    await pick('Shodan');
     await type('port:102');
     const link = [...page().querySelectorAll<HTMLAnchorElement>('a')].find((a) =>
       a.textContent?.includes('Create Query'),

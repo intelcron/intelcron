@@ -1,6 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { rxResource } from '@angular/core/rxjs-interop';
 import type { SortingState } from '@tanstack/angular-table';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -20,11 +26,15 @@ import {
   ViewObservablesTable,
 } from './view-observables-table';
 import { ObservableDetailsSheet } from '../observables/observable-details-sheet';
+import { fpFromDialog } from '../queries/query-observables-state';
+import { formatSort, fromSorting, toSorting } from '../../routing/url-state';
+import {
+  DEFAULT_VIEW_OBSERVABLE_SORT,
+  injectViewObservablesState,
+  VIEW_OBSERVABLE_SORT_FIELDS,
+} from './view-observables-state';
 
-const DEFAULT_SORT = 'lastSeen.desc';
-const FILTER_KEYS = ['type', 'connector', 'found', 'fp'] as const;
-const list = (param: string | null | undefined): string[] =>
-  param ? param.split(',').filter(Boolean) : [];
+const LIST_FILTER_KEYS = ['type', 'connector', 'found'] as const;
 
 /**
  * The Observables tab of a real Unified view (U2): its distinct Observables from the API with Found by and First found by, the
@@ -60,7 +70,7 @@ const list = (param: string | null | undefined): string[] =>
                 size="sm"
                 type="button"
                 class="h-auto px-1"
-                (click)="updateParams({ fp: 'include', page: null })"
+                (click)="state.set({ fp: 'include' })"
               >
                 Show
               </button>
@@ -95,7 +105,7 @@ const list = (param: string | null | undefined): string[] =>
             [searchEnabled]="true"
             [fields]="filterFields()"
             [values]="filterValues()"
-            [search]="param('q')"
+            [search]="state.q()"
             (applied)="applyFilters($event)"
           />
         </div>
@@ -147,30 +157,18 @@ const list = (param: string | null | undefined): string[] =>
   `,
 })
 export class LiveViewObservables {
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly api = inject(UnifiedViewsApi);
   private readonly ctx = inject(UnifiedViewContext);
 
-  private readonly params = toSignal(this.route.queryParamMap, {
-    initialValue: this.route.snapshot.queryParamMap,
-  });
-  protected param(key: string): string {
-    return this.params().get(key) ?? '';
-  }
+  /** The tab's search, filters, sort and page, kept in the URL (see injectViewObservablesState). */
+  protected readonly state = injectViewObservablesState();
 
   /** The Observable shown in the side panel, as on the Observables overview. */
   protected readonly opened = signal<ViewObservableRow | null>(null);
-  protected readonly trackedOnly = computed(() => this.param('show') !== 'all');
-  protected readonly fpFilter = computed<FpFilter>(() => {
-    const fp = this.param('fp');
-    return fp === 'include' || fp === 'only' ? fp : 'hide';
-  });
-  protected readonly pageIndex = computed(() => Math.max(1, Number(this.param('page')) || 1) - 1);
-  protected readonly sorting = computed<SortingState>(() => {
-    const [id, dir] = (this.param('sort') || DEFAULT_SORT).split('.');
-    return [{ id, desc: dir !== 'asc' }];
-  });
+  protected readonly trackedOnly = computed(() => this.state.show() !== 'all');
+  protected readonly fpFilter = this.state.fp;
+  protected readonly pageIndex = computed(() => this.state.page() - 1);
+  protected readonly sorting = computed<SortingState>(() => toSorting(this.state.sort()));
 
   /** The members' Tracked Observable types together. */
   protected readonly trackedText = computed(() => {
@@ -182,12 +180,15 @@ export class LiveViewObservables {
   private readonly filterParams = computed(() => ({
     viewId: this.ctx.viewId(),
     show: this.trackedOnly() ? ('tracked' as const) : ('all' as const),
-    type: this.param('type') || undefined,
-    connector: this.param('connector') || undefined,
-    found: this.param('found') || undefined,
+    type: this.state.type().join(',') || undefined,
+    connector: this.state.connector().join(',') || undefined,
+    found: this.state.found().join(',') || undefined,
     fp: this.fpFilter() === 'hide' ? undefined : this.fpFilter(),
-    q: this.param('q').trim() || undefined,
-    sort: this.param('sort') || undefined,
+    q: this.state.q().trim() || undefined,
+    sort:
+      formatSort(this.state.sort()) === formatSort(DEFAULT_VIEW_OBSERVABLE_SORT)
+        ? undefined
+        : formatSort(this.state.sort()),
   }));
   protected readonly exporting = signal(false);
 
@@ -230,7 +231,10 @@ export class LiveViewObservables {
   );
 
   protected readonly hasFilters = computed(
-    () => !!this.param('q').trim() || FILTER_KEYS.some((k) => !!this.param(k)),
+    () =>
+      !!this.state.q().trim() ||
+      this.fpFilter() !== 'hide' ||
+      LIST_FILTER_KEYS.some((k) => this.state[k]().length > 0),
   );
   /** Observables within the tracked/all choice (the type facets count each once). */
   private readonly shownCount = computed(() =>
@@ -270,9 +274,21 @@ export class LiveViewObservables {
       },
     ];
   });
-  protected readonly filterValues = computed(() =>
-    Object.fromEntries(FILTER_KEYS.map((k) => [k, list(this.param(k))])),
-  );
+  protected readonly filterValues = computed(() => ({
+    ...Object.fromEntries(LIST_FILTER_KEYS.map((k) => [k, [...this.state[k]()]])),
+    fp: this.fpFilter() === 'hide' ? [] : [this.fpFilter()],
+  }));
+
+  constructor() {
+    // An empty page past the last one (an old link, or fewer Observables now) shows the last page instead.
+    effect(() => {
+      const p = this.page();
+      const last = Math.max(1, Math.ceil((p?.total ?? 0) / VIEW_OBSERVABLES_PAGE_SIZE));
+      if (p && !p.items.length && this.state.page() > last) {
+        this.state.set({ page: last }, { replaceUrl: true });
+      }
+    });
+  }
 
   /** Downloads the Observables as CSV with the current filters and sort (one row per member Query). */
   protected exportCsv(): Promise<void> {
@@ -280,44 +296,32 @@ export class LiveViewObservables {
   }
 
   protected applyFilters({ values, search }: FilterDialogResult): void {
-    const param = (key: string) => (values[key]?.length ? values[key].join(',') : null);
-    this.updateParams({
-      q: search || null,
-      ...Object.fromEntries(FILTER_KEYS.map((k) => [k, param(k)])),
-      page: null,
+    this.state.set({
+      q: search,
+      type: values['type'] ?? [],
+      connector: values['connector'] ?? [],
+      found: values['found'] ?? [],
+      fp: fpFromDialog(values['fp']),
     });
   }
 
   protected clearFilters(): void {
-    this.updateParams({
-      q: null,
-      ...Object.fromEntries(FILTER_KEYS.map((k) => [k, null])),
-      page: null,
-    });
+    this.state.set({ q: '', type: [], connector: [], found: [], fp: 'hide' });
   }
 
   protected setShow(value: unknown): void {
     if (value === 'tracked' || value === 'all') {
-      this.updateParams({ show: value === 'all' ? 'all' : null, page: null });
+      this.state.set({ show: value });
     }
   }
 
   protected setSorting(sorting: SortingState): void {
-    const s = sorting[0];
-    const value = s ? `${s.id}.${s.desc ? 'desc' : 'asc'}` : null;
-    this.updateParams({ sort: value === DEFAULT_SORT ? null : value, page: null });
+    this.state.set({
+      sort: fromSorting(sorting, VIEW_OBSERVABLE_SORT_FIELDS, DEFAULT_VIEW_OBSERVABLE_SORT),
+    });
   }
 
   protected setPage(index: number): void {
-    this.updateParams({ page: index > 0 ? String(index + 1) : null });
-  }
-
-  protected updateParams(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    this.state.set({ page: index + 1 });
   }
 }

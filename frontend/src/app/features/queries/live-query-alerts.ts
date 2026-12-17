@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { provideIcons } from '@ng-icons/core';
 import { lucideBellOff } from '@ng-icons/lucide';
@@ -24,6 +32,7 @@ import type { AlertRuleDraft } from '../../mock/alert-rules';
 import { AlertRulesCard } from './alert-rules-card';
 import { QueryContext } from './query-context';
 import { QueryEmptyState } from './query-empty-state';
+import { choiceParam, injectUrlState, pageParam } from '../../routing/url-state';
 
 /**
  * Alerts tab of a real Query: its Alert rules from the API, saved as you add, edit, turn on/off or remove them
@@ -202,7 +211,7 @@ import { QueryEmptyState } from './query-empty-state';
                     size="sm"
                     type="button"
                     [disabled]="pageIndex() === 1"
-                    (click)="pageIndex.set(pageIndex() - 1)"
+                    (click)="setPage(pageIndex() - 1)"
                   >
                     Previous
                   </button>
@@ -213,7 +222,7 @@ import { QueryEmptyState } from './query-empty-state';
                     size="sm"
                     type="button"
                     [disabled]="pageIndex() >= pages()"
-                    (click)="pageIndex.set(pageIndex() + 1)"
+                    (click)="setPage(pageIndex() + 1)"
                   >
                     Next
                   </button>
@@ -270,8 +279,13 @@ export class LiveQueryAlerts {
 
   private readonly alertsApi = inject(AlertsApi);
   protected readonly ruleLabels = ALERT_RULE_LABELS;
-  protected readonly status = signal<'open' | 'all'>('open');
-  protected readonly pageIndex = signal(1);
+  /** Which Alerts (`status=all`; default open) and the 1-based `page`, kept in the URL. */
+  private readonly state = injectUrlState({
+    status: choiceParam(['open', 'all'], 'open'),
+    page: pageParam(),
+  });
+  protected readonly status = this.state.status;
+  protected readonly pageIndex = this.state.page;
   protected readonly acknowledging = signal(false);
   protected readonly alertsError = signal('');
   protected readonly alerts = rxResource({
@@ -299,9 +313,22 @@ export class LiveQueryAlerts {
 
   protected setStatus(value: unknown): void {
     if (value === 'open' || value === 'all') {
-      this.status.set(value);
-      this.pageIndex.set(1);
+      this.state.set({ status: value });
     }
+  }
+
+  protected setPage(page: number): void {
+    this.state.set({ page });
+  }
+
+  constructor() {
+    // A page past the last one (an old link, or Alerts acknowledged since) shows the last page.
+    effect(() => {
+      const p = this.page();
+      if (p && !p.items.length && this.pageIndex() > this.pages()) {
+        this.state.set({ page: this.pages() }, { replaceUrl: true });
+      }
+    });
   }
 
   /** The message's state in a word, with the reason for a retry or failure. */

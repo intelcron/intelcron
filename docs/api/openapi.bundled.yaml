@@ -2742,7 +2742,7 @@ components:
           $ref: '#/components/schemas/Schedule'
         trackedTypes:
           type: array
-          description: Defaults per Connector when left out (Shodan and Censys IP + open port/service, urlscan URL + domain, VirusTotal hash).
+          description: Defaults per Connector when left out (Shodan IP + open port/service, Censys IP, urlscan URL + domain, VirusTotal hash).
           items:
             $ref: '#/components/schemas/ObservableType'
         labels:

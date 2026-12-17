@@ -2,7 +2,6 @@ import { LiveViewObservables } from './live-view-observables';
 import { UnifiedViewContext } from './unified-view-context';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideX } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
@@ -14,8 +13,6 @@ import { HlmTooltipImports } from '@spartan-ng/helm/tooltip';
 import {
   allFalsePositiveMarks,
   applyFpFilter,
-  type FpFilter,
-  fpFilterOf,
   isFalsePositiveForAll,
 } from '../../mock/false-positives';
 import { observableKey } from '../../mock/org-observables';
@@ -23,12 +20,10 @@ import { type FacetOption, FacetFilter } from 'ui';
 import { OBSERVABLE_TYPE_LABELS, type ObservableType } from '../../mock/query-detail';
 import { CONNECTOR_LABELS } from '../../mock/query-tree';
 import { getMockUnifiedViewDetail, type UnifiedObservable } from '../../mock/unified-view';
+import { injectViewObservablesState } from './view-observables-state';
 
 type FoundBy = 'one' | 'several' | 'all';
 type FilterKey = 'type' | 'connector' | 'found';
-
-const list = (param: string | undefined): string[] =>
-  param ? param.split(',').filter(Boolean) : [];
 
 /** How many members found an Observable: only one, several (not all), or all of them. */
 export function foundBy(observable: UnifiedObservable, memberCount: number): FoundBy {
@@ -234,30 +229,24 @@ export function foundBy(observable: UnifiedObservable, memberCount: number): Fou
 })
 export class UnifiedViewObservables {
   protected readonly ctx = inject(UnifiedViewContext);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-
-  /** Parent route param + own query params (comma-separated). */
+  /** Parent route param. */
   readonly viewId = input('');
-  readonly type = input<string>();
-  readonly connector = input<string>();
-  readonly found = input<string>();
-  /** False positives: `include` or `only` (default: hide). */
-  readonly fp = input<string>();
+  /** The filters, kept in the URL (shared with the live tab). */
+  private readonly state = injectViewObservablesState();
 
   protected readonly detail = computed(() => getMockUnifiedViewDetail(this.viewId()));
 
   protected readonly filters = computed(() => ({
-    types: list(this.type()),
-    connectors: list(this.connector()),
-    found: list(this.found()),
+    types: [...this.state.type()],
+    connectors: [...this.state.connector()],
+    found: [...this.state.found()],
   }));
 
   protected readonly hasFilters = computed(() =>
     Object.values(this.filters()).some((v) => v.length > 0),
   );
 
-  protected readonly fpFilter = computed<FpFilter>(() => fpFilterOf(this.fp()));
+  protected readonly fpFilter = this.state.fp;
 
   /** In a view, an Observable is a false positive when marked for the Organization or by every member that found it. */
   protected isFp(observable: UnifiedObservable): boolean {
@@ -342,26 +331,23 @@ export class UnifiedViewObservables {
   }
 
   protected setFilter(key: FilterKey, values: readonly string[]): void {
-    this.updateParams({ [key]: values.length ? values.join(',') : null });
+    this.state.set(
+      key === 'type'
+        ? { type: values }
+        : key === 'connector'
+          ? { connector: values }
+          : { found: values },
+    );
   }
 
   protected clearFilters(): void {
-    this.updateParams({ type: null, connector: null, found: null, fp: null });
+    this.state.set({ type: [], connector: [], found: [], fp: 'hide' });
   }
 
   protected setFp(value: unknown): void {
     if (value === 'hide' || value === 'include' || value === 'only') {
-      this.updateParams({ fp: value === 'hide' ? null : value });
+      this.state.set({ fp: value });
     }
-  }
-
-  private updateParams(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
   }
 
   protected readonly typeLabels = OBSERVABLE_TYPE_LABELS;

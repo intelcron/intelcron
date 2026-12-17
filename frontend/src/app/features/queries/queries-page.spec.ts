@@ -86,7 +86,7 @@ describe('Queries overview page', () => {
     expect(link?.classList).toContain('truncate');
   });
 
-  it('sorts by name (default ascending) and toggles with the header button', async () => {
+  it('sorts by name (default ascending) and toggles with the header button, in the URL', async () => {
     await open('/queries');
     expect(names()).toEqual([DANFOSS_QUERY.name, S7_QUERY.name]);
     [...page().querySelectorAll<HTMLButtonElement>('thead button')]
@@ -94,6 +94,37 @@ describe('Queries overview page', () => {
       ?.click();
     await settle();
     expect(names()).toEqual([S7_QUERY.name, DANFOSS_QUERY.name]);
+    expect(TestBed.inject(Router).url).toBe('/queries?sort=name.desc');
+    // The sort is the table's own (the API returns all Queries): no new request.
+    expect(http().match((r) => r.url.endsWith('/api/v1/queries'))).toEqual([]);
+  });
+
+  it('reads the sort from the URL, and ignores an unknown one', async () => {
+    await open('/queries?sort=name.desc');
+    expect(names()).toEqual([S7_QUERY.name, DANFOSS_QUERY.name]);
+    const sorted = page().querySelector('thead th[aria-sort]');
+    expect(sorted?.getAttribute('aria-sort')).toBe('descending');
+    expect(sorted?.textContent).toContain('Name');
+
+    await harness.navigateByUrl('/queries?sort=labels.asc&connector=bogus');
+    await settle();
+    expect(names()).toEqual([DANFOSS_QUERY.name, S7_QUERY.name]);
+  });
+
+  it('keeps the sort and writes the filters to the URL when filters are applied', async () => {
+    await open('/queries?sort=lastRun.desc');
+    page().querySelector<HTMLButtonElement>('ui-filter-dialog button')?.click();
+    await settle();
+    const dialog = document.querySelector('hlm-dialog-content') as HTMLElement;
+    [...dialog.querySelectorAll<HTMLElement>('label')]
+      .find((l) => l.textContent?.includes('Paused'))
+      ?.click();
+    [...dialog.querySelectorAll<HTMLButtonElement>('button')]
+      .find((b) => b.textContent?.trim() === 'Apply')
+      ?.click();
+    const params = await answerList(queryList([DANFOSS_QUERY]));
+    expect(params.get('status')).toBe('paused');
+    expect(TestBed.inject(Router).url).toBe('/queries?sort=lastRun.desc&status=paused');
   });
 
   it('sends the filters from the URL to the API and counts against all Queries', async () => {
@@ -143,7 +174,8 @@ describe('Queries overview page', () => {
   it('opens the Query page from the name link or a click anywhere on the row', async () => {
     await open('/queries');
     rows()[1].querySelector<HTMLElement>('td:nth-child(3)')?.click();
-    for (let i = 0; i < 50 && TestBed.inject(Router).url === '/queries'; i++) {
+    // The Query page is lazy-loaded: loading its chunk can take a while on a cold run.
+    for (let i = 0; i < 500 && TestBed.inject(Router).url === '/queries'; i++) {
       await tick();
     }
     expect(TestBed.inject(Router).url).toBe(`/queries/${S7_QUERY.id}/overview`);

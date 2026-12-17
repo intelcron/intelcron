@@ -18,7 +18,7 @@ export const ALL_OBSERVABLE_TYPES: readonly ObservableType[] = [
 
 export const DEFAULT_TRACKED_TYPES: Record<ConnectorId, readonly ObservableType[]> = {
   shodan: ['ip', 'port'],
-  censys: ['ip', 'port'],
+  censys: ['ip'],
   urlscan: ['domain', 'url'],
   virustotal: ['hash'],
 };

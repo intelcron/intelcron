@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { LiveQueryObservables } from './live-query-observables';
 import { QueryContext } from './query-context';
-import { ActivatedRoute, Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideBan, lucideDownload, lucideUndo2 } from '@ng-icons/lucide';
 import type { SortingState } from '@tanstack/angular-table';
@@ -29,21 +28,23 @@ import {
   lastSeenBucket,
 } from '../observables/observable-filters';
 import { QUERY_OBSERVABLES_PAGE_SIZE, QueryObservablesTable } from './query-observables-table';
+import {
+  DEFAULT_QUERY_OBSERVABLE_SORT,
+  fpFromDialog,
+  injectQueryObservablesState,
+  QUERY_OBSERVABLE_SORT_FIELDS,
+} from './query-observables-state';
+import { fromSorting, toSorting } from '../../routing/url-state';
 import { FalsePositiveDialog, type FalsePositiveInput } from './false-positive-dialog';
 import {
   applyFpFilter,
   falsePositiveMark,
   FP_FILTER_LABELS,
   type FpFilter,
-  fpFilterOf,
   markFalsePositives,
   unmarkFalsePositives,
 } from '../../mock/false-positives';
 import { observableKey } from '../../mock/org-observables';
-
-const list = (param: string | undefined): string[] =>
-  param ? param.split(',').filter(Boolean) : [];
-const DEFAULT_SORT = 'firstSeen.desc';
 
 /**
  * Observables tab: the Observables this Query extracted. Quick filter "tracked only" (default) / "all", a Filters
@@ -99,7 +100,7 @@ const DEFAULT_SORT = 'firstSeen.desc';
               [searchEnabled]="true"
               [fields]="filterFields()"
               [values]="filterValues()"
-              [search]="q() ?? ''"
+              [search]="state.q()"
               (applied)="applyFilters($event)"
             />
             <button
@@ -185,32 +186,14 @@ const DEFAULT_SORT = 'firstSeen.desc';
       </section>
       <app-false-positive-dialog (confirmed)="mark($event)" />
     } @else if (!ctx.isMock()) {
-      <app-live-query-observables
-        [show]="show()"
-        [q]="q()"
-        [type]="type()"
-        [seen]="seen()"
-        [sort]="sort()"
-        [fp]="fp()"
-        [pageParam]="page()"
-      />
+      <app-live-query-observables />
     }
   `,
 })
 export class QueryObservables {
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-
   readonly queryId = input('');
-  /** Query params (withComponentInputBinding): `show=all`, comma-separated filters, `sort=column.dir`, 1-based `page`. */
-  readonly show = input<string>();
-  readonly q = input<string>();
-  readonly type = input<string>();
-  readonly seen = input<string>();
-  /** False positives: `include` or `only` (default: hide). */
-  readonly fp = input<string>();
-  readonly sort = input<string>();
-  readonly page = input<string>();
+  /** The tab's search, filters, sort and page, kept in the URL (shared with the live tab). */
+  protected readonly state = injectQueryObservablesState();
 
   protected readonly ctx = inject(QueryContext);
   protected readonly detail = computed(() => getMockQueryDetail(this.queryId()));
@@ -219,7 +202,7 @@ export class QueryObservables {
     return q ? trackedTypes(q) : [];
   });
   protected readonly trackedText = computed(() => typeList(this.tracked(), OBSERVABLE_TYPE_LABELS));
-  protected readonly trackedOnly = computed(() => this.show() !== 'all');
+  protected readonly trackedOnly = computed(() => this.state.show() !== 'all');
 
   /** Observables after the quick filter: the set the Filters dialog works on. */
   private readonly base = computed<readonly MockObservable[]>(() => {
@@ -229,7 +212,7 @@ export class QueryObservables {
       : observables;
   });
 
-  protected readonly fpFilter = computed<FpFilter>(() => fpFilterOf(this.fp()));
+  protected readonly fpFilter = this.state.fp;
   protected readonly selected = signal<readonly string[]>([]);
   protected readonly fpDialog = viewChild.required(FalsePositiveDialog);
   /** Stable function for the table: the mark that applies to an Observable in this Query (reactive). */
@@ -238,9 +221,9 @@ export class QueryObservables {
 
   /** After quick filter, Type, Last seen and search; before the false positive filter. */
   private readonly filtered = computed(() => {
-    const types = list(this.type());
-    const seen = list(this.seen());
-    const search = (this.q() ?? '').trim().toLowerCase();
+    const types: readonly string[] = this.state.type();
+    const seen: readonly string[] = this.state.seen();
+    const search = this.state.q().trim().toLowerCase();
     return this.base().filter(
       (i) =>
         (!types.length || types.includes(i.type)) &&
@@ -304,46 +287,40 @@ export class QueryObservables {
   });
 
   protected readonly filterValues = computed(() => ({
-    type: list(this.type()),
-    seen: list(this.seen()),
+    type: [...this.state.type()],
+    seen: [...this.state.seen()],
     fp: this.fpFilter() === 'hide' ? [] : [this.fpFilter()],
   }));
 
-  protected readonly sorting = computed<SortingState>(() => {
-    const [id, dir] = (this.sort() || DEFAULT_SORT).split('.');
-    return [{ id, desc: dir !== 'asc' }];
-  });
+  protected readonly sorting = computed<SortingState>(() => toSorting(this.state.sort()));
 
   /** 0-based page index, clamped to the available pages. */
   protected readonly pageIndex = computed(() => {
     const pages = Math.max(1, Math.ceil(this.rows().length / QUERY_OBSERVABLES_PAGE_SIZE));
-    const page = Number(this.page()) || 1;
-    return Math.min(Math.max(page, 1), pages) - 1;
+    return Math.min(this.state.page(), pages) - 1;
   });
 
   protected setShow(value: unknown): void {
     if (value === 'tracked' || value === 'all') {
-      this.updateParams({ show: value === 'all' ? 'all' : null, page: null });
+      this.state.set({ show: value });
     }
   }
 
   protected applyFilters({ values, search }: FilterDialogResult): void {
-    const param = (key: string) => (values[key]?.length ? values[key].join(',') : null);
-    this.updateParams({
-      q: search || null,
-      type: param('type'),
-      seen: param('seen'),
-      fp: param('fp'),
-      page: null,
+    this.state.set({
+      q: search,
+      type: values['type'] ?? [],
+      seen: values['seen'] ?? [],
+      fp: fpFromDialog(values['fp']),
     });
   }
 
   protected clearFilters(): void {
-    this.updateParams({ q: null, type: null, seen: null, fp: null, page: null });
+    this.state.set({ q: '', type: [], seen: [], fp: 'hide' });
   }
 
   protected setFp(value: FpFilter): void {
-    this.updateParams({ fp: value === 'hide' ? null : value, page: null });
+    this.state.set({ fp: value });
   }
 
   protected mark(input: FalsePositiveInput): void {
@@ -357,21 +334,12 @@ export class QueryObservables {
   }
 
   protected setSorting(sorting: SortingState): void {
-    const s = sorting[0];
-    const value = s ? `${s.id}.${s.desc ? 'desc' : 'asc'}` : null;
-    this.updateParams({ sort: value === DEFAULT_SORT ? null : value, page: null });
+    this.state.set({
+      sort: fromSorting(sorting, QUERY_OBSERVABLE_SORT_FIELDS, DEFAULT_QUERY_OBSERVABLE_SORT),
+    });
   }
 
   protected setPage(index: number): void {
-    this.updateParams({ page: index > 0 ? String(index + 1) : null });
-  }
-
-  private updateParams(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    this.state.set({ page: index + 1 });
   }
 }

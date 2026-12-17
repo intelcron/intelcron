@@ -1,6 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routerFeatures } from '../../app.router';
 import { routes } from '../../app.routes';
@@ -166,7 +166,7 @@ describe('Alerts tab of a real Query', () => {
     ],
   };
 
-  async function openWithAlerts(role: 'admin' | 'viewer' = 'admin') {
+  async function openWithAlerts(role: 'admin' | 'viewer' = 'admin', query = '') {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, ...routerFeatures),
@@ -176,10 +176,10 @@ describe('Alerts tab of a real Query', () => {
         ),
       ],
     });
-    harness = await RouterTestingHarness.create(`/queries/${S7_QUERY.id}/alerts`);
+    harness = await RouterTestingHarness.create(`/queries/${S7_QUERY.id}/alerts${query}`);
     (await next('GET', `/api/v1/queries/${S7_QUERY.id}`)).flush(S7_QUERY);
     const list = await next('GET', alertsUrl);
-    expect(list.request.params.get('status')).toBe('open');
+    expect(list.request.params.get('status')).toBe(query.includes('status=all') ? null : 'open');
     list.flush(ALERTS);
     await settle();
   }
@@ -199,7 +199,19 @@ describe('Alerts tab of a real Query', () => {
     button('All')?.click();
     const all = await next('GET', alertsUrl);
     expect(all.request.params.get('status')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe(`/queries/${S7_QUERY.id}/alerts?status=all`);
     all.flush(ALERTS);
+  });
+
+  it('reads All and the page from the URL, and goes back to page 1 for Open', async () => {
+    await openWithAlerts('admin', '?status=all&page=2');
+    expect(http().match(() => true)).toEqual([]);
+    button('Open')?.click();
+    const open = await next('GET', alertsUrl);
+    expect(open.request.params.get('status')).toBe('open');
+    expect(open.request.params.get('page')).toBe('1');
+    expect(TestBed.inject(Router).url).toBe(`/queries/${S7_QUERY.id}/alerts`);
+    open.flush(ALERTS);
   });
 
   it('acknowledges one Alert, and all open ones', async () => {

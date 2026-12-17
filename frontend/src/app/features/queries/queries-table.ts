@@ -10,6 +10,7 @@ import {
   sortFn_alphanumeric,
   sortFn_basic,
   sortFn_datetime,
+  type SortingState,
   tableFeatures,
 } from '@tanstack/angular-table';
 import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
@@ -25,6 +26,17 @@ const features = tableFeatures({
 });
 
 const column = createColumnHelper<typeof features, QueryRow>();
+
+/** The columns the table sorts on (ids), for the page's `sort` URL parameter. */
+export const QUERY_SORT_FIELDS = [
+  'name',
+  'status',
+  'connector',
+  'schedule',
+  'author',
+  'lastRun',
+] as const;
+export type QuerySortField = (typeof QUERY_SORT_FIELDS)[number];
 
 /** Column order and headers; cells are rendered in the template per column id. */
 const columns = column.columns([
@@ -56,7 +68,8 @@ const columns = column.columns([
 
 /**
  * Queries overview table (TanStack Table v9 for sorting, ADR-0002; rendered with Spartan helm table).
- * Presentational: rows in; the name links to the Query, and a click anywhere on a row emits `open`.
+ * Presentational: rows in; the name links to the Query, and a click anywhere on a row emits `open`. Sorting is
+ * controlled by the parent (kept in the URL).
  */
 @Component({
   selector: 'app-queries-table',
@@ -190,14 +203,19 @@ const columns = column.columns([
 })
 export class QueriesTable {
   readonly rows = input.required<QueryRow[]>();
+  readonly sorting = input.required<SortingState>();
   /** Query id of a clicked row. */
   readonly open = output<string>();
+  readonly sortingChange = output<SortingState>();
 
   protected readonly table = injectTable(() => ({
     features,
     columns,
     data: this.rows(),
-    initialState: { sorting: [{ id: 'name', desc: false }] },
+    state: { sorting: this.sorting() },
+    onSortingChange: (updater) => {
+      this.sortingChange.emit(typeof updater === 'function' ? updater(this.sorting()) : updater);
+    },
   }));
 
   protected readonly columnCount = columns.length;

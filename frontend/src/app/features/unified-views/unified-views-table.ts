@@ -15,6 +15,7 @@ import {
   rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_basic,
+  type SortingState,
   tableFeatures,
 } from '@tanstack/angular-table';
 import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
@@ -30,6 +31,18 @@ const features = tableFeatures({
 });
 
 const column = createColumnHelper<typeof features, ViewRow>();
+
+/** The columns the table sorts on (ids), for the page's `sort` URL parameter. */
+export const VIEW_SORT_FIELDS = [
+  'name',
+  'queries',
+  'connectors',
+  'distinctObservables',
+  'overlap',
+  'author',
+  'lastUpdated',
+] as const;
+export type ViewSortField = (typeof VIEW_SORT_FIELDS)[number];
 
 const columns = column.columns([
   column.accessor('name', { header: 'Name', sortFn: 'alphanumeric' }),
@@ -237,14 +250,20 @@ const NUMERIC = new Set(['queries', 'distinctObservables', 'overlap']);
 })
 export class UnifiedViewsTable {
   readonly rows = input.required<ViewRow[]>();
+  /** Controlled by the parent (kept in the URL). */
+  readonly sorting = input.required<SortingState>();
   /** Unified view id of a clicked row. */
   readonly open = output<string>();
+  readonly sortingChange = output<SortingState>();
 
   protected readonly table = injectTable(() => ({
     features,
     columns,
     data: this.rows(),
-    initialState: { sorting: [{ id: 'name', desc: false }] },
+    state: { sorting: this.sorting() },
+    onSortingChange: (updater) => {
+      this.sortingChange.emit(typeof updater === 'function' ? updater(this.sorting()) : updater);
+    },
   }));
 
   protected readonly headers = HEADERS;

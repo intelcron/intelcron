@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucidePlus } from '@ng-icons/lucide';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
@@ -9,21 +9,30 @@ import { type FacetOption, FilterDialog, type FilterDialogResult, type FilterFie
 import { AuthService } from '../../data-access/auth';
 import { QueriesApi } from '../../data-access/queries-api';
 import type { FacetValue } from '../../api/generated/models/facet-value';
+import type { SortingState } from '@tanstack/angular-table';
 import { CONNECTOR_LABELS, type ConnectorId } from '../../mock/query-tree';
-import { QueriesTable } from './queries-table';
+import {
+  fromSorting,
+  injectUrlState,
+  listParam,
+  sortParam,
+  textParam,
+  toSorting,
+  type UrlSort,
+} from '../../routing/url-state';
+import { QueriesTable, QUERY_SORT_FIELDS, type QuerySortField } from './queries-table';
 import { toQueryRow } from './query-rows';
 
 /** Up to this many Queries are shown (sorted in the table); paging comes when instances grow past it. */
 const PAGE_SIZE = 200;
 
-/** Splits a comma-separated query param into values. */
-const list = (param: string | undefined): string[] =>
-  param ? param.split(',').filter(Boolean) : [];
+const CONNECTORS = Object.keys(CONNECTOR_LABELS) as ConnectorId[];
+const DEFAULT_SORT: UrlSort<QuerySortField> = { id: 'name', desc: false };
 
 /**
  * Queries overview: all Queries in the Organization in one sortable table. Top right: a Filters
- * button (dialog with search, Connector, Author, Label, Status) and New Query. Filters live in the
- * URL (?connector=…), so a filtered view can be shared and survives going back from a Query page.
+ * button (dialog with search, Connector, Author, Label, Status) and New Query. Filters and sort live in the
+ * URL (?connector=…&sort=lastRun.desc), so a filtered view can be shared and survives going back from a Query page.
  */
 @Component({
   selector: 'app-queries-page',
@@ -53,7 +62,7 @@ const list = (param: string | undefined): string[] =>
             [searchEnabled]="true"
             [fields]="filterFields()"
             [values]="filterValues()"
-            [search]="q() ?? ''"
+            [search]="state.q()"
             (applied)="applyFilters($event)"
           />
           @if (canCreate()) {
@@ -73,7 +82,12 @@ const list = (param: string | undefined): string[] =>
             </button>
           </div>
         } @else {
-          <app-queries-table [rows]="rows()" (open)="openQuery($event)">
+          <app-queries-table
+            [rows]="rows()"
+            [sorting]="sorting()"
+            (sortingChange)="setSorting($event)"
+            (open)="openQuery($event)"
+          >
             <span empty>
               @if (hasFilters()) {
                 No Queries match these filters.
@@ -109,27 +123,32 @@ const list = (param: string | undefined): string[] =>
 })
 export class QueriesPage {
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   protected readonly canCreate = inject(AuthService).canCreate;
   private readonly api = inject(QueriesApi);
 
-  /** Query params (withComponentInputBinding): comma-separated values. */
-  readonly q = input<string>();
-  readonly connector = input<string>();
-  readonly author = input<string>();
-  readonly label = input<string>();
-  readonly status = input<string>();
+  /** Search, filters (comma-separated values) and the table's sort, kept in the URL. */
+  protected readonly state = injectUrlState({
+    q: textParam(),
+    connector: listParam<string>(CONNECTORS),
+    author: listParam(),
+    label: listParam(),
+    status: listParam<string>(['active', 'paused']),
+    sort: sortParam(QUERY_SORT_FIELDS, DEFAULT_SORT),
+  });
 
   /** GET /api/v1/queries with the filters from the URL (the server filters; the table sorts). */
   protected readonly list = rxResource({
-    params: () => ({
-      q: this.q() || undefined,
-      connector: this.connector() || undefined,
-      author: this.author() || undefined,
-      label: this.label() || undefined,
-      status: this.status() || undefined,
-      pageSize: PAGE_SIZE,
-    }),
+    params: () => {
+      const join = (values: readonly string[]) => values.join(',') || undefined;
+      return {
+        q: this.state.q().trim() || undefined,
+        connector: join(this.state.connector()),
+        author: join(this.state.author()),
+        label: join(this.state.label()),
+        status: join(this.state.status()),
+        pageSize: PAGE_SIZE,
+      };
+    },
     stream: ({ params }) => this.api.list(params),
   });
   private readonly data = computed(() => (this.list.hasValue() ? this.list.value() : undefined));
@@ -141,8 +160,12 @@ export class QueriesPage {
   );
   protected readonly hasFilters = computed(
     () =>
-      !!(this.q()?.trim() || this.connector() || this.author() || this.label() || this.status()),
+      !!this.state.q().trim() ||
+      [this.state.connector(), this.state.author(), this.state.label(), this.state.status()].some(
+        (values) => values.length > 0,
+      ),
   );
+  protected readonly sorting = computed<SortingState>(() => toSorting(this.state.sort()));
 
   private readonly facet = (
     values: readonly FacetValue[] | undefined,
@@ -170,37 +193,31 @@ export class QueriesPage {
     ];
   });
   protected readonly filterValues = computed(() => ({
-    connector: list(this.connector()),
-    author: list(this.author()),
-    label: list(this.label()),
-    status: list(this.status()),
+    connector: [...this.state.connector()],
+    author: [...this.state.author()],
+    label: [...this.state.label()],
+    status: [...this.state.status()],
   }));
 
   protected applyFilters({ values, search }: FilterDialogResult): void {
-    const param = (key: string) => (values[key]?.length ? values[key].join(',') : null);
-    this.updateParams({
-      q: search || null,
-      connector: param('connector'),
-      author: param('author'),
-      label: param('label'),
-      status: param('status'),
+    this.state.set({
+      q: search,
+      connector: values['connector'] ?? [],
+      author: values['author'] ?? [],
+      label: values['label'] ?? [],
+      status: values['status'] ?? [],
     });
   }
 
   protected clearFilters(): void {
-    this.updateParams({ q: null, connector: null, author: null, label: null, status: null });
+    this.state.set({ q: '', connector: [], author: [], label: [], status: [] });
+  }
+
+  protected setSorting(sorting: SortingState): void {
+    this.state.set({ sort: fromSorting(sorting, QUERY_SORT_FIELDS, DEFAULT_SORT) });
   }
 
   protected openQuery(id: string): void {
     void this.router.navigate(['/queries', id]);
-  }
-
-  private updateParams(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
   }
 }

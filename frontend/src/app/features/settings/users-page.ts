@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
@@ -26,6 +27,7 @@ import {
 import { ChangeRoleDialog } from './change-role-dialog';
 import { DeactivateUserDialog } from './deactivate-user-dialog';
 import { type InviteRequest, InviteUserDialog } from './invite-user-dialog';
+import { injectUrlState, pageParam } from '../../routing/url-state';
 import { SettingsTabs } from './settings-tabs';
 import { SetupLinkDialog } from './setup-link-dialog';
 import { ROLE_LABELS, signInMethodsText, STATUS_LABELS } from './user-labels';
@@ -191,8 +193,8 @@ import { ROLE_LABELS, signInMethodsText, STATUS_LABELS } from './user-labels';
                   variant="outline"
                   size="sm"
                   type="button"
-                  [disabled]="api.page() <= 1"
-                  (click)="goTo(api.page() - 1)"
+                  [disabled]="state.page() <= 1"
+                  (click)="goTo(state.page() - 1)"
                 >
                   Previous
                 </button>
@@ -201,8 +203,8 @@ import { ROLE_LABELS, signInMethodsText, STATUS_LABELS } from './user-labels';
                   variant="outline"
                   size="sm"
                   type="button"
-                  [disabled]="api.page() >= pageCount()"
-                  (click)="goTo(api.page() + 1)"
+                  [disabled]="state.page() >= pageCount()"
+                  (click)="goTo(state.page() + 1)"
                 >
                   Next
                 </button>
@@ -222,6 +224,8 @@ import { ROLE_LABELS, signInMethodsText, STATUS_LABELS } from './user-labels';
 export class UsersPage {
   protected readonly api = inject(UsersApi);
   private readonly auth = inject(AuthService);
+  /** The 1-based page, kept in the URL; the list follows it. */
+  protected readonly state = injectUrlState({ page: pageParam() });
   protected readonly appName = this.auth.appName;
   private readonly router = inject(Router);
 
@@ -256,7 +260,19 @@ export class UsersPage {
   }
 
   protected goTo(page: number): void {
-    this.api.page.set(page);
+    this.state.set({ page });
+  }
+
+  constructor() {
+    // The list (a shared resource) shows the page from the URL; one past the last shows the last page.
+    this.api.page.set(this.state.page());
+    effect(() => this.api.page.set(this.state.page()));
+    effect(() => {
+      const l = this.list();
+      if (l && !l.items.length && this.state.page() > this.pageCount()) {
+        this.state.set({ page: this.pageCount() }, { replaceUrl: true });
+      }
+    });
   }
 
   protected async invite(request: InviteRequest): Promise<void> {

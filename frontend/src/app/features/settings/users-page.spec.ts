@@ -63,14 +63,14 @@ describe('Settings → Users', () => {
     await stable();
   };
 
-  async function open(role: 'admin' | 'viewer' = 'admin'): Promise<void> {
+  async function open(role: 'admin' | 'viewer' = 'admin', url = '/settings/users'): Promise<void> {
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, ...routerFeatures),
         ...provideSignedIn({ ...TEST_USER, role }),
       ],
     });
-    harness = await RouterTestingHarness.create('/settings/users');
+    harness = await RouterTestingHarness.create(url);
     harness.fixture.detectChanges();
   }
 
@@ -116,6 +116,21 @@ describe('Settings → Users', () => {
     expect(rows[1]).toContain('Invited');
     expect(rows[0]).toContain('Password');
     expect(rows[1]).toContain('Not yet');
+  });
+
+  it('reads the page from the URL and writes it there on Next', async () => {
+    await open('admin', '/settings/users?page=2');
+    const second = await nextRequest((r) => r.url.endsWith('/api/v1/users'));
+    expect(second.request.params.get('page')).toBe('2');
+    second.flush({ items: [BOB], page: 2, pageSize: 50, total: 120 });
+    await settle();
+    expect(el().textContent).toContain('51–51 of 120 users');
+    button(el(), 'Next')?.click();
+    const third = await nextRequest((r) => r.url.endsWith('/api/v1/users'));
+    expect(third.request.params.get('page')).toBe('3');
+    expect(TestBed.inject(Router).url).toBe('/settings/users?page=3');
+    third.flush({ items: [ADA], page: 3, pageSize: 50, total: 120 });
+    await settle();
   });
 
   it('invites a user and shows the one-time link once', async () => {

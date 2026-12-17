@@ -1,6 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
 import type { SortingState } from '@tanstack/angular-table';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
@@ -18,14 +24,30 @@ import { downloadCsv } from '../../data-access/csv-file';
 import { OrgObservablesApi } from '../../data-access/org-observables-api';
 import { FP_FILTER_LABELS, type FpFilter } from '../../mock/false-positives';
 import { OBSERVABLE_TYPE_LABELS, type ObservableType } from '../../mock/query-detail';
+import { CONNECTOR_LABELS } from '../../mock/query-tree';
+import {
+  choiceParam,
+  formatSort,
+  fromSorting,
+  injectUrlState,
+  listParam,
+  pageParam,
+  sortParam,
+  textParam,
+  toSorting,
+  type UrlSort,
+} from '../../routing/url-state';
 import { ObservableDetailsSheet } from './observable-details-sheet';
+import { FOUND_IN_LABELS, LAST_SEEN_LABELS } from './observable-filters';
 import { OBSERVABLES_PAGE_SIZE, type ObservableRow, ObservablesTable } from './observables-table';
 
-const list = (param: string | undefined): string[] =>
-  param ? param.split(',').filter(Boolean) : [];
-const DEFAULT_SORT = 'lastSeen.desc';
-const FILTER_KEYS = ['connector', 'found', 'seen', 'label', 'fp'] as const;
+/** The columns the API sorts on (`GET /observables`). */
+const SORT_FIELDS = ['observable', 'type', 'queries', 'firstSeen', 'lastSeen'] as const;
+const DEFAULT_SORT: UrlSort<(typeof SORT_FIELDS)[number]> = { id: 'lastSeen', desc: true };
+/** The multi-value filters of the Filters dialog (False positives is a single choice). */
+const LIST_FILTER_KEYS = ['connector', 'found', 'seen', 'label'] as const;
 const DEFAULT_SEARCH_TYPE: ObservableType = 'ip';
+const OBSERVABLE_TYPES = Object.keys(OBSERVABLE_TYPE_LABELS) as ObservableType[];
 const SEARCH_EXAMPLES: Record<ObservableType, string> = {
   ip: 'IP address, e.g. 198.51.100.7',
   domain: 'Domain, e.g. example.org',
@@ -75,7 +97,7 @@ const SEARCH_SCOPES: SearchScope[] = (Object.keys(OBSERVABLE_TYPE_LABELS) as Obs
                 size="sm"
                 type="button"
                 class="h-auto px-1"
-                (click)="updateParams({ fp: 'include', page: null })"
+                (click)="state.set({ fp: 'include' })"
               >
                 Show
               </button>
@@ -104,7 +126,7 @@ const SEARCH_SCOPES: SearchScope[] = (Object.keys(OBSERVABLE_TYPE_LABELS) as Obs
           scopeLabel="Observable type"
           [scopes]="searchScopes"
           [scope]="searchType()"
-          [query]="q() ?? ''"
+          [query]="state.q()"
           (searched)="search($event)"
         />
         @if (observables.error()) {
@@ -153,46 +175,49 @@ const SEARCH_SCOPES: SearchScope[] = (Object.keys(OBSERVABLE_TYPE_LABELS) as Obs
   `,
 })
 export class ObservablesPage {
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly api = inject(OrgObservablesApi);
 
-  /** Query params (withComponentInputBinding): comma-separated filters, `sort=column.dir`, 1-based `page`. */
-  readonly q = input<string>();
-  readonly type = input<string>();
-  readonly connector = input<string>();
-  readonly found = input<string>();
-  readonly seen = input<string>();
-  readonly label = input<string>();
-  /** False positives: `include` or `only` (default: hide). */
-  readonly fp = input<string>();
-  readonly sort = input<string>();
-  readonly page = input<string>();
+  /**
+   * Search (`q` in the values of one `type`; only a submitted search), filters (comma-separated values), `sort` and the
+   * 1-based `page`, kept in the URL. Unknown values fall back to the defaults.
+   */
+  protected readonly state = injectUrlState({
+    q: textParam(),
+    type: choiceParam(OBSERVABLE_TYPES, DEFAULT_SEARCH_TYPE),
+    connector: listParam<string>(Object.keys(CONNECTOR_LABELS)),
+    found: listParam<string>(Object.keys(FOUND_IN_LABELS)),
+    seen: listParam<string>(Object.keys(LAST_SEEN_LABELS)),
+    label: listParam(),
+    fp: choiceParam<FpFilter>(['hide', 'include', 'only'], 'hide'),
+    sort: sortParam(SORT_FIELDS, DEFAULT_SORT),
+    page: pageParam(),
+  });
 
   protected readonly searchScopes = SEARCH_SCOPES;
   /** The searched type from the URL, else IP. */
-  protected readonly searchType = computed(() => {
-    const t = this.type();
-    return SEARCH_SCOPES.some((s) => s.value === t) ? (t as ObservableType) : DEFAULT_SEARCH_TYPE;
-  });
+  protected readonly searchType = this.state.type;
 
   protected readonly selected = signal<ObservableRow | null>(null);
   protected readonly exporting = signal(false);
   /** 0-based page index from the 1-based `page` param. */
-  protected readonly pageIndex = computed(() => Math.max(1, Number(this.page()) || 1) - 1);
+  protected readonly pageIndex = computed(() => this.state.page() - 1);
 
   /** The search, filters and sort from the URL, as the list and the export take them. */
-  private readonly filterParams = computed(() => ({
-    // A search always has exactly one type; without a search the list has every type.
-    type: this.q()?.trim() ? this.searchType() : undefined,
-    connector: this.connector() || undefined,
-    found: this.found() || undefined,
-    lastSeen: this.seen() || undefined,
-    label: this.label() || undefined,
-    fp: this.fpFilter() === 'hide' ? undefined : this.fpFilter(),
-    q: this.q() || undefined,
-    sort: this.sort() || undefined,
-  }));
+  private readonly filterParams = computed(() => {
+    const join = (values: readonly string[]) => values.join(',') || undefined;
+    const sort = this.state.sort();
+    return {
+      // A search always has exactly one type; without a search the list has every type.
+      type: this.state.q().trim() ? this.state.type() : undefined,
+      connector: join(this.state.connector()),
+      found: join(this.state.found()),
+      lastSeen: join(this.state.seen()),
+      label: join(this.state.label()),
+      fp: this.fpFilter() === 'hide' ? undefined : this.fpFilter(),
+      q: this.state.q() || undefined,
+      sort: formatSort(sort) === formatSort(DEFAULT_SORT) ? undefined : formatSort(sort),
+    };
+  });
 
   protected readonly observables = rxResource({
     params: () => ({
@@ -217,9 +242,7 @@ export class ObservablesPage {
       falsePositive: i.falsePositive,
     })),
   );
-  protected readonly fpFilter = computed<FpFilter>(() =>
-    this.fp() === 'include' || this.fp() === 'only' ? (this.fp() as FpFilter) : 'hide',
-  );
+  protected readonly fpFilter = this.state.fp;
   /** False positives left out by the default "Hide". */
   protected readonly hiddenFp = computed(() =>
     this.fpFilter() === 'hide' ? (this.pageData()?.falsePositives ?? 0) : 0,
@@ -230,7 +253,10 @@ export class ObservablesPage {
     (this.pageData()?.facets.types ?? []).reduce((n, f) => n + f.count, 0),
   );
   protected readonly hasFilters = computed(
-    () => !!this.q()?.trim() || FILTER_KEYS.some((k) => !!this.filterParam(k)),
+    () =>
+      !!this.state.q().trim() ||
+      this.fpFilter() !== 'hide' ||
+      LIST_FILTER_KEYS.some((k) => this.state[k]().length > 0),
   );
   protected readonly summary = computed(() => {
     const p = this.pageData();
@@ -264,23 +290,22 @@ export class ObservablesPage {
     ];
   });
 
-  protected readonly filterValues = computed(() =>
-    Object.fromEntries(FILTER_KEYS.map((k) => [k, list(this.filterParam(k))])),
-  );
+  protected readonly filterValues = computed(() => ({
+    ...Object.fromEntries(LIST_FILTER_KEYS.map((k) => [k, [...this.state[k]()]])),
+    fp: this.fpFilter() === 'hide' ? [] : [this.fpFilter()],
+  }));
 
-  protected readonly sorting = computed<SortingState>(() => {
-    const [id, dir] = (this.sort() || DEFAULT_SORT).split('.');
-    return [{ id, desc: dir !== 'asc' }];
-  });
+  protected readonly sorting = computed<SortingState>(() => toSorting(this.state.sort()));
 
-  private filterParam(key: (typeof FILTER_KEYS)[number]): string | undefined {
-    return {
-      connector: this.connector,
-      found: this.found,
-      seen: this.seen,
-      label: this.label,
-      fp: this.fp,
-    }[key]();
+  constructor() {
+    // An empty page past the last one (an old link, or fewer Observables now) shows the last page instead.
+    effect(() => {
+      const p = this.pageData();
+      const last = Math.max(1, Math.ceil((p?.total ?? 0) / OBSERVABLES_PAGE_SIZE));
+      if (p && !p.items.length && this.state.page() > last) {
+        this.state.set({ page: last }, { replaceUrl: true });
+      }
+    });
   }
 
   /** Downloads the Observables as CSV with the current search, filters and sort (one row per Query). */
@@ -290,42 +315,42 @@ export class ObservablesPage {
 
   /** Runs a search (button or Enter); an empty query clears it and lists every type again. */
   protected search({ scope, query }: SearchBarResult): void {
-    this.updateParams({ q: query || null, type: query ? scope : null, page: null });
+    this.state.set({
+      q: query,
+      type: query
+        ? (OBSERVABLE_TYPES.find((t) => t === scope) ?? DEFAULT_SEARCH_TYPE)
+        : DEFAULT_SEARCH_TYPE,
+    });
   }
 
   protected applyFilters({ values }: FilterDialogResult): void {
-    const param = (key: string) => (values[key]?.length ? values[key].join(',') : null);
-    this.updateParams({
-      ...Object.fromEntries(FILTER_KEYS.map((k) => [k, param(k)])),
-      page: null,
+    const fp = values['fp']?.[0];
+    this.state.set({
+      connector: values['connector'] ?? [],
+      found: values['found'] ?? [],
+      seen: values['seen'] ?? [],
+      label: values['label'] ?? [],
+      fp: fp === 'include' || fp === 'only' ? fp : 'hide',
     });
   }
 
   protected clearFilters(): void {
-    this.updateParams({
-      q: null,
-      type: null,
-      ...Object.fromEntries(FILTER_KEYS.map((k) => [k, null])),
-      page: null,
+    this.state.set({
+      q: '',
+      type: DEFAULT_SEARCH_TYPE,
+      connector: [],
+      found: [],
+      seen: [],
+      label: [],
+      fp: 'hide',
     });
   }
 
   protected setSorting(sorting: SortingState): void {
-    const s = sorting[0];
-    const value = s ? `${s.id}.${s.desc ? 'desc' : 'asc'}` : null;
-    this.updateParams({ sort: value === DEFAULT_SORT ? null : value, page: null });
+    this.state.set({ sort: fromSorting(sorting, SORT_FIELDS, DEFAULT_SORT) });
   }
 
   protected setPage(index: number): void {
-    this.updateParams({ page: index > 0 ? String(index + 1) : null });
-  }
-
-  protected updateParams(queryParams: Record<string, string | null>): void {
-    void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams,
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-    });
+    this.state.set({ page: index + 1 });
   }
 }

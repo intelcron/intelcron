@@ -96,6 +96,11 @@ type OIDC struct {
 	Scopes       []string // INTELCRON_OIDC_SCOPES, space-separated; default "openid email profile"
 	// Name is shown on the sign-in button, "Sign in with <Name>" (INTELCRON_OIDC_NAME, default "SSO").
 	Name string
+	// TrustEmail treats every email the identity provider sends as verified (INTELCRON_OIDC_TRUST_EMAIL, default
+	// false): for a corporate identity provider where only the organization assigns addresses and that sends no
+	// email_verified claim, such as Microsoft Entra ID. Anyone who can change their own email there could then
+	// take the IntelCron account invited under that address.
+	TrustEmail bool
 }
 
 // Enabled reports whether SSO is configured.
@@ -300,6 +305,11 @@ func readOIDC(get func(key, def string) string) (OIDC, error) {
 		return o, nil
 	}
 	var errs []error
+	trust, err := strconv.ParseBool(get("INTELCRON_OIDC_TRUST_EMAIL", "false"))
+	if err != nil {
+		errs = append(errs, errors.New("INTELCRON_OIDC_TRUST_EMAIL: must be true or false"))
+	}
+	o.TrustEmail = trust
 	if !isHTTPURL(o.Issuer) {
 		errs = append(errs, errors.New(
 			"INTELCRON_OIDC_ISSUER: must be the identity provider's issuer URL, e.g. https://login.example.org",

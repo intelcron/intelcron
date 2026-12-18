@@ -19,14 +19,15 @@ func clock() time.Time { return now }
 
 // signInStore is an in-memory command.Store and command.SSOStore.
 type signInStore struct {
-	users    map[string]domain.User // by email
-	failures []string               // emails of recorded failures (each attempt until cleared or deleted)
-	ip       domain.SignInFailures  // failures by client address, returned as they are
-	sessions map[string]bool        // token hashes
-	tokens   map[string]bool        // usable password setup token hashes
-	setups   int                    // CompletePasswordSetup calls
-	attempts map[string]domain.SSOAttempt
-	ssoUser  domain.User
+	users     map[string]domain.User // by email
+	failures  []string               // emails of recorded failures (each attempt until cleared or deleted)
+	ip        domain.SignInFailures  // failures by client address, returned as they are
+	sessions  map[string]bool        // token hashes
+	tokens    map[string]bool        // usable password setup token hashes
+	setups    int                    // CompletePasswordSetup calls
+	attempts  map[string]domain.SSOAttempt
+	ssoUser   domain.User
+	ssoClaims domain.SSOClaims // the claims SSOUser was last called with
 }
 
 func newSignInStore() *signInStore {
@@ -128,7 +129,8 @@ func (s *signInStore) TakeSSOSignIn(_ context.Context, stateHash []byte) (domain
 	return a, nil
 }
 
-func (s *signInStore) SSOUser(context.Context, domain.SSOClaims) (domain.User, error) {
+func (s *signInStore) SSOUser(_ context.Context, c domain.SSOClaims) (domain.User, error) {
+	s.ssoClaims = c
 	return s.ssoUser, nil
 }
 
@@ -348,6 +350,24 @@ func TestCompleteSSO(t *testing.T) {
 		cb := command.SSOCallback{State: state, Error: "access_denied", BrowserToken: started.BrowserToken}
 		if _, _, err := complete.Handle(t.Context(), cb); !errors.Is(err, domain.ErrSSOCancelled) {
 			t.Errorf("%v, want ErrSSOCancelled", err)
+		}
+	})
+	t.Run("the email_verified claim is passed on as sent", func(t *testing.T) {
+		state, started := begin(t)
+		provider.claims = domain.SSOClaims{Subject: "sub", Email: "ana@example.org"}
+		cb := command.SSOCallback{State: state, Code: "code", BrowserToken: started.BrowserToken}
+		if _, _, err := complete.Handle(t.Context(), cb); err != nil || s.ssoClaims.EmailVerified {
+			t.Errorf("%v, verified %v: want the claim as sent (false)", err, s.ssoClaims.EmailVerified)
+		}
+	})
+	t.Run("TrustEmail treats the email as verified", func(t *testing.T) {
+		state, started := begin(t)
+		provider.claims = domain.SSOClaims{Subject: "sub", Email: "ana@example.org"}
+		trusting := complete
+		trusting.TrustEmail = true
+		cb := command.SSOCallback{State: state, Code: "code", BrowserToken: started.BrowserToken}
+		if _, _, err := trusting.Handle(t.Context(), cb); err != nil || !s.ssoClaims.EmailVerified {
+			t.Errorf("%v, verified %v: want verified", err, s.ssoClaims.EmailVerified)
 		}
 	})
 	t.Run("other provider errors are cut short", func(t *testing.T) {

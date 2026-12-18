@@ -81,6 +81,10 @@ type CompleteSSO struct {
 	SSO   SSOStore
 	IDP   IdentityProvider
 	Now   Clock
+	// TrustEmail treats the identity provider's email as verified, whatever its email_verified claim says
+	// (INTELCRON_OIDC_TRUST_EMAIL): for a corporate identity provider where only the organization assigns
+	// addresses.
+	TrustEmail bool
 }
 
 // Handle returns the new session and the path to return to. Errors wrap domain.ErrSSOFailed (with the
@@ -115,6 +119,9 @@ func (c CompleteSSO) Handle(ctx context.Context, cb SSOCallback) (SignedIn, stri
 	claims, err := c.IDP.Exchange(ctx, cb.Code, attempt.CodeVerifier, attempt.Nonce)
 	if err != nil {
 		return SignedIn{}, "/", fmt.Errorf("%w: %w", domain.ErrSSOFailed, err)
+	}
+	if c.TrustEmail {
+		claims.EmailVerified = true
 	}
 	user, err := c.SSO.SSOUser(ctx, claims)
 	if err != nil {

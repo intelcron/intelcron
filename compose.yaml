@@ -58,6 +58,9 @@ services:
       INTELCRON_OIDC_CLIENT_ID: ${INTELCRON_OIDC_CLIENT_ID:-}
       INTELCRON_OIDC_CLIENT_SECRET: ${INTELCRON_OIDC_CLIENT_SECRET:-}
       INTELCRON_OIDC_NAME: ${INTELCRON_OIDC_NAME:-SSO}
+      # true: treat every email the identity provider sends as verified, for a corporate identity provider without
+      # an email_verified claim (e.g. Microsoft Entra ID), where only your organization assigns addresses.
+      INTELCRON_OIDC_TRUST_EMAIL: ${INTELCRON_OIDC_TRUST_EMAIL:-false}
       INTELCRON_LOCAL_SIGNIN: ${INTELCRON_LOCAL_SIGNIN:-on}
       # Behind a reverse proxy, set its address or range (e.g. 172.18.0.0/16) so the sign-in rate limit counts
       # the real client from X-Forwarded-For, not the proxy (one bucket for everyone).

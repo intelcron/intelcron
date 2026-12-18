@@ -99,10 +99,12 @@ func newIdentity(
 			Scopes: cfg.OIDC.Scopes, RedirectURL: cfg.PublicURL + "/api/v1/sessions/oidc/callback",
 		})
 		sso = identityports.SSO{
-			Enabled:  true,
-			Name:     cfg.OIDC.Name,
-			Start:    command.StartSSO{Store: store, IDP: idp, Now: time.Now},
-			Complete: command.CompleteSSO{Store: store, SSO: store, IDP: idp, Now: time.Now},
+			Enabled: true,
+			Name:    cfg.OIDC.Name,
+			Start:   command.StartSSO{Store: store, IDP: idp, Now: time.Now},
+			Complete: command.CompleteSSO{
+				Store: store, SSO: store, IDP: idp, Now: time.Now, TrustEmail: cfg.OIDC.TrustEmail,
+			},
 		}
 	}
 	return identityports.HTTP{

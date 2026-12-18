@@ -157,20 +157,33 @@ func TestLoadOIDC(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 	if !cfg.OIDC.Enabled() || cfg.OIDC.Issuer != "https://login.example.org" || cfg.OIDC.Name != "Okta" ||
-		strings.Join(cfg.OIDC.Scopes, " ") != "openid email profile" || cfg.LocalSignIn != "admins" {
+		strings.Join(cfg.OIDC.Scopes, " ") != "openid email profile" || cfg.LocalSignIn != "admins" ||
+		cfg.OIDC.TrustEmail {
 		t.Errorf("unexpected OIDC config: %+v %s", cfg.OIDC, cfg.LocalSignIn)
 	}
 
+	cfg, err = Load(env(map[string]string{
+		"INTELCRON_OIDC_ISSUER":        "https://login.example.org",
+		"INTELCRON_OIDC_CLIENT_ID":     "intelcron",
+		"INTELCRON_OIDC_CLIENT_SECRET": "s3cret",
+		"INTELCRON_OIDC_TRUST_EMAIL":   "true",
+	}))
+	if err != nil || !cfg.OIDC.TrustEmail {
+		t.Errorf("INTELCRON_OIDC_TRUST_EMAIL=true: TrustEmail %v, %v", cfg.OIDC.TrustEmail, err)
+	}
+
 	_, err = Load(env(map[string]string{
-		"INTELCRON_OIDC_ISSUER":  "login.example.org",
-		"INTELCRON_OIDC_SCOPES":  "email",
-		"INTELCRON_LOCAL_SIGNIN": "off",
+		"INTELCRON_OIDC_ISSUER":      "login.example.org",
+		"INTELCRON_OIDC_SCOPES":      "email",
+		"INTELCRON_LOCAL_SIGNIN":     "off",
+		"INTELCRON_OIDC_TRUST_EMAIL": "yes please",
 	}))
 	for _, want := range []string{
 		"INTELCRON_OIDC_ISSUER",
 		"INTELCRON_OIDC_CLIENT_ID",
 		"INTELCRON_OIDC_SCOPES",
 		"INTELCRON_LOCAL_SIGNIN",
+		"INTELCRON_OIDC_TRUST_EMAIL",
 	} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("want an error about %s, got %v", want, err)

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/intelcron/intelcron/compare/v0.1.6...v0.1.7) (2026-12-18)
+
+
+### Features
+
+* INTELCRON_OIDC_TRUST_EMAIL to trust a corporate identity provider's emails ([#37](https://github.com/intelcron/intelcron/issues/37)) ([e915e35](https://github.com/intelcron/intelcron/commit/e915e351682bab9a0570a59cc0a2ed300f659965))
+
 ## [0.1.6](https://github.com/intelcron/intelcron/compare/v0.1.5...v0.1.6) (2026-12-17)
 
 

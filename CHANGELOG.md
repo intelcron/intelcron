@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/intelcron/intelcron/compare/v0.1.7...v0.1.8) (2026-12-21)
+
+
+### Features
+
+* implement asset management; alert on asset hit ([#39](https://github.com/intelcron/intelcron/issues/39)) ([d817c0b](https://github.com/intelcron/intelcron/commit/d817c0b804ffdcaf89fc066506b9f4d806f70730))
+
 ## [0.1.7](https://github.com/intelcron/intelcron/compare/v0.1.6...v0.1.7) (2026-12-18)
 
 

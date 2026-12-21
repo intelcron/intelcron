@@ -1,0 +1,24 @@
+get:
+  operationId: listViewAssetMatches
+  tags: [intel]
+  summary: The Assets a Unified view's Observables match
+  description: >-
+    One row per Observable and Asset it matches, for the distinct Observables of the view's member Queries (deleted ones left out), of every type, without False positives. Silenced Assets
+    are included. Every signed-in user may read it.
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+    - $ref: ../../components/parameters/Page.yaml
+    - $ref: ../../components/parameters/PageSize.yaml
+  responses:
+    "200":
+      description: One page of matches.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ObservableAssetMatchList.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

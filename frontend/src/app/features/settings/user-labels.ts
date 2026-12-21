@@ -10,7 +10,7 @@ export const ROLE_OPTIONS: readonly { value: Role; label: string; hint: string }
   {
     value: 'analyst',
     label: 'Analyst',
-    hint: 'Creates and edits their own Queries, Assets and Alert rules.',
+    hint: 'Creates and edits their own Queries and Alert rules, and manages Assets.',
   },
   {
     value: 'viewer',

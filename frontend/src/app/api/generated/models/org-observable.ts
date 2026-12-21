@@ -16,6 +16,11 @@ export interface OrgObservable {
   lastSeen: string;
 
   /**
+   * It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+   */
+  matchesAsset: boolean;
+
+  /**
    * How many Queries found it.
    */
   queries: number;

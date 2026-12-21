@@ -304,6 +304,7 @@ export class QueryPage {
     { label: 'Overview', path: 'overview' },
     { label: 'Observables', path: 'observables' },
     { label: 'Runs', path: 'runs' },
+    { label: 'Assets', path: 'assets' },
     { label: 'Alerts', path: 'alerts' },
   ] as const;
 

@@ -102,6 +102,48 @@ func (e AnomalySensitivity) Valid() bool {
 	}
 }
 
+// Defines values for AssetBulkActionAction.
+const (
+	AssetBulkActionActionDelete    AssetBulkActionAction = "delete"
+	AssetBulkActionActionSilence   AssetBulkActionAction = "silence"
+	AssetBulkActionActionUnsilence AssetBulkActionAction = "unsilence"
+)
+
+// Valid indicates whether the value is a known member of the AssetBulkActionAction enum.
+func (e AssetBulkActionAction) Valid() bool {
+	switch e {
+	case AssetBulkActionActionDelete:
+		return true
+	case AssetBulkActionActionSilence:
+		return true
+	case AssetBulkActionActionUnsilence:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssetType.
+const (
+	AssetTypeDomain  AssetType = "domain"
+	AssetTypeIP      AssetType = "ip"
+	AssetTypeIPRange AssetType = "ip-range"
+)
+
+// Valid indicates whether the value is a known member of the AssetType enum.
+func (e AssetType) Valid() bool {
+	switch e {
+	case AssetTypeDomain:
+		return true
+	case AssetTypeIP:
+		return true
+	case AssetTypeIPRange:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AuthConfigPasswordSignIn.
 const (
 	AuthConfigPasswordSignInAdmins   AuthConfigPasswordSignIn = "admins"
@@ -636,6 +678,21 @@ func (e VolumeConditionUnit) Valid() bool {
 	}
 }
 
+// Defines values for AssetMatchFilter.
+const (
+	AssetMatchFilterMatch AssetMatchFilter = "match"
+)
+
+// Valid indicates whether the value is a known member of the AssetMatchFilter enum.
+func (e AssetMatchFilter) Valid() bool {
+	switch e {
+	case AssetMatchFilterMatch:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for IntegrationKind.
 const (
 	IntegrationKindMattermost IntegrationKind = "mattermost"
@@ -711,6 +768,21 @@ func (e ListOrgObservablesParamsFp) Valid() bool {
 	}
 }
 
+// Defines values for ListOrgObservablesParamsAsset.
+const (
+	ListOrgObservablesParamsAssetMatch ListOrgObservablesParamsAsset = "match"
+)
+
+// Valid indicates whether the value is a known member of the ListOrgObservablesParamsAsset enum.
+func (e ListOrgObservablesParamsAsset) Valid() bool {
+	switch e {
+	case ListOrgObservablesParamsAssetMatch:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExportOrgObservablesParamsFp.
 const (
 	ExportOrgObservablesParamsFpHide    ExportOrgObservablesParamsFp = "hide"
@@ -726,6 +798,21 @@ func (e ExportOrgObservablesParamsFp) Valid() bool {
 	case ExportOrgObservablesParamsFpInclude:
 		return true
 	case ExportOrgObservablesParamsFpOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportOrgObservablesParamsAsset.
+const (
+	ExportOrgObservablesParamsAssetMatch ExportOrgObservablesParamsAsset = "match"
+)
+
+// Valid indicates whether the value is a known member of the ExportOrgObservablesParamsAsset enum.
+func (e ExportOrgObservablesParamsAsset) Valid() bool {
+	switch e {
+	case ExportOrgObservablesParamsAssetMatch:
 		return true
 	default:
 		return false
@@ -771,6 +858,21 @@ func (e ListQueryObservablesParamsFp) Valid() bool {
 	}
 }
 
+// Defines values for ListQueryObservablesParamsAsset.
+const (
+	ListQueryObservablesParamsAssetMatch ListQueryObservablesParamsAsset = "match"
+)
+
+// Valid indicates whether the value is a known member of the ListQueryObservablesParamsAsset enum.
+func (e ListQueryObservablesParamsAsset) Valid() bool {
+	switch e {
+	case ListQueryObservablesParamsAssetMatch:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExportQueryObservablesParamsShow.
 const (
 	ExportQueryObservablesParamsShowAll     ExportQueryObservablesParamsShow = "all"
@@ -804,6 +906,21 @@ func (e ExportQueryObservablesParamsFp) Valid() bool {
 	case ExportQueryObservablesParamsFpInclude:
 		return true
 	case ExportQueryObservablesParamsFpOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportQueryObservablesParamsAsset.
+const (
+	ExportQueryObservablesParamsAssetMatch ExportQueryObservablesParamsAsset = "match"
+)
+
+// Valid indicates whether the value is a known member of the ExportQueryObservablesParamsAsset enum.
+func (e ExportQueryObservablesParamsAsset) Valid() bool {
+	switch e {
+	case ExportQueryObservablesParamsAssetMatch:
 		return true
 	default:
 		return false
@@ -849,6 +966,21 @@ func (e ListViewObservablesParamsFp) Valid() bool {
 	}
 }
 
+// Defines values for ListViewObservablesParamsAsset.
+const (
+	ListViewObservablesParamsAssetMatch ListViewObservablesParamsAsset = "match"
+)
+
+// Valid indicates whether the value is a known member of the ListViewObservablesParamsAsset enum.
+func (e ListViewObservablesParamsAsset) Valid() bool {
+	switch e {
+	case ListViewObservablesParamsAssetMatch:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ExportViewObservablesParamsShow.
 const (
 	ExportViewObservablesParamsShowAll     ExportViewObservablesParamsShow = "all"
@@ -882,6 +1014,21 @@ func (e ExportViewObservablesParamsFp) Valid() bool {
 	case ExportViewObservablesParamsFpInclude:
 		return true
 	case ExportViewObservablesParamsFpOnly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportViewObservablesParamsAsset.
+const (
+	ExportViewObservablesParamsAssetMatch ExportViewObservablesParamsAsset = "match"
+)
+
+// Valid indicates whether the value is a known member of the ExportViewObservablesParamsAsset enum.
+func (e ExportViewObservablesParamsAsset) Valid() bool {
+	switch e {
+	case ExportViewObservablesParamsAssetMatch:
 		return true
 	default:
 		return false
@@ -1013,6 +1160,94 @@ type AnomalySensitivity string
 type APIKeyRequest struct {
 	APIKey *string `json:"apiKey,omitempty"`
 }
+
+// Asset Something the Organization owns, used for matching Observables against (glossary: Asset).
+type Asset struct {
+	CreatedAt time.Time `json:"createdAt"`
+
+	// CreatedBy A user, by id and display name.
+	CreatedBy UserRef `json:"createdBy"`
+
+	// Description Plain text; empty when there is none.
+	Description string             `json:"description"`
+	ID          openapi_types.UUID `json:"id"`
+	Labels      []string           `json:"labels"`
+
+	// Matches How many Observables of the Organization match the Asset (in the list only). After an Asset change it follows once the rescan has run (see `matchingPending` on the list).
+	Matches *int `json:"matches,omitempty"`
+
+	// Organization Whose Asset it is (e.g. a subsidiary).
+	Organization string `json:"organization"`
+
+	// Silenced A silenced Asset still matches, but causes no Asset hit Alerts.
+	Silenced bool `json:"silenced"`
+
+	// Type What an Asset is (glossary: Asset): one IP, an IP range from a start to an end address, or one domain (matched exactly).
+	Type      AssetType `json:"type"`
+	UpdatedAt time.Time `json:"updatedAt"`
+
+	// UpdatedBy A user, by id and display name.
+	UpdatedBy UserRef `json:"updatedBy"`
+
+	// Value The IP, the range as `start-end`, or the lower-case domain.
+	Value string `json:"value"`
+}
+
+// AssetBulkAction One action on several Assets at once.
+type AssetBulkAction struct {
+	Action AssetBulkActionAction `json:"action"`
+	Ids    []openapi_types.UUID  `json:"ids"`
+}
+
+// AssetBulkActionAction defines model for AssetBulkAction.Action.
+type AssetBulkActionAction string
+
+// AssetBulkResult defines model for AssetBulkResult.
+type AssetBulkResult struct {
+	// Affected How many Assets changed (ids not found, or already in that state, are skipped).
+	Affected int `json:"affected"`
+}
+
+// AssetChange Changes to an Asset; fields left out stay as they are. A new value counts as a new Asset for Alerts.
+type AssetChange struct {
+	Description  *string   `json:"description,omitempty"`
+	Labels       *[]string `json:"labels,omitempty"`
+	Organization *string   `json:"organization,omitempty"`
+	Silenced     *bool     `json:"silenced,omitempty"`
+
+	// Type What an Asset is (glossary: Asset): one IP, an IP range from a start to an end address, or one domain (matched exactly).
+	Type  *AssetType `json:"type,omitempty"`
+	Value *string    `json:"value,omitempty"`
+}
+
+// AssetImportResult What an upload changed. Assets are matched on type and value; nothing is deleted.
+type AssetImportResult struct {
+	Created   int `json:"created"`
+	Unchanged int `json:"unchanged"`
+
+	// Updated Existing Assets whose organization, description, Labels or silenced changed.
+	Updated int `json:"updated"`
+}
+
+// AssetList One page of Assets, plus the filter options across the whole Organization.
+type AssetList struct {
+	Facets struct {
+		Labels        []FacetValue `json:"labels"`
+		Organizations []FacetValue `json:"organizations"`
+		Silenced      []FacetValue `json:"silenced"`
+		Types         []FacetValue `json:"types"`
+	} `json:"facets"`
+	Items []Asset `json:"items"`
+
+	// MatchingPending An Asset change is not in the matches yet: the rescan that matches the Organization's Observables against the current Assets has not finished (seconds to about a minute).
+	MatchingPending bool `json:"matchingPending"`
+	Page            int  `json:"page"`
+	PageSize        int  `json:"pageSize"`
+	Total           int  `json:"total"`
+}
+
+// AssetType What an Asset is (glossary: Asset): one IP, an IP range from a start to an end address, or one domain (matched exactly).
+type AssetType string
 
 // AuthConfig How users sign in on this instance (ADR-0010) and its name, for the sign-in page and the app shell.
 type AuthConfig struct {
@@ -1323,6 +1558,23 @@ type MarkFalsePositives struct {
 	Scope *FalsePositiveScope `json:"scope,omitempty"`
 }
 
+// MatchingAsset An Asset an Observable matches (glossary: Asset).
+type MatchingAsset struct {
+	ID openapi_types.UUID `json:"id"`
+
+	// Organization Whose Asset it is.
+	Organization string `json:"organization"`
+
+	// Silenced A silenced Asset still matches, but causes no Asset hit Alerts.
+	Silenced bool `json:"silenced"`
+
+	// Type What an Asset is (glossary: Asset): one IP, an IP range from a start to an end address, or one domain (matched exactly).
+	Type AssetType `json:"type"`
+
+	// Value The IP, the range as `start-end`, or the domain.
+	Value string `json:"value"`
+}
+
 // Me The signed-in user.
 type Me struct {
 	DisplayName string              `json:"displayName"`
@@ -1347,6 +1599,20 @@ type NewAlertRule struct {
 
 	// Volume The Result count rises, drops or either, by more than a percentage or a number of Results vs the previous Run.
 	Volume *VolumeCondition `json:"volume,omitempty"`
+}
+
+// NewAsset A new Asset. The value is checked against its type and stored in its canonical form.
+type NewAsset struct {
+	Description  *string   `json:"description,omitempty"`
+	Labels       *[]string `json:"labels,omitempty"`
+	Organization string    `json:"organization"`
+	Silenced     *bool     `json:"silenced,omitempty"`
+
+	// Type What an Asset is (glossary: Asset): one IP, an IP range from a start to an end address, or one domain (matched exactly).
+	Type AssetType `json:"type"`
+
+	// Value An IPv4 or IPv6 address, a range as `start-end` (one family, start not after end), or a domain.
+	Value string `json:"value"`
 }
 
 // NewChannel defines model for NewChannel.
@@ -1423,6 +1689,28 @@ type NewUnifiedView struct {
 	QueryIds []openapi_types.UUID `json:"queryIds"`
 }
 
+// ObservableAssetMatch An Observable and an Asset it matches (glossary: Asset): one row of a Query's or Unified view's Assets tab.
+type ObservableAssetMatch struct {
+	// Asset An Asset an Observable matches (glossary: Asset).
+	Asset MatchingAsset `json:"asset"`
+
+	// ObservableType Observable type (glossary: Observable): IP, domain, URL, hash, ASN, open port/service.
+	ObservableType  ObservableType `json:"observableType"`
+	ObservableValue string         `json:"observableValue"`
+}
+
+// ObservableAssetMatchList One page of the matches between Observables and Assets, sorted by Observable (type, value), then Asset.
+type ObservableAssetMatchList struct {
+	// Assets Assets in the Organization; 0 means there is nothing to match against yet.
+	Assets   int                    `json:"assets"`
+	Items    []ObservableAssetMatch `json:"items"`
+	Page     int                    `json:"page"`
+	PageSize int                    `json:"pageSize"`
+
+	// Total All matches (Observable and Asset pairs).
+	Total int `json:"total"`
+}
+
 // ObservableRef defines model for ObservableRef.
 type ObservableRef struct {
 	// Type Observable type (glossary: Observable): IP, domain, URL, hash, ASN, open port/service.
@@ -1432,6 +1720,9 @@ type ObservableRef struct {
 
 // ObservableSightings An Observable and the Queries that found it.
 type ObservableSightings struct {
+	// Assets The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges and domains, each by value.
+	Assets []MatchingAsset `json:"assets"`
+
 	// FalsePositive The Organization-wide mark, if any.
 	FalsePositive *FalsePositiveMark `json:"falsePositive,omitempty"`
 	FirstSeen     time.Time          `json:"firstSeen"`
@@ -1476,6 +1767,9 @@ type OrgObservable struct {
 	FirstSeen     time.Time `json:"firstSeen"`
 	LastSeen      time.Time `json:"lastSeen"`
 
+	// MatchesAsset It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+	MatchesAsset bool `json:"matchesAsset"`
+
 	// Queries How many Queries found it.
 	Queries int `json:"queries"`
 
@@ -1486,7 +1780,9 @@ type OrgObservable struct {
 
 // OrgObservableList One page of the Organization's unique Observables, with facet counts over all of them.
 type OrgObservableList struct {
-	Facets struct {
+	// AssetMatches Observables that match an Asset, after the `fp` filter only.
+	AssetMatches int `json:"assetMatches"`
+	Facets       struct {
 		Connectors []FacetValue `json:"connectors"`
 		Found      []FacetValue `json:"found"`
 		Labels     []FacetValue `json:"labels"`
@@ -1644,6 +1940,9 @@ type QueryObservable struct {
 	FirstSeen     time.Time          `json:"firstSeen"`
 	LastSeen      time.Time          `json:"lastSeen"`
 
+	// MatchesAsset It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+	MatchesAsset bool `json:"matchesAsset"`
+
 	// TimesSeen In how many complete Runs the Observable was seen (approximate for very large counts).
 	TimesSeen int `json:"timesSeen"`
 
@@ -1654,7 +1953,9 @@ type QueryObservable struct {
 
 // QueryObservableList One page of a Query's unique Observables, with facet counts.
 type QueryObservableList struct {
-	Facets struct {
+	// AssetMatches Observables that match an Asset, after the `show` and `fp` filters only.
+	AssetMatches int `json:"assetMatches"`
+	Facets       struct {
 		LastSeen []FacetValue `json:"lastSeen"`
 		Types    []FacetValue `json:"types"`
 	} `json:"facets"`
@@ -1961,6 +2262,12 @@ type UserList struct {
 	Total    int    `json:"total"`
 }
 
+// UserRef A user, by id and display name.
+type UserRef struct {
+	DisplayName string             `json:"displayName"`
+	ID          openapi_types.UUID `json:"id"`
+}
+
 // UserStatus Derived from the user: `invited` until they set a password, then `active`; `deactivated` users cannot
 // sign in (docs/PRODUCT.md, User).
 type UserStatus string
@@ -1989,6 +2296,9 @@ type ViewObservable struct {
 	FoundBy  []ViewObservableQuery `json:"foundBy"`
 	LastSeen time.Time             `json:"lastSeen"`
 
+	// MatchesAsset It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+	MatchesAsset bool `json:"matchesAsset"`
+
 	// Type Observable type (glossary: Observable): IP, domain, URL, hash, ASN, open port/service.
 	Type  ObservableType `json:"type"`
 	Value string         `json:"value"`
@@ -1996,7 +2306,9 @@ type ViewObservable struct {
 
 // ViewObservableList One page of a Unified view's distinct Observables, with facet counts.
 type ViewObservableList struct {
-	Facets struct {
+	// AssetMatches Observables that match an Asset, after the `show` and `fp` filters only.
+	AssetMatches int `json:"assetMatches"`
+	Facets       struct {
 		// Connectors Per Connector, the Observables found by a member on it.
 		Connectors []FacetValue `json:"connectors"`
 
@@ -2078,6 +2390,30 @@ type VolumeConditionUnit string
 // AlertRuleID defines model for AlertRuleId.
 type AlertRuleID = openapi_types.UUID
 
+// AssetFilterLabel defines model for AssetFilterLabel.
+type AssetFilterLabel = string
+
+// AssetFilterOrganization defines model for AssetFilterOrganization.
+type AssetFilterOrganization = []string
+
+// AssetFilterSilenced defines model for AssetFilterSilenced.
+type AssetFilterSilenced = bool
+
+// AssetFilterType defines model for AssetFilterType.
+type AssetFilterType = string
+
+// AssetID defines model for AssetId.
+type AssetID = openapi_types.UUID
+
+// AssetMatchFilter defines model for AssetMatchFilter.
+type AssetMatchFilter string
+
+// AssetSearch defines model for AssetSearch.
+type AssetSearch = string
+
+// AssetSort defines model for AssetSort.
+type AssetSort = string
+
 // ChannelID defines model for ChannelId.
 type ChannelID = openapi_types.UUID
 
@@ -2132,6 +2468,54 @@ type ViewID = openapi_types.UUID
 // ExportTooLarge An error, as RFC 9457 problem details (ADR-0009).
 type ExportTooLarge = Problem
 
+// ListAssetsParams defines parameters for ListAssets.
+type ListAssetsParams struct {
+	// Page Page number, starting at 1 (ADR-0009).
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize Items per page (ADR-0009).
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+
+	// Type Comma-separated Asset types (`ip`, `ip-range`, `domain`).
+	Type *AssetFilterType `form:"type,omitempty" json:"type,omitempty"`
+
+	// Organization Organization names, one parameter each (a name may contain a comma); an Asset matches any of them.
+	Organization *AssetFilterOrganization `form:"organization,omitempty" json:"organization,omitempty"`
+
+	// Label Comma-separated Labels; an Asset matches when it has any of them.
+	Label *AssetFilterLabel `form:"label,omitempty" json:"label,omitempty"`
+
+	// Silenced `true` for silenced Assets only, `false` for the others; left out for both.
+	Silenced *AssetFilterSilenced `form:"silenced,omitempty" json:"silenced,omitempty"`
+
+	// Q Search in values; an IP also finds the IP and IP range Assets that cover it.
+	Q *AssetSearch `form:"q,omitempty" json:"q,omitempty"`
+
+	// Sort `value.asc` (default: by type, then address or name), `value.desc`, `organization.asc`, `organization.desc`, `updatedAt.desc` or `updatedAt.asc`.
+	Sort *AssetSort `form:"sort,omitempty" json:"sort,omitempty"`
+}
+
+// ExportAssetsParams defines parameters for ExportAssets.
+type ExportAssetsParams struct {
+	// Type Comma-separated Asset types (`ip`, `ip-range`, `domain`).
+	Type *AssetFilterType `form:"type,omitempty" json:"type,omitempty"`
+
+	// Organization Organization names, one parameter each (a name may contain a comma); an Asset matches any of them.
+	Organization *AssetFilterOrganization `form:"organization,omitempty" json:"organization,omitempty"`
+
+	// Label Comma-separated Labels; an Asset matches when it has any of them.
+	Label *AssetFilterLabel `form:"label,omitempty" json:"label,omitempty"`
+
+	// Silenced `true` for silenced Assets only, `false` for the others; left out for both.
+	Silenced *AssetFilterSilenced `form:"silenced,omitempty" json:"silenced,omitempty"`
+
+	// Q Search in values; an IP also finds the IP and IP range Assets that cover it.
+	Q *AssetSearch `form:"q,omitempty" json:"q,omitempty"`
+
+	// Sort `value.asc` (default: by type, then address or name), `value.desc`, `organization.asc`, `organization.desc`, `updatedAt.desc` or `updatedAt.asc`.
+	Sort *AssetSort `form:"sort,omitempty" json:"sort,omitempty"`
+}
+
 // RemoveChannelIntegrationParamsKind defines parameters for RemoveChannelIntegration.
 type RemoveChannelIntegrationParamsKind string
 
@@ -2170,6 +2554,9 @@ type ListOrgObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`. An Observable counts as one when the Organization marked it, or when every Query that found it marked it.
 	Fp *ListOrgObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	Asset *ListOrgObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
+
 	// Q Search in the values of the Observables of the one type in `type` (case-insensitive). Without exactly one type the request fails with 400 and the pointer `/type`.
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
 
@@ -2185,6 +2572,9 @@ type ListOrgObservablesParams struct {
 
 // ListOrgObservablesParamsFp defines parameters for ListOrgObservables.
 type ListOrgObservablesParamsFp string
+
+// ListOrgObservablesParamsAsset defines parameters for ListOrgObservables.
+type ListOrgObservablesParamsAsset string
 
 // ExportOrgObservablesParams defines parameters for ExportOrgObservables.
 type ExportOrgObservablesParams struct {
@@ -2206,6 +2596,9 @@ type ExportOrgObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ExportOrgObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	Asset *ExportOrgObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
+
 	// Q Search in the values of the one type in `type` (case-insensitive).
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
 
@@ -2215,6 +2608,9 @@ type ExportOrgObservablesParams struct {
 
 // ExportOrgObservablesParamsFp defines parameters for ExportOrgObservables.
 type ExportOrgObservablesParamsFp string
+
+// ExportOrgObservablesParamsAsset defines parameters for ExportOrgObservables.
+type ExportOrgObservablesParamsAsset string
 
 // ListQueriesParams defines parameters for ListQueries.
 type ListQueriesParams struct {
@@ -2269,6 +2665,15 @@ type ListQueryAlertsParams struct {
 	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
 }
 
+// ListQueryAssetMatchesParams defines parameters for ListQueryAssetMatches.
+type ListQueryAssetMatchesParams struct {
+	// Page Page number, starting at 1 (ADR-0009).
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize Items per page (ADR-0009).
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
 // ListQueryObservablesParams defines parameters for ListQueryObservables.
 type ListQueryObservablesParams struct {
 	// Show `tracked` (default): only the Query's Tracked Observable types; `all`: every type.
@@ -2282,6 +2687,9 @@ type ListQueryObservablesParams struct {
 
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ListQueryObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
+
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	Asset *ListQueryObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
 
 	// Q Search in Observable values (case-insensitive).
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
@@ -2302,6 +2710,9 @@ type ListQueryObservablesParamsShow string
 // ListQueryObservablesParamsFp defines parameters for ListQueryObservables.
 type ListQueryObservablesParamsFp string
 
+// ListQueryObservablesParamsAsset defines parameters for ListQueryObservables.
+type ListQueryObservablesParamsAsset string
+
 // ExportQueryObservablesParams defines parameters for ExportQueryObservables.
 type ExportQueryObservablesParams struct {
 	// Show `tracked` (default): only the Query's Tracked Observable types; `all`: every type.
@@ -2316,6 +2727,9 @@ type ExportQueryObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ExportQueryObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	Asset *ExportQueryObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
+
 	// Q Search in Observable values (case-insensitive).
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
 
@@ -2328,6 +2742,9 @@ type ExportQueryObservablesParamsShow string
 
 // ExportQueryObservablesParamsFp defines parameters for ExportQueryObservables.
 type ExportQueryObservablesParamsFp string
+
+// ExportQueryObservablesParamsAsset defines parameters for ExportQueryObservables.
+type ExportQueryObservablesParamsAsset string
 
 // ListRunsParams defines parameters for ListRuns.
 type ListRunsParams struct {
@@ -2388,6 +2805,15 @@ type UpdateUnifiedViewParams struct {
 	IfMatch *string `json:"If-Match,omitempty"`
 }
 
+// ListViewAssetMatchesParams defines parameters for ListViewAssetMatches.
+type ListViewAssetMatchesParams struct {
+	// Page Page number, starting at 1 (ADR-0009).
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
+
+	// PageSize Items per page (ADR-0009).
+	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+}
+
 // ListViewObservablesParams defines parameters for ListViewObservables.
 type ListViewObservablesParams struct {
 	// Show `tracked` (default): only the members' Tracked Observable types together; `all`: every type.
@@ -2404,6 +2830,9 @@ type ListViewObservablesParams struct {
 
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ListViewObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
+
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	Asset *ListViewObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
 
 	// Q Search in Observable values (case-insensitive).
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
@@ -2424,6 +2853,9 @@ type ListViewObservablesParamsShow string
 // ListViewObservablesParamsFp defines parameters for ListViewObservables.
 type ListViewObservablesParamsFp string
 
+// ListViewObservablesParamsAsset defines parameters for ListViewObservables.
+type ListViewObservablesParamsAsset string
+
 // ExportViewObservablesParams defines parameters for ExportViewObservables.
 type ExportViewObservablesParams struct {
 	// Show `tracked` (default): only the members' Tracked Observable types together; `all`: every type.
@@ -2441,6 +2873,9 @@ type ExportViewObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ExportViewObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	Asset *ExportViewObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
+
 	// Q Search in Observable values (case-insensitive).
 	Q *string `form:"q,omitempty" json:"q,omitempty"`
 
@@ -2453,6 +2888,9 @@ type ExportViewObservablesParamsShow string
 
 // ExportViewObservablesParamsFp defines parameters for ExportViewObservables.
 type ExportViewObservablesParamsFp string
+
+// ExportViewObservablesParamsAsset defines parameters for ExportViewObservables.
+type ExportViewObservablesParamsAsset string
 
 // GetViewTrendParams defines parameters for GetViewTrend.
 type GetViewTrendParams struct {
@@ -2471,6 +2909,15 @@ type ListUsersParams struct {
 	// PageSize Items per page (ADR-0009).
 	PageSize *PageSize `form:"pageSize,omitempty" json:"pageSize,omitempty"`
 }
+
+// CreateAssetJSONRequestBody defines body for CreateAsset for application/json ContentType.
+type CreateAssetJSONRequestBody = NewAsset
+
+// BulkAssetsJSONRequestBody defines body for BulkAssets for application/json ContentType.
+type BulkAssetsJSONRequestBody = AssetBulkAction
+
+// UpdateAssetJSONRequestBody defines body for UpdateAsset for application/json ContentType.
+type UpdateAssetJSONRequestBody = AssetChange
 
 // SetChannelIntegrationJSONRequestBody defines body for SetChannelIntegration for application/json ContentType.
 type SetChannelIntegrationJSONRequestBody = IntegrationTokenChange
@@ -2549,6 +2996,30 @@ type UpdateUserJSONRequestBody = UserUpdate
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// ListAssets List the Organization's Assets
+	// (GET /assets)
+	ListAssets(w http.ResponseWriter, r *http.Request, params ListAssetsParams)
+	// CreateAsset Add an Asset (Analysts and Admins)
+	// (POST /assets)
+	CreateAsset(w http.ResponseWriter, r *http.Request)
+	// BulkAssets Delete, silence or unsilence several Assets (Analysts and Admins)
+	// (POST /assets/bulk)
+	BulkAssets(w http.ResponseWriter, r *http.Request)
+	// ExportAssets Export the Organization's Assets as CSV
+	// (GET /assets/export)
+	ExportAssets(w http.ResponseWriter, r *http.Request, params ExportAssetsParams)
+	// ImportAssets Upload Assets as CSV (Analysts and Admins)
+	// (POST /assets/import)
+	ImportAssets(w http.ResponseWriter, r *http.Request)
+	// GetAssetsSample A sample CSV for uploading Assets
+	// (GET /assets/sample)
+	GetAssetsSample(w http.ResponseWriter, r *http.Request)
+	// DeleteAsset Delete an Asset (Analysts and Admins)
+	// (DELETE /assets/{assetId})
+	DeleteAsset(w http.ResponseWriter, r *http.Request, assetID AssetID)
+	// UpdateAsset Change an Asset (Analysts and Admins)
+	// (PATCH /assets/{assetId})
+	UpdateAsset(w http.ResponseWriter, r *http.Request, assetID AssetID)
 	// GetAuthConfig How users sign in
 	// (GET /auth-config)
 	GetAuthConfig(w http.ResponseWriter, r *http.Request)
@@ -2651,6 +3122,12 @@ type ServerInterface interface {
 	// AcknowledgeQueryAlerts Acknowledge open Alerts of a Query (its author and Admins)
 	// (POST /queries/{queryId}/alerts/acknowledge)
 	AcknowledgeQueryAlerts(w http.ResponseWriter, r *http.Request, queryID QueryID)
+	// ListQueryAssetMatches The Assets a Query's Observables match
+	// (GET /queries/{queryId}/asset-matches)
+	ListQueryAssetMatches(w http.ResponseWriter, r *http.Request, queryID QueryID, params ListQueryAssetMatchesParams)
+	// ExportQueryAssetMatches Export the Assets a Query's Observables match as CSV
+	// (GET /queries/{queryId}/asset-matches/export)
+	ExportQueryAssetMatches(w http.ResponseWriter, r *http.Request, queryID QueryID)
 	// ListEvents A Query's Events
 	// (GET /queries/{queryId}/events)
 	ListEvents(w http.ResponseWriter, r *http.Request, queryID QueryID)
@@ -2714,6 +3191,12 @@ type ServerInterface interface {
 	// UpdateUnifiedView Rename a Unified view or move it to another Folder
 	// (PATCH /unified-views/{viewId})
 	UpdateUnifiedView(w http.ResponseWriter, r *http.Request, viewID ViewID, params UpdateUnifiedViewParams)
+	// ListViewAssetMatches The Assets a Unified view's Observables match
+	// (GET /unified-views/{viewId}/asset-matches)
+	ListViewAssetMatches(w http.ResponseWriter, r *http.Request, viewID ViewID, params ListViewAssetMatchesParams)
+	// ExportViewAssetMatches Export the Assets a Unified view's Observables match as CSV
+	// (GET /unified-views/{viewId}/asset-matches/export)
+	ExportViewAssetMatches(w http.ResponseWriter, r *http.Request, viewID ViewID)
 	// ListViewEvents The Events of a Unified view's member Queries
 	// (GET /unified-views/{viewId}/events)
 	ListViewEvents(w http.ResponseWriter, r *http.Request, viewID ViewID)
@@ -2757,6 +3240,336 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// ListAssets operation middleware
+func (siw *ServerInterfaceWrapper) ListAssets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListAssetsParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "pageSize", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageSize"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", r.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "organization" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "organization", r.URL.Query(), &params.Organization, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "organization"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organization", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "label" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "label", r.URL.Query(), &params.Label, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "label"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "label", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "silenced" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "silenced", r.URL.Query(), &params.Silenced, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "silenced"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "silenced", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListAssets(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateAsset operation middleware
+func (siw *ServerInterfaceWrapper) CreateAsset(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateAsset(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BulkAssets operation middleware
+func (siw *ServerInterfaceWrapper) BulkAssets(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BulkAssets(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportAssets operation middleware
+func (siw *ServerInterfaceWrapper) ExportAssets(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ExportAssetsParams
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", r.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "organization" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "organization", r.URL.Query(), &params.Organization, runtime.BindQueryParameterOptions{Type: "array", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "organization"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "organization", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "label" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "label", r.URL.Query(), &params.Label, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "label"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "label", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "silenced" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "silenced", r.URL.Query(), &params.Silenced, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "silenced"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "silenced", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "q" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "q"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "q", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "sort" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "sort", r.URL.Query(), &params.Sort, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "sort"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "sort", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportAssets(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ImportAssets operation middleware
+func (siw *ServerInterfaceWrapper) ImportAssets(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ImportAssets(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAssetsSample operation middleware
+func (siw *ServerInterfaceWrapper) GetAssetsSample(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAssetsSample(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAsset operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAsset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "assetId" -------------
+	var assetID AssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assetId", r.PathValue("assetId"), &assetID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assetId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAsset(w, r, assetID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// UpdateAsset operation middleware
+func (siw *ServerInterfaceWrapper) UpdateAsset(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "assetId" -------------
+	var assetID AssetID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "assetId", r.PathValue("assetId"), &assetID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "assetId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.UpdateAsset(w, r, assetID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // GetAuthConfig operation middleware
 func (siw *ServerInterfaceWrapper) GetAuthConfig(w http.ResponseWriter, r *http.Request) {
@@ -3329,6 +4142,19 @@ func (siw *ServerInterfaceWrapper) ListOrgObservables(w http.ResponseWriter, r *
 		return
 	}
 
+	// ------------- Optional query parameter "asset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset", r.URL.Query(), &params.Asset, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "q" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -3475,6 +4301,19 @@ func (siw *ServerInterfaceWrapper) ExportOrgObservables(w http.ResponseWriter, r
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fp"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fp", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset", r.URL.Query(), &params.Asset, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset", Err: err})
 		}
 		return
 	}
@@ -4023,6 +4862,87 @@ func (siw *ServerInterfaceWrapper) AcknowledgeQueryAlerts(w http.ResponseWriter,
 	handler.ServeHTTP(w, r)
 }
 
+// ListQueryAssetMatches operation middleware
+func (siw *ServerInterfaceWrapper) ListQueryAssetMatches(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "queryId" -------------
+	var queryID QueryID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "queryId", r.PathValue("queryId"), &queryID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "queryId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListQueryAssetMatchesParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "pageSize", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageSize"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListQueryAssetMatches(w, r, queryID, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportQueryAssetMatches operation middleware
+func (siw *ServerInterfaceWrapper) ExportQueryAssetMatches(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "queryId" -------------
+	var queryID QueryID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "queryId", r.PathValue("queryId"), &queryID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "queryId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportQueryAssetMatches(w, r, queryID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListEvents operation middleware
 func (siw *ServerInterfaceWrapper) ListEvents(w http.ResponseWriter, r *http.Request) {
 
@@ -4267,6 +5187,19 @@ func (siw *ServerInterfaceWrapper) ListQueryObservables(w http.ResponseWriter, r
 		return
 	}
 
+	// ------------- Optional query parameter "asset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset", r.URL.Query(), &params.Asset, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "q" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -4396,6 +5329,19 @@ func (siw *ServerInterfaceWrapper) ExportQueryObservables(w http.ResponseWriter,
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fp"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fp", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset", r.URL.Query(), &params.Asset, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset", Err: err})
 		}
 		return
 	}
@@ -4914,6 +5860,87 @@ func (siw *ServerInterfaceWrapper) UpdateUnifiedView(w http.ResponseWriter, r *h
 	handler.ServeHTTP(w, r)
 }
 
+// ListViewAssetMatches operation middleware
+func (siw *ServerInterfaceWrapper) ListViewAssetMatches(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "viewId" -------------
+	var viewID ViewID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "viewId", r.PathValue("viewId"), &viewID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "viewId", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListViewAssetMatchesParams
+
+	// ------------- Optional query parameter "page" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page", r.URL.Query(), &params.Page, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "page"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "page", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "pageSize" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "pageSize", r.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "pageSize"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "pageSize", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListViewAssetMatches(w, r, viewID, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ExportViewAssetMatches operation middleware
+func (siw *ServerInterfaceWrapper) ExportViewAssetMatches(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "viewId" -------------
+	var viewID ViewID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "viewId", r.PathValue("viewId"), &viewID, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "viewId", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ExportViewAssetMatches(w, r, viewID)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListViewEvents operation middleware
 func (siw *ServerInterfaceWrapper) ListViewEvents(w http.ResponseWriter, r *http.Request) {
 
@@ -5084,6 +6111,19 @@ func (siw *ServerInterfaceWrapper) ListViewObservables(w http.ResponseWriter, r 
 		return
 	}
 
+	// ------------- Optional query parameter "asset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset", r.URL.Query(), &params.Asset, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset", Err: err})
+		}
+		return
+	}
+
 	// ------------- Optional query parameter "q" -------------
 
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "q", r.URL.Query(), &params.Q, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
@@ -5226,6 +6266,19 @@ func (siw *ServerInterfaceWrapper) ExportViewObservables(w http.ResponseWriter, 
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "fp"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "fp", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "asset" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "asset", r.URL.Query(), &params.Asset, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "asset"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "asset", Err: err})
 		}
 		return
 	}
@@ -5580,6 +6633,14 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 		ErrorHandlerFunc:   options.ErrorHandlerFunc,
 	}
 
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets", wrapper.ListAssets)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/assets", wrapper.CreateAsset)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/assets/bulk", wrapper.BulkAssets)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/export", wrapper.ExportAssets)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/assets/import", wrapper.ImportAssets)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/assets/sample", wrapper.GetAssetsSample)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/assets/{assetId}", wrapper.DeleteAsset)
+	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/assets/{assetId}", wrapper.UpdateAsset)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/channels", wrapper.ListChannels)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/channels", wrapper.CreateChannel)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/channels/{channelId}", wrapper.DeleteChannel)
@@ -5609,6 +6670,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPatch+" "+options.BaseURL+"/queries/{queryId}/events/{eventId}", wrapper.UpdateEvent)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/queries/{queryId}/observables", wrapper.ListQueryObservables)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/queries/{queryId}/observables/export", wrapper.ExportQueryObservables)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/queries/{queryId}/asset-matches", wrapper.ListQueryAssetMatches)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/queries/{queryId}/asset-matches/export", wrapper.ExportQueryAssetMatches)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/queries/{queryId}/false-positives", wrapper.MarkFalsePositives)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/queries/{queryId}/false-positives/remove", wrapper.UnmarkFalsePositives)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/queries/{queryId}/alert-rules", wrapper.ListAlertRules)
@@ -5630,6 +6693,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/unified-views/{viewId}/members/{queryId}", wrapper.RemoveViewMember)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/unified-views/{viewId}/observables", wrapper.ListViewObservables)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/unified-views/{viewId}/observables/export", wrapper.ExportViewObservables)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/unified-views/{viewId}/asset-matches", wrapper.ListViewAssetMatches)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/unified-views/{viewId}/asset-matches/export", wrapper.ExportViewAssetMatches)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/unified-views/{viewId}/summary", wrapper.GetViewSummary)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/unified-views/{viewId}/trend", wrapper.GetViewTrend)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/unified-views/{viewId}/events", wrapper.ListViewEvents)
@@ -5650,6 +6715,26 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	return m
 }
 
+type AssetCsvResponseHeaders struct {
+	ContentDisposition *string
+}
+type AssetCsvTextCsvResponse struct {
+	Body io.Reader
+
+	Headers       AssetCsvResponseHeaders
+	ContentLength int64
+}
+
+type AssetMatchCsvResponseHeaders struct {
+	ContentDisposition *string
+}
+type AssetMatchCsvTextCsvResponse struct {
+	Body io.Reader
+
+	Headers       AssetMatchCsvResponseHeaders
+	ContentLength int64
+}
+
 type ExportTooLargeApplicationProblemPlusJSONResponse Problem
 
 type ObservableCsvResponseHeaders struct {
@@ -5663,6 +6748,560 @@ type ObservableCsvTextCsvResponse struct {
 }
 
 type ProblemApplicationProblemPlusJSONResponse Problem
+
+type ListAssetsRequestObject struct {
+	Params ListAssetsParams
+}
+
+type ListAssetsResponseObject interface {
+	VisitListAssetsResponse(w http.ResponseWriter) error
+}
+
+type ListAssets200JSONResponse AssetList
+
+func (response ListAssets200JSONResponse) VisitListAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssets400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListAssets400ApplicationProblemPlusJSONResponse) VisitListAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListAssetsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListAssetsdefaultApplicationProblemPlusJSONResponse) VisitListAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetRequestObject struct {
+	Body *CreateAssetJSONRequestBody
+}
+
+type CreateAssetResponseObject interface {
+	VisitCreateAssetResponse(w http.ResponseWriter) error
+}
+
+type CreateAsset201JSONResponse Asset
+
+func (response CreateAsset201JSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAsset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response CreateAsset400ApplicationProblemPlusJSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAsset403ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAsset403ApplicationProblemPlusJSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAsset409ApplicationProblemPlusJSONResponse Problem
+
+func (response CreateAsset409ApplicationProblemPlusJSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateAssetdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response CreateAssetdefaultApplicationProblemPlusJSONResponse) VisitCreateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkAssetsRequestObject struct {
+	Body *BulkAssetsJSONRequestBody
+}
+
+type BulkAssetsResponseObject interface {
+	VisitBulkAssetsResponse(w http.ResponseWriter) error
+}
+
+type BulkAssets200JSONResponse AssetBulkResult
+
+func (response BulkAssets200JSONResponse) VisitBulkAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkAssets400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response BulkAssets400ApplicationProblemPlusJSONResponse) VisitBulkAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkAssets403ApplicationProblemPlusJSONResponse Problem
+
+func (response BulkAssets403ApplicationProblemPlusJSONResponse) VisitBulkAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BulkAssetsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response BulkAssetsdefaultApplicationProblemPlusJSONResponse) VisitBulkAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportAssetsRequestObject struct {
+	Params ExportAssetsParams
+}
+
+type ExportAssetsResponseObject interface {
+	VisitExportAssetsResponse(w http.ResponseWriter) error
+}
+
+type ExportAssets200TextCsvResponse struct{ AssetCsvTextCsvResponse }
+
+func (response ExportAssets200TextCsvResponse) VisitExportAssetsResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportAssets400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ExportAssets400ApplicationProblemPlusJSONResponse) VisitExportAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportAssetsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportAssetsdefaultApplicationProblemPlusJSONResponse) VisitExportAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssetsRequestObject struct {
+	Body io.Reader
+}
+
+type ImportAssetsResponseObject interface {
+	VisitImportAssetsResponse(w http.ResponseWriter) error
+}
+
+type ImportAssets200JSONResponse AssetImportResult
+
+func (response ImportAssets200JSONResponse) VisitImportAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssets400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ImportAssets400ApplicationProblemPlusJSONResponse) VisitImportAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssets403ApplicationProblemPlusJSONResponse Problem
+
+func (response ImportAssets403ApplicationProblemPlusJSONResponse) VisitImportAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ImportAssetsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ImportAssetsdefaultApplicationProblemPlusJSONResponse) VisitImportAssetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAssetsSampleRequestObject struct {
+}
+
+type GetAssetsSampleResponseObject interface {
+	VisitGetAssetsSampleResponse(w http.ResponseWriter) error
+}
+
+type GetAssetsSample200TextCsvResponse struct{ AssetCsvTextCsvResponse }
+
+func (response GetAssetsSample200TextCsvResponse) VisitGetAssetsSampleResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetAssetsSampledefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response GetAssetsSampledefaultApplicationProblemPlusJSONResponse) VisitGetAssetsSampleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAssetRequestObject struct {
+	AssetID AssetID `json:"assetId"`
+}
+
+type DeleteAssetResponseObject interface {
+	VisitDeleteAssetResponse(w http.ResponseWriter) error
+}
+
+type DeleteAsset204Response struct {
+}
+
+func (response DeleteAsset204Response) VisitDeleteAssetResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteAsset403ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response DeleteAsset403ApplicationProblemPlusJSONResponse) VisitDeleteAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAsset404ApplicationProblemPlusJSONResponse Problem
+
+func (response DeleteAsset404ApplicationProblemPlusJSONResponse) VisitDeleteAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAssetdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response DeleteAssetdefaultApplicationProblemPlusJSONResponse) VisitDeleteAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssetRequestObject struct {
+	AssetID AssetID `json:"assetId"`
+	Body    *UpdateAssetJSONRequestBody
+}
+
+type UpdateAssetResponseObject interface {
+	VisitUpdateAssetResponse(w http.ResponseWriter) error
+}
+
+type UpdateAsset200JSONResponse Asset
+
+func (response UpdateAsset200JSONResponse) VisitUpdateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAsset400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response UpdateAsset400ApplicationProblemPlusJSONResponse) VisitUpdateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAsset403ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAsset403ApplicationProblemPlusJSONResponse) VisitUpdateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAsset404ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAsset404ApplicationProblemPlusJSONResponse) VisitUpdateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAsset409ApplicationProblemPlusJSONResponse Problem
+
+func (response UpdateAsset409ApplicationProblemPlusJSONResponse) VisitUpdateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type UpdateAssetdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response UpdateAssetdefaultApplicationProblemPlusJSONResponse) VisitUpdateAssetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
 
 type GetAuthConfigRequestObject struct {
 }
@@ -8111,6 +9750,159 @@ func (response AcknowledgeQueryAlertsdefaultApplicationProblemPlusJSONResponse) 
 	return err
 }
 
+type ListQueryAssetMatchesRequestObject struct {
+	QueryID QueryID `json:"queryId"`
+	Params  ListQueryAssetMatchesParams
+}
+
+type ListQueryAssetMatchesResponseObject interface {
+	VisitListQueryAssetMatchesResponse(w http.ResponseWriter) error
+}
+
+type ListQueryAssetMatches200JSONResponse ObservableAssetMatchList
+
+func (response ListQueryAssetMatches200JSONResponse) VisitListQueryAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQueryAssetMatches400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListQueryAssetMatches400ApplicationProblemPlusJSONResponse) VisitListQueryAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQueryAssetMatches404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListQueryAssetMatches404ApplicationProblemPlusJSONResponse) VisitListQueryAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListQueryAssetMatchesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListQueryAssetMatchesdefaultApplicationProblemPlusJSONResponse) VisitListQueryAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportQueryAssetMatchesRequestObject struct {
+	QueryID QueryID `json:"queryId"`
+}
+
+type ExportQueryAssetMatchesResponseObject interface {
+	VisitExportQueryAssetMatchesResponse(w http.ResponseWriter) error
+}
+
+type ExportQueryAssetMatches200TextCsvResponse struct{ AssetMatchCsvTextCsvResponse }
+
+func (response ExportQueryAssetMatches200TextCsvResponse) VisitExportQueryAssetMatchesResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportQueryAssetMatches404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ExportQueryAssetMatches404ApplicationProblemPlusJSONResponse) VisitExportQueryAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportQueryAssetMatches422ApplicationProblemPlusJSONResponse struct {
+	ExportTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response ExportQueryAssetMatches422ApplicationProblemPlusJSONResponse) VisitExportQueryAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ExportTooLargeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportQueryAssetMatchesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportQueryAssetMatchesdefaultApplicationProblemPlusJSONResponse) VisitExportQueryAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListEventsRequestObject struct {
 	QueryID QueryID `json:"queryId"`
 }
@@ -9665,6 +11457,159 @@ func (response UpdateUnifiedViewdefaultApplicationProblemPlusJSONResponse) Visit
 	return err
 }
 
+type ListViewAssetMatchesRequestObject struct {
+	ViewID ViewID `json:"viewId"`
+	Params ListViewAssetMatchesParams
+}
+
+type ListViewAssetMatchesResponseObject interface {
+	VisitListViewAssetMatchesResponse(w http.ResponseWriter) error
+}
+
+type ListViewAssetMatches200JSONResponse ObservableAssetMatchList
+
+func (response ListViewAssetMatches200JSONResponse) VisitListViewAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListViewAssetMatches400ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ListViewAssetMatches400ApplicationProblemPlusJSONResponse) VisitListViewAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListViewAssetMatches404ApplicationProblemPlusJSONResponse Problem
+
+func (response ListViewAssetMatches404ApplicationProblemPlusJSONResponse) VisitListViewAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListViewAssetMatchesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ListViewAssetMatchesdefaultApplicationProblemPlusJSONResponse) VisitListViewAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportViewAssetMatchesRequestObject struct {
+	ViewID ViewID `json:"viewId"`
+}
+
+type ExportViewAssetMatchesResponseObject interface {
+	VisitExportViewAssetMatchesResponse(w http.ResponseWriter) error
+}
+
+type ExportViewAssetMatches200TextCsvResponse struct{ AssetMatchCsvTextCsvResponse }
+
+func (response ExportViewAssetMatches200TextCsvResponse) VisitExportViewAssetMatchesResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "text/csv")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	if response.Headers.ContentDisposition != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Content-Disposition", *response.Headers.ContentDisposition, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Content-Disposition: %w", err)
+			}
+			w.Header().Set("Content-Disposition", v)
+		}
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type ExportViewAssetMatches404ApplicationProblemPlusJSONResponse struct {
+	ProblemApplicationProblemPlusJSONResponse
+}
+
+func (response ExportViewAssetMatches404ApplicationProblemPlusJSONResponse) VisitExportViewAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ProblemApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportViewAssetMatches422ApplicationProblemPlusJSONResponse struct {
+	ExportTooLargeApplicationProblemPlusJSONResponse
+}
+
+func (response ExportViewAssetMatches422ApplicationProblemPlusJSONResponse) VisitExportViewAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ExportTooLargeApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(422)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ExportViewAssetMatchesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	StatusCode int
+}
+
+func (response ExportViewAssetMatchesdefaultApplicationProblemPlusJSONResponse) VisitExportViewAssetMatchesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListViewEventsRequestObject struct {
 	ViewID ViewID `json:"viewId"`
 }
@@ -10500,6 +12445,30 @@ func (response CreatePasswordSetupLinkdefaultApplicationProblemPlusJSONResponse)
 
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
+	// ListAssets List the Organization's Assets
+	// (GET /assets)
+	ListAssets(ctx context.Context, request ListAssetsRequestObject) (ListAssetsResponseObject, error)
+	// CreateAsset Add an Asset (Analysts and Admins)
+	// (POST /assets)
+	CreateAsset(ctx context.Context, request CreateAssetRequestObject) (CreateAssetResponseObject, error)
+	// BulkAssets Delete, silence or unsilence several Assets (Analysts and Admins)
+	// (POST /assets/bulk)
+	BulkAssets(ctx context.Context, request BulkAssetsRequestObject) (BulkAssetsResponseObject, error)
+	// ExportAssets Export the Organization's Assets as CSV
+	// (GET /assets/export)
+	ExportAssets(ctx context.Context, request ExportAssetsRequestObject) (ExportAssetsResponseObject, error)
+	// ImportAssets Upload Assets as CSV (Analysts and Admins)
+	// (POST /assets/import)
+	ImportAssets(ctx context.Context, request ImportAssetsRequestObject) (ImportAssetsResponseObject, error)
+	// GetAssetsSample A sample CSV for uploading Assets
+	// (GET /assets/sample)
+	GetAssetsSample(ctx context.Context, request GetAssetsSampleRequestObject) (GetAssetsSampleResponseObject, error)
+	// DeleteAsset Delete an Asset (Analysts and Admins)
+	// (DELETE /assets/{assetId})
+	DeleteAsset(ctx context.Context, request DeleteAssetRequestObject) (DeleteAssetResponseObject, error)
+	// UpdateAsset Change an Asset (Analysts and Admins)
+	// (PATCH /assets/{assetId})
+	UpdateAsset(ctx context.Context, request UpdateAssetRequestObject) (UpdateAssetResponseObject, error)
 	// GetAuthConfig How users sign in
 	// (GET /auth-config)
 	GetAuthConfig(ctx context.Context, request GetAuthConfigRequestObject) (GetAuthConfigResponseObject, error)
@@ -10602,6 +12571,12 @@ type StrictServerInterface interface {
 	// AcknowledgeQueryAlerts Acknowledge open Alerts of a Query (its author and Admins)
 	// (POST /queries/{queryId}/alerts/acknowledge)
 	AcknowledgeQueryAlerts(ctx context.Context, request AcknowledgeQueryAlertsRequestObject) (AcknowledgeQueryAlertsResponseObject, error)
+	// ListQueryAssetMatches The Assets a Query's Observables match
+	// (GET /queries/{queryId}/asset-matches)
+	ListQueryAssetMatches(ctx context.Context, request ListQueryAssetMatchesRequestObject) (ListQueryAssetMatchesResponseObject, error)
+	// ExportQueryAssetMatches Export the Assets a Query's Observables match as CSV
+	// (GET /queries/{queryId}/asset-matches/export)
+	ExportQueryAssetMatches(ctx context.Context, request ExportQueryAssetMatchesRequestObject) (ExportQueryAssetMatchesResponseObject, error)
 	// ListEvents A Query's Events
 	// (GET /queries/{queryId}/events)
 	ListEvents(ctx context.Context, request ListEventsRequestObject) (ListEventsResponseObject, error)
@@ -10665,6 +12640,12 @@ type StrictServerInterface interface {
 	// UpdateUnifiedView Rename a Unified view or move it to another Folder
 	// (PATCH /unified-views/{viewId})
 	UpdateUnifiedView(ctx context.Context, request UpdateUnifiedViewRequestObject) (UpdateUnifiedViewResponseObject, error)
+	// ListViewAssetMatches The Assets a Unified view's Observables match
+	// (GET /unified-views/{viewId}/asset-matches)
+	ListViewAssetMatches(ctx context.Context, request ListViewAssetMatchesRequestObject) (ListViewAssetMatchesResponseObject, error)
+	// ExportViewAssetMatches Export the Assets a Unified view's Observables match as CSV
+	// (GET /unified-views/{viewId}/asset-matches/export)
+	ExportViewAssetMatches(ctx context.Context, request ExportViewAssetMatchesRequestObject) (ExportViewAssetMatchesResponseObject, error)
 	// ListViewEvents The Events of a Unified view's member Queries
 	// (GET /unified-views/{viewId}/events)
 	ListViewEvents(ctx context.Context, request ListViewEventsRequestObject) (ListViewEventsResponseObject, error)
@@ -10740,6 +12721,229 @@ type strictHandler struct {
 	ssi         StrictServerInterface
 	middlewares []StrictMiddlewareFunc
 	options     StrictHTTPServerOptions
+}
+
+// ListAssets operation middleware
+func (sh *strictHandler) ListAssets(w http.ResponseWriter, r *http.Request, params ListAssetsParams) {
+	var request ListAssetsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListAssets(ctx, request.(ListAssetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListAssets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListAssetsResponseObject); ok {
+		if err := validResponse.VisitListAssetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateAsset operation middleware
+func (sh *strictHandler) CreateAsset(w http.ResponseWriter, r *http.Request) {
+	var request CreateAssetRequestObject
+
+	var body CreateAssetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateAsset(ctx, request.(CreateAssetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateAsset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateAssetResponseObject); ok {
+		if err := validResponse.VisitCreateAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BulkAssets operation middleware
+func (sh *strictHandler) BulkAssets(w http.ResponseWriter, r *http.Request) {
+	var request BulkAssetsRequestObject
+
+	var body BulkAssetsJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.BulkAssets(ctx, request.(BulkAssetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BulkAssets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BulkAssetsResponseObject); ok {
+		if err := validResponse.VisitBulkAssetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportAssets operation middleware
+func (sh *strictHandler) ExportAssets(w http.ResponseWriter, r *http.Request, params ExportAssetsParams) {
+	var request ExportAssetsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportAssets(ctx, request.(ExportAssetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportAssets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportAssetsResponseObject); ok {
+		if err := validResponse.VisitExportAssetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ImportAssets operation middleware
+func (sh *strictHandler) ImportAssets(w http.ResponseWriter, r *http.Request) {
+	var request ImportAssetsRequestObject
+
+	request.Body = r.Body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ImportAssets(ctx, request.(ImportAssetsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ImportAssets")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ImportAssetsResponseObject); ok {
+		if err := validResponse.VisitImportAssetsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetAssetsSample operation middleware
+func (sh *strictHandler) GetAssetsSample(w http.ResponseWriter, r *http.Request) {
+	var request GetAssetsSampleRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.GetAssetsSample(ctx, request.(GetAssetsSampleRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetAssetsSample")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetAssetsSampleResponseObject); ok {
+		if err := validResponse.VisitGetAssetsSampleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAsset operation middleware
+func (sh *strictHandler) DeleteAsset(w http.ResponseWriter, r *http.Request, assetID AssetID) {
+	var request DeleteAssetRequestObject
+
+	request.AssetID = assetID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.DeleteAsset(ctx, request.(DeleteAssetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAsset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAssetResponseObject); ok {
+		if err := validResponse.VisitDeleteAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// UpdateAsset operation middleware
+func (sh *strictHandler) UpdateAsset(w http.ResponseWriter, r *http.Request, assetID AssetID) {
+	var request UpdateAssetRequestObject
+
+	request.AssetID = assetID
+
+	var body UpdateAssetJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.UpdateAsset(ctx, request.(UpdateAssetRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "UpdateAsset")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(UpdateAssetResponseObject); ok {
+		if err := validResponse.VisitUpdateAssetResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
 }
 
 // GetAuthConfig operation middleware
@@ -11712,6 +13916,59 @@ func (sh *strictHandler) AcknowledgeQueryAlerts(w http.ResponseWriter, r *http.R
 	}
 }
 
+// ListQueryAssetMatches operation middleware
+func (sh *strictHandler) ListQueryAssetMatches(w http.ResponseWriter, r *http.Request, queryID QueryID, params ListQueryAssetMatchesParams) {
+	var request ListQueryAssetMatchesRequestObject
+
+	request.QueryID = queryID
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListQueryAssetMatches(ctx, request.(ListQueryAssetMatchesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListQueryAssetMatches")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListQueryAssetMatchesResponseObject); ok {
+		if err := validResponse.VisitListQueryAssetMatchesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportQueryAssetMatches operation middleware
+func (sh *strictHandler) ExportQueryAssetMatches(w http.ResponseWriter, r *http.Request, queryID QueryID) {
+	var request ExportQueryAssetMatchesRequestObject
+
+	request.QueryID = queryID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportQueryAssetMatches(ctx, request.(ExportQueryAssetMatchesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportQueryAssetMatches")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportQueryAssetMatchesResponseObject); ok {
+		if err := validResponse.VisitExportQueryAssetMatchesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListEvents operation middleware
 func (sh *strictHandler) ListEvents(w http.ResponseWriter, r *http.Request, queryID QueryID) {
 	var request ListEventsRequestObject
@@ -12306,6 +14563,59 @@ func (sh *strictHandler) UpdateUnifiedView(w http.ResponseWriter, r *http.Reques
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(UpdateUnifiedViewResponseObject); ok {
 		if err := validResponse.VisitUpdateUnifiedViewResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListViewAssetMatches operation middleware
+func (sh *strictHandler) ListViewAssetMatches(w http.ResponseWriter, r *http.Request, viewID ViewID, params ListViewAssetMatchesParams) {
+	var request ListViewAssetMatchesRequestObject
+
+	request.ViewID = viewID
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListViewAssetMatches(ctx, request.(ListViewAssetMatchesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListViewAssetMatches")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListViewAssetMatchesResponseObject); ok {
+		if err := validResponse.VisitListViewAssetMatchesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ExportViewAssetMatches operation middleware
+func (sh *strictHandler) ExportViewAssetMatches(w http.ResponseWriter, r *http.Request, viewID ViewID) {
+	var request ExportViewAssetMatchesRequestObject
+
+	request.ViewID = viewID
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ExportViewAssetMatches(ctx, request.(ExportViewAssetMatchesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ExportViewAssetMatches")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ExportViewAssetMatchesResponseObject); ok {
+		if err := validResponse.VisitExportViewAssetMatchesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

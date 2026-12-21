@@ -61,6 +61,8 @@ type ViewObservableFilter struct {
 	Connectors []string
 	Found      []string
 	FP         FPFilter
+	// AssetMatch lists only Observables that match an Asset (ADR-0021).
+	AssetMatch bool
 	Search     string
 	SortField  string // one of orgSortFields
 	Descending bool

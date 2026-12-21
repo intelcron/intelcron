@@ -6,6 +6,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import {
   choiceParam,
+  encodedListParam,
   injectUrlState,
   listParam,
   pageParam,
@@ -20,6 +21,14 @@ describe('URL state params', () => {
     expect(p.parse('danfoss')).toBe('danfoss');
     expect(p.serialize('  ')).toBeNull();
     expect(p.serialize('nginx')).toBe('nginx');
+  });
+
+  it('reads lists of values that may contain commas, each percent-encoded', () => {
+    const p = encodedListParam();
+    expect(p.serialize(['Acme, Inc.', 'Beta'])).toBe('Acme%2C%20Inc.,Beta');
+    expect(p.parse('Acme%2C%20Inc.,Beta,Beta,')).toEqual(['Acme, Inc.', 'Beta']);
+    expect(p.parse('100%')).toEqual(['100%']);
+    expect(p.serialize([])).toBeNull();
   });
 
   it('reads comma-separated lists, dropping unknown, empty and duplicate values', () => {

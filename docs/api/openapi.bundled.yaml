@@ -15,7 +15,7 @@ security:
   - session: []
 tags:
   - name: alerting
-    description: Channels and Alert rules (bounded context `alerting`).
+    description: Assets, Channels and Alert rules (bounded context `alerting`).
   - name: collection
     description: Connectors, fetching, rate limits and quota (bounded context `collection`).
   - name: identity
@@ -25,6 +25,193 @@ tags:
   - name: monitoring
     description: Queries, Schedules, Folders, Runs, Events and Unified views (bounded context `monitoring`).
 paths:
+  /assets:
+    get:
+      operationId: listAssets
+      tags:
+        - alerting
+      summary: List the Organization's Assets
+      description: Everybody signed in reads all Assets. Filters and sort use the UI's URL format (ADR-0009).
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/AssetFilterType'
+        - $ref: '#/components/parameters/AssetFilterOrganization'
+        - $ref: '#/components/parameters/AssetFilterLabel'
+        - $ref: '#/components/parameters/AssetFilterSilenced'
+        - $ref: '#/components/parameters/AssetSearch'
+        - $ref: '#/components/parameters/AssetSort'
+      responses:
+        '200':
+          description: One page of Assets and the filter options.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createAsset
+      tags:
+        - alerting
+      summary: Add an Asset (Analysts and Admins)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewAsset'
+      responses:
+        '201':
+          description: The new Asset.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /assets/bulk:
+    post:
+      operationId: bulkAssets
+      tags:
+        - alerting
+      summary: Delete, silence or unsilence several Assets (Analysts and Admins)
+      description: Deleting is permanent. Ids that do not exist are skipped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetBulkAction'
+      responses:
+        '200':
+          description: How many Assets changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetBulkResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /assets/export:
+    get:
+      operationId: exportAssets
+      tags:
+        - alerting
+      summary: Export the Organization's Assets as CSV
+      description: The Assets of `GET /assets` with the same filters, search and sort, in the upload format, so the file can be edited and uploaded again. Every signed-in user may export.
+      parameters:
+        - $ref: '#/components/parameters/AssetFilterType'
+        - $ref: '#/components/parameters/AssetFilterOrganization'
+        - $ref: '#/components/parameters/AssetFilterLabel'
+        - $ref: '#/components/parameters/AssetFilterSilenced'
+        - $ref: '#/components/parameters/AssetSearch'
+        - $ref: '#/components/parameters/AssetSort'
+      responses:
+        '200':
+          $ref: '#/components/responses/AssetCsv'
+        '400':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /assets/import:
+    post:
+      operationId: importAssets
+      tags:
+        - alerting
+      summary: Upload Assets as CSV (Analysts and Admins)
+      description: 'The CSV of `GET /assets/sample` (columns `type`, `value` and `organization` required; `description`, `labels` and `silenced` optional; any order), at most 100,000 rows and 32 MiB. Adds new Assets and updates those whose type and value exist; never deletes. All or nothing: when any row is invalid nothing is saved, and the 400 problem lists the rows (`errors[].pointer` as `/rows/<line>/<column>`, at most 100).'
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: What the upload changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetImportResult'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /assets/sample:
+    get:
+      operationId: getAssetsSample
+      tags:
+        - alerting
+      summary: A sample CSV for uploading Assets
+      description: One example row per Asset type, in the upload format.
+      responses:
+        '200':
+          $ref: '#/components/responses/AssetCsv'
+        default:
+          $ref: '#/components/responses/Problem'
+  /assets/{assetId}:
+    patch:
+      operationId: updateAsset
+      tags:
+        - alerting
+      summary: Change an Asset (Analysts and Admins)
+      description: Matches follow the change; Alerts already fired stay. A new value counts as a new Asset for Alerts.
+      parameters:
+        - $ref: '#/components/parameters/AssetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssetChange'
+      responses:
+        '200':
+          description: The changed Asset.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asset'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '409':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteAsset
+      tags:
+        - alerting
+      summary: Delete an Asset (Analysts and Admins)
+      description: Permanent; Alerts already fired stay.
+      parameters:
+        - $ref: '#/components/parameters/AssetId'
+      responses:
+        '204':
+          description: Deleted.
+        '403':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
   /channels:
     get:
       operationId: listChannels
@@ -776,6 +963,7 @@ paths:
               - hide
               - include
               - only
+        - $ref: '#/components/parameters/AssetMatchFilter'
         - name: q
           in: query
           description: Search in Observable values (case-insensitive).
@@ -839,6 +1027,7 @@ paths:
               - hide
               - include
               - only
+        - $ref: '#/components/parameters/AssetMatchFilter'
         - name: q
           in: query
           description: Search in Observable values (case-insensitive).
@@ -855,6 +1044,48 @@ paths:
           $ref: '#/components/responses/ObservableCsv'
         '400':
           $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/ExportTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/asset-matches:
+    get:
+      operationId: listQueryAssetMatches
+      tags:
+        - intel
+      summary: The Assets a Query's Observables match
+      description: One row per Observable and Asset it matches, for the Observables the Query found, of every type, without False positives. Silenced Assets are included. Every signed-in user may read it.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of matches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservableAssetMatchList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /queries/{queryId}/asset-matches/export:
+    get:
+      operationId: exportQueryAssetMatches
+      tags:
+        - intel
+      summary: Export the Assets a Query's Observables match as CSV
+      description: Every row of `GET /queries/{queryId}/asset-matches`, in the same order. Every signed-in user may export.
+      parameters:
+        - $ref: '#/components/parameters/QueryId'
+      responses:
+        '200':
+          $ref: '#/components/responses/AssetMatchCsv'
         '404':
           $ref: '#/components/responses/Problem'
         '422':
@@ -1127,6 +1358,7 @@ paths:
               - hide
               - include
               - only
+        - $ref: '#/components/parameters/AssetMatchFilter'
         - name: q
           in: query
           description: Search in the values of the Observables of the one type in `type` (case-insensitive). Without exactly one type the request fails with 400 and the pointer `/type`.
@@ -1193,6 +1425,7 @@ paths:
               - hide
               - include
               - only
+        - $ref: '#/components/parameters/AssetMatchFilter'
         - name: q
           in: query
           description: Search in the values of the one type in `type` (case-insensitive).
@@ -1492,6 +1725,7 @@ paths:
               - hide
               - include
               - only
+        - $ref: '#/components/parameters/AssetMatchFilter'
         - name: q
           in: query
           description: Search in Observable values (case-insensitive).
@@ -1560,6 +1794,7 @@ paths:
               - hide
               - include
               - only
+        - $ref: '#/components/parameters/AssetMatchFilter'
         - name: q
           in: query
           description: Search in Observable values (case-insensitive).
@@ -1576,6 +1811,48 @@ paths:
           $ref: '#/components/responses/ObservableCsv'
         '400':
           $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/ExportTooLarge'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}/asset-matches:
+    get:
+      operationId: listViewAssetMatches
+      tags:
+        - intel
+      summary: The Assets a Unified view's Observables match
+      description: One row per Observable and Asset it matches, for the distinct Observables of the view's member Queries (deleted ones left out), of every type, without False positives. Silenced Assets are included. Every signed-in user may read it.
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: One page of matches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ObservableAssetMatchList'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '404':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /unified-views/{viewId}/asset-matches/export:
+    get:
+      operationId: exportViewAssetMatches
+      tags:
+        - intel
+      summary: Export the Assets a Unified view's Observables match as CSV
+      description: Every row of `GET /unified-views/{viewId}/asset-matches`, in the same order. Every signed-in user may export.
+      parameters:
+        - $ref: '#/components/parameters/ViewId'
+      responses:
+        '200':
+          $ref: '#/components/responses/AssetMatchCsv'
         '404':
           $ref: '#/components/responses/Problem'
         '422':
@@ -2033,6 +2310,191 @@ components:
       in: cookie
       name: __Host-intelcron_session
       description: Server-side session cookie set at sign-in (ADR-0010).
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Page number, starting at 1 (ADR-0009).
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: pageSize
+      in: query
+      description: Items per page (ADR-0009).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    AssetFilterType:
+      name: type
+      in: query
+      description: Comma-separated Asset types (`ip`, `ip-range`, `domain`).
+      schema:
+        type: string
+    AssetFilterOrganization:
+      name: organization
+      in: query
+      description: Organization names, one parameter each (a name may contain a comma); an Asset matches any of them.
+      explode: true
+      schema:
+        type: array
+        maxItems: 50
+        items:
+          type: string
+          maxLength: 200
+    AssetFilterLabel:
+      name: label
+      in: query
+      description: Comma-separated Labels; an Asset matches when it has any of them.
+      schema:
+        type: string
+    AssetFilterSilenced:
+      name: silenced
+      in: query
+      description: '`true` for silenced Assets only, `false` for the others; left out for both.'
+      schema:
+        type: boolean
+    AssetSearch:
+      name: q
+      in: query
+      description: Search in values; an IP also finds the IP and IP range Assets that cover it.
+      schema:
+        type: string
+        maxLength: 200
+    AssetSort:
+      name: sort
+      in: query
+      description: '`value.asc` (default: by type, then address or name), `value.desc`, `organization.asc`, `organization.desc`, `updatedAt.desc` or `updatedAt.asc`.'
+      schema:
+        type: string
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ChannelId:
+      name: channelId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IntegrationKind:
+      name: kind
+      in: path
+      required: true
+      description: The Channel kind whose bot token this is.
+      schema:
+        type: string
+        enum:
+          - slack
+          - mattermost
+    ConnectorIdPath:
+      name: connectorId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/ConnectorId'
+    QueryFilterConnector:
+      name: connector
+      in: query
+      description: Comma-separated Connector ids (ADR-0009 filter format).
+      schema:
+        type: string
+    QueryFilterAuthor:
+      name: author
+      in: query
+      description: Comma-separated author (user) ids.
+      schema:
+        type: string
+    QueryFilterLabel:
+      name: label
+      in: query
+      description: Comma-separated Labels; a Query matches when it has any of them.
+      schema:
+        type: string
+    QueryFilterStatus:
+      name: status
+      in: query
+      description: Comma-separated statuses (active, paused).
+      schema:
+        type: string
+    QueryFilterFolder:
+      name: folder
+      in: query
+      description: Comma-separated Folder ids (Queries directly in them).
+      schema:
+        type: string
+    SearchQ:
+      name: q
+      in: query
+      description: Search in names and query strings.
+      schema:
+        type: string
+        maxLength: 200
+    QuerySort:
+      name: sort
+      in: query
+      description: '`createdAt.desc` (default), `createdAt.asc`, `name.asc` or `name.desc`.'
+      schema:
+        type: string
+    QueryId:
+      name: queryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    EventId:
+      name: eventId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    AssetMatchFilter:
+      name: asset
+      in: query
+      description: '`match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.'
+      schema:
+        type: string
+        enum:
+          - match
+    AlertRuleId:
+      name: ruleId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ViewId:
+      name: viewId
+      in: path
+      required: true
+      description: The Unified view's id.
+      schema:
+        type: string
+        format: uuid
+    MemberQueryId:
+      name: queryId
+      in: path
+      required: true
+      description: The member Query's id.
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   schemas:
     Problem:
       type: object
@@ -2071,6 +2533,234 @@ components:
                 description: JSON Pointer into the request (RFC 6901).
               detail:
                 type: string
+    AssetType:
+      type: string
+      description: 'What an Asset is (glossary: Asset): one IP, an IP range from a start to an end address, or one domain (matched exactly).'
+      enum:
+        - ip
+        - ip-range
+        - domain
+    UserRef:
+      type: object
+      description: A user, by id and display name.
+      required:
+        - id
+        - displayName
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+    Asset:
+      type: object
+      description: 'Something the Organization owns, used for matching Observables against (glossary: Asset).'
+      required:
+        - id
+        - type
+        - value
+        - organization
+        - description
+        - labels
+        - silenced
+        - createdBy
+        - createdAt
+        - updatedBy
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/AssetType'
+        value:
+          type: string
+          description: The IP, the range as `start-end`, or the lower-case domain.
+        organization:
+          type: string
+          description: Whose Asset it is (e.g. a subsidiary).
+        description:
+          type: string
+          description: Plain text; empty when there is none.
+        labels:
+          type: array
+          items:
+            type: string
+        silenced:
+          type: boolean
+          description: A silenced Asset still matches, but causes no Asset hit Alerts.
+        matches:
+          type: integer
+          minimum: 0
+          description: How many Observables of the Organization match the Asset (in the list only). After an Asset change it follows once the rescan has run (see `matchingPending` on the list).
+        createdBy:
+          $ref: '#/components/schemas/UserRef'
+        createdAt:
+          type: string
+          format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserRef'
+        updatedAt:
+          type: string
+          format: date-time
+    FacetValue:
+      type: object
+      description: A filter value in use and how many items (Queries, Observables) have it.
+      required:
+        - value
+        - label
+        - count
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+          description: Display text (e.g. the author's name for an author id).
+        count:
+          type: integer
+    AssetList:
+      type: object
+      description: One page of Assets, plus the filter options across the whole Organization.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+        - facets
+        - matchingPending
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Asset'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        matchingPending:
+          type: boolean
+          description: 'An Asset change is not in the matches yet: the rescan that matches the Organization''s Observables against the current Assets has not finished (seconds to about a minute).'
+        facets:
+          type: object
+          required:
+            - types
+            - organizations
+            - labels
+            - silenced
+          properties:
+            types:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            organizations:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            labels:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+            silenced:
+              type: array
+              items:
+                $ref: '#/components/schemas/FacetValue'
+    NewAsset:
+      type: object
+      description: A new Asset. The value is checked against its type and stored in its canonical form.
+      required:
+        - type
+        - value
+        - organization
+      properties:
+        type:
+          $ref: '#/components/schemas/AssetType'
+        value:
+          type: string
+          maxLength: 300
+          description: An IPv4 or IPv6 address, a range as `start-end` (one family, start not after end), or a domain.
+        organization:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        labels:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 50
+        silenced:
+          type: boolean
+          default: false
+    AssetBulkAction:
+      type: object
+      description: One action on several Assets at once.
+      required:
+        - action
+        - ids
+      properties:
+        action:
+          type: string
+          enum:
+            - delete
+            - silence
+            - unsilence
+        ids:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: string
+            format: uuid
+    AssetBulkResult:
+      type: object
+      required:
+        - affected
+      properties:
+        affected:
+          type: integer
+          description: How many Assets changed (ids not found, or already in that state, are skipped).
+    AssetImportResult:
+      type: object
+      description: What an upload changed. Assets are matched on type and value; nothing is deleted.
+      required:
+        - created
+        - updated
+        - unchanged
+      properties:
+        created:
+          type: integer
+        updated:
+          type: integer
+          description: Existing Assets whose organization, description, Labels or silenced changed.
+        unchanged:
+          type: integer
+    AssetChange:
+      type: object
+      description: Changes to an Asset; fields left out stay as they are. A new value counts as a new Asset for Alerts.
+      properties:
+        type:
+          $ref: '#/components/schemas/AssetType'
+        value:
+          type: string
+          maxLength: 300
+        organization:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        labels:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 50
+        silenced:
+          type: boolean
     ChannelKind:
       type: string
       description: 'Where a Channel sends Alerts (glossary: Channel).'
@@ -2659,21 +3349,6 @@ components:
           $ref: '#/components/schemas/Confidence'
         tlp:
           $ref: '#/components/schemas/TlpMarking'
-    FacetValue:
-      type: object
-      description: A filter value in use and how many items (Queries, Observables) have it.
-      required:
-        - value
-        - label
-        - count
-      properties:
-        value:
-          type: string
-        label:
-          type: string
-          description: Display text (e.g. the author's name for an author id).
-        count:
-          type: integer
     QueryList:
       type: object
       description: One page of Queries, plus the filter options across the whole Organization.
@@ -3063,6 +3738,7 @@ components:
         - firstSeen
         - lastSeen
         - timesSeen
+        - matchesAsset
       properties:
         type:
           $ref: '#/components/schemas/ObservableType'
@@ -3079,6 +3755,9 @@ components:
           description: In how many complete Runs the Observable was seen (approximate for very large counts).
         falsePositive:
           $ref: '#/components/schemas/FalsePositiveMark'
+        matchesAsset:
+          type: boolean
+          description: It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
     QueryObservableList:
       type: object
       description: One page of a Query's unique Observables, with facet counts.
@@ -3088,6 +3767,7 @@ components:
         - pageSize
         - total
         - falsePositives
+        - assetMatches
         - facets
       properties:
         items:
@@ -3104,6 +3784,9 @@ components:
         falsePositives:
           type: integer
           description: False positives among the shown types (tracked or all), whatever the fp filter.
+        assetMatches:
+          type: integer
+          description: Observables that match an Asset, after the `show` and `fp` filters only.
         facets:
           type: object
           required:
@@ -3118,6 +3801,68 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/FacetValue'
+    MatchingAsset:
+      type: object
+      description: 'An Asset an Observable matches (glossary: Asset).'
+      required:
+        - id
+        - type
+        - value
+        - organization
+        - silenced
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/AssetType'
+        value:
+          type: string
+          description: The IP, the range as `start-end`, or the domain.
+        organization:
+          type: string
+          description: Whose Asset it is.
+        silenced:
+          type: boolean
+          description: A silenced Asset still matches, but causes no Asset hit Alerts.
+    ObservableAssetMatch:
+      type: object
+      description: 'An Observable and an Asset it matches (glossary: Asset): one row of a Query''s or Unified view''s Assets tab.'
+      required:
+        - observableType
+        - observableValue
+        - asset
+      properties:
+        observableType:
+          $ref: '#/components/schemas/ObservableType'
+        observableValue:
+          type: string
+        asset:
+          $ref: '#/components/schemas/MatchingAsset'
+    ObservableAssetMatchList:
+      type: object
+      description: One page of the matches between Observables and Assets, sorted by Observable (type, value), then Asset.
+      required:
+        - items
+        - page
+        - pageSize
+        - total
+        - assets
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObservableAssetMatch'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+          description: All matches (Observable and Asset pairs).
+        assets:
+          type: integer
+          description: Assets in the Organization; 0 means there is nothing to match against yet.
     ObservableRef:
       type: object
       required:
@@ -3431,6 +4176,7 @@ components:
         - firstSeen
         - lastSeen
         - falsePositive
+        - matchesAsset
       properties:
         type:
           $ref: '#/components/schemas/ObservableType'
@@ -3448,6 +4194,9 @@ components:
         falsePositive:
           type: boolean
           description: Marked for the Organization, or by every Query that found it.
+        matchesAsset:
+          type: boolean
+          description: It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
     OrgObservableList:
       type: object
       description: One page of the Organization's unique Observables, with facet counts over all of them.
@@ -3457,6 +4206,7 @@ components:
         - pageSize
         - total
         - falsePositives
+        - assetMatches
         - facets
       properties:
         items:
@@ -3473,6 +4223,9 @@ components:
         falsePositives:
           type: integer
           description: False positives in the Organization, whatever the fp filter.
+        assetMatches:
+          type: integer
+          description: Observables that match an Asset, after the `fp` filter only.
         facets:
           type: object
           required:
@@ -3512,6 +4265,7 @@ components:
         - lastSeen
         - queries
         - platformLinks
+        - assets
       properties:
         type:
           $ref: '#/components/schemas/ObservableType'
@@ -3574,6 +4328,11 @@ components:
               url:
                 type: string
                 format: uri
+        assets:
+          type: array
+          description: 'The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges and domains, each by value.'
+          items:
+            $ref: '#/components/schemas/MatchingAsset'
     Folder:
       type: object
       description: 'An Organization-wide, nestable grouping of Queries (glossary: Folder).'
@@ -3866,6 +4625,7 @@ components:
         - foundBy
         - firstFoundBy
         - falsePositive
+        - matchesAsset
       properties:
         type:
           $ref: '#/components/schemas/ObservableType'
@@ -3888,6 +4648,9 @@ components:
         falsePositive:
           type: boolean
           description: Marked for the Organization, or by every member Query that found it.
+        matchesAsset:
+          type: boolean
+          description: It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
     ViewObservableList:
       type: object
       description: One page of a Unified view's distinct Observables, with facet counts.
@@ -3897,6 +4660,7 @@ components:
         - pageSize
         - total
         - falsePositives
+        - assetMatches
         - facets
       properties:
         items:
@@ -3913,6 +4677,9 @@ components:
         falsePositives:
           type: integer
           description: False positives among the shown types (tracked or all), whatever the fp filter.
+        assetMatches:
+          type: integer
+          description: Observables that match an Asset, after the `show` and `fp` filters only.
         facets:
           type: object
           required:
@@ -4232,6 +4999,15 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    AssetCsv:
+      description: 'Assets as CSV (RFC 4180, UTF-8, header row), in the upload format of `POST /assets/import`: `type` (`ip`, `ip-range`, `domain`), `value` (an IP range as `start-end`), `organization`, `description`, `labels` (comma-separated in one field) and `silenced` (`true` or `false`). A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `''`, so spreadsheets do not run it as a formula; an upload removes it again.'
+      headers:
+        Content-Disposition:
+          $ref: '#/components/headers/ContentDisposition'
+      content:
+        text/csv:
+          schema:
+            type: string
     ObservableCsv:
       description: 'The CSV (RFC 4180, UTF-8, header row), one row per Observable and Query that found it, in the list''s sort order. Columns: `observable_value`, `observable_type`, `first_seen` and `last_seen` (by that Query, RFC 3339 in UTC), the Query''s `query_id`, `name`, `connector`, `author`, `labels` (comma-separated in one field), `confidence` and `tlp`, then `is_false_positive` (`true` when marked for the Organization or by that Query) and `times_seen` (in how many of that Query''s complete Runs). Types, Connectors, Confidence and TLP are their API values (e.g. `ip`, `shodan`, `medium`, `amber-strict`). A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `''`, so spreadsheets do not run it as a formula. The rows are counted first: more than 100,000 gives 422 instead.'
       headers:
@@ -4247,141 +5023,22 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
-  parameters:
-    ChannelId:
-      name: channelId
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    IntegrationKind:
-      name: kind
-      in: path
-      required: true
-      description: The Channel kind whose bot token this is.
-      schema:
-        type: string
-        enum:
-          - slack
-          - mattermost
-    ConnectorIdPath:
-      name: connectorId
-      in: path
-      required: true
-      schema:
-        $ref: '#/components/schemas/ConnectorId'
-    Page:
-      name: page
-      in: query
-      description: Page number, starting at 1 (ADR-0009).
-      schema:
-        type: integer
-        minimum: 1
-        default: 1
-    PageSize:
-      name: pageSize
-      in: query
-      description: Items per page (ADR-0009).
-      schema:
-        type: integer
-        minimum: 1
-        maximum: 200
-        default: 50
-    QueryFilterConnector:
-      name: connector
-      in: query
-      description: Comma-separated Connector ids (ADR-0009 filter format).
-      schema:
-        type: string
-    QueryFilterAuthor:
-      name: author
-      in: query
-      description: Comma-separated author (user) ids.
-      schema:
-        type: string
-    QueryFilterLabel:
-      name: label
-      in: query
-      description: Comma-separated Labels; a Query matches when it has any of them.
-      schema:
-        type: string
-    QueryFilterStatus:
-      name: status
-      in: query
-      description: Comma-separated statuses (active, paused).
-      schema:
-        type: string
-    QueryFilterFolder:
-      name: folder
-      in: query
-      description: Comma-separated Folder ids (Queries directly in them).
-      schema:
-        type: string
-    SearchQ:
-      name: q
-      in: query
-      description: Search in names and query strings.
-      schema:
-        type: string
-        maxLength: 200
-    QuerySort:
-      name: sort
-      in: query
-      description: '`createdAt.desc` (default), `createdAt.asc`, `name.asc` or `name.desc`.'
-      schema:
-        type: string
-    QueryId:
-      name: queryId
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    EventId:
-      name: eventId
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    AlertRuleId:
-      name: ruleId
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-    ViewId:
-      name: viewId
-      in: path
-      required: true
-      description: The Unified view's id.
-      schema:
-        type: string
-        format: uuid
-    MemberQueryId:
-      name: queryId
-      in: path
-      required: true
-      description: The member Query's id.
-      schema:
-        type: string
-        format: uuid
-    UserId:
-      name: userId
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
+    AssetMatchCsv:
+      description: 'The CSV (RFC 4180, UTF-8, header row), one row per Observable and Asset it matches, in the list''s order. Columns: `organization` (whose Asset it is), `asset_type`, `asset_value` (a range as `start-end`), `observable_type` and `observable_value`. Types are their API values (e.g. `ip-range`, `url`). A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `''`, so spreadsheets do not run it as a formula. The rows are counted first: more than 100,000 gives 422 instead.'
+      headers:
+        Content-Disposition:
+          $ref: '#/components/headers/ContentDisposition'
+      content:
+        text/csv:
+          schema:
+            type: string
   headers:
-    ETag:
-      description: The Query's version; send it back in If-Match to change the Query (ADR-0009).
-      schema:
-        type: string
     ContentDisposition:
       description: '`attachment` with the file name, e.g. `attachment; filename="intelcron-observables-20261203-1015.csv"`.'
+      schema:
+        type: string
+    ETag:
+      description: The Query's version; send it back in If-Match to change the Query (ADR-0009).
       schema:
         type: string
     SetSessionCookie:

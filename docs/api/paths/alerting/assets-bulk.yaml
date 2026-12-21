@@ -1,0 +1,24 @@
+post:
+  operationId: bulkAssets
+  tags: [alerting]
+  summary: Delete, silence or unsilence several Assets (Analysts and Admins)
+  description: Deleting is permanent. Ids that do not exist are skipped.
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/AssetBulkAction.yaml
+  responses:
+    "200":
+      description: How many Assets changed.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/AssetBulkResult.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

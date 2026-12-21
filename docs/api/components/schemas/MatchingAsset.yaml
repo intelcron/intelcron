@@ -1,0 +1,18 @@
+type: object
+description: "An Asset an Observable matches (glossary: Asset)."
+required: [id, type, value, organization, silenced]
+properties:
+  id:
+    type: string
+    format: uuid
+  type:
+    $ref: ./AssetType.yaml
+  value:
+    type: string
+    description: The IP, the range as `start-end`, or the domain.
+  organization:
+    type: string
+    description: Whose Asset it is.
+  silenced:
+    type: boolean
+    description: A silenced Asset still matches, but causes no Asset hit Alerts.

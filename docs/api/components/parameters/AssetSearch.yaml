@@ -1,0 +1,6 @@
+name: q
+in: query
+description: Search in values; an IP also finds the IP and IP range Assets that cover it.
+schema:
+  type: string
+  maxLength: 200

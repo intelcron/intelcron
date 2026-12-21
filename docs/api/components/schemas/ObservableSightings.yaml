@@ -1,6 +1,6 @@
 type: object
 description: An Observable and the Queries that found it.
-required: [type, value, firstSeen, lastSeen, queries, platformLinks]
+required: [type, value, firstSeen, lastSeen, queries, platformLinks, assets]
 properties:
   type:
     $ref: ./ObservableType.yaml
@@ -58,3 +58,10 @@ properties:
         url:
           type: string
           format: uri
+  assets:
+    type: array
+    description: >-
+      The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges
+      and domains, each by value.
+    items:
+      $ref: ./MatchingAsset.yaml

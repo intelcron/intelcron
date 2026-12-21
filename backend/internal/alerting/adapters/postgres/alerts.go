@@ -99,13 +99,24 @@ func insertAlerts(
 		fired.ID, fired.FiredAt, fired.Status = uuidString(rows[0].ID), rows[0].FiredAt.Time, domain.AlertOpen
 		return []domain.Alert{fired}, nil
 	}
-	batch := make([]observableJSON, 0, len(f.Alerts))
-	refs := map[observableJSON]string{} // not stored: only for the message's platform links
+	type element struct {
+		observableJSON
+		Details *domain.AlertDetails `json:"details,omitempty"`
+	}
+	batch := make([]element, 0, len(f.Alerts))
+	// The Alerts by Observable, for the fired ones' details and what the message shows but is not stored (the ref
+	// for platform links, when the Query first saw it).
+	given := map[observableJSON]domain.Alert{}
 	for _, a := range f.Alerts {
 		if a.Observable != nil {
 			o := observableJSON{Type: a.Observable.Type, Value: a.Observable.Value}
-			batch = append(batch, o)
-			refs[o] = a.Observable.Ref
+			el := element{observableJSON: o}
+			if a.Details != (domain.AlertDetails{}) {
+				details := a.Details
+				el.Details = &details
+			}
+			batch = append(batch, el)
+			given[o] = a
 		}
 	}
 	raw, err := json.Marshal(batch)
@@ -128,7 +139,12 @@ func insertAlerts(
 		a := first
 		a.ID, a.FiredAt, a.Status = uuidString(r.ID), r.FiredAt.Time, domain.AlertOpen
 		o := observableJSON{Type: deref(r.ObservableType), Value: deref(r.ObservableValue)}
-		a.Observable = &domain.ObservableRef{Type: o.Type, Value: o.Value, Ref: refs[o]}
+		in := given[o]
+		a.Details = in.Details
+		a.Observable = &domain.ObservableRef{Type: o.Type, Value: o.Value}
+		if in.Observable != nil {
+			a.Observable.Ref, a.Observable.FirstSeen = in.Observable.Ref, in.Observable.FirstSeen
+		}
 		fired = append(fired, a)
 	}
 	return fired, nil

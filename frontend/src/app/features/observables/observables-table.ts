@@ -38,6 +38,8 @@ export interface ObservableRow {
   lastSeen: Date;
   /** Marked for the Organization, or by every Query that found it. */
   falsePositive: boolean;
+  /** It matches an Asset of the Organization. */
+  matchesAsset: boolean;
 }
 
 export const OBSERVABLES_PAGE_SIZE = 50;
@@ -168,6 +170,11 @@ const HEADERS: Record<string, string> = {
                       variant="outline"
                       class="text-muted-foreground shrink-0 font-normal"
                       >False positive</span
+                    >
+                  }
+                  @if (observable.matchesAsset) {
+                    <span hlmBadge variant="secondary" class="shrink-0" title="Matches an Asset"
+                      >Asset</span
                     >
                   }
                 </div>

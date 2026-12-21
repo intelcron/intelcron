@@ -15,6 +15,7 @@ import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import type { SortingState } from '@tanstack/angular-table';
 import { ExportButton, FilterDialog, type FilterDialogResult, type FilterField } from 'ui';
+import { assetFilterField, assetParam } from '../observables/asset-filter';
 import { downloadCsv } from '../../data-access/csv-file';
 import type { ApiError } from '../../data-access/api-error';
 import { AuthService } from '../../data-access/auth';
@@ -262,6 +263,7 @@ export class LiveQueryObservables {
               ? undefined
               : formatSort(this.state.sort()),
           fp: this.fpFilter() === 'hide' ? undefined : this.fpFilter(),
+          asset: assetParam(this.state.asset()),
         }
       : undefined;
   });
@@ -298,6 +300,7 @@ export class LiveQueryObservables {
         this.state.q().trim() ||
         this.state.type().length ||
         this.state.seen().length ||
+        this.state.asset().length ||
         this.fpFilter() !== 'hide'
       ),
   );
@@ -402,6 +405,7 @@ export class LiveQueryObservables {
       firstSeen: new Date(i.firstSeen),
       lastSeen: new Date(i.lastSeen),
       timesSeen: i.timesSeen,
+      matchesAsset: i.matchesAsset,
     })),
   );
 
@@ -436,12 +440,14 @@ export class LiveQueryObservables {
           count: f === 'only' ? (this.page()?.falsePositives ?? 0) : undefined,
         })),
       },
+      assetFilterField(this.page()?.assetMatches),
     ];
   });
 
   protected readonly filterValues = computed(() => ({
     type: [...this.state.type()],
     seen: [...this.state.seen()],
+    asset: [...this.state.asset()],
     fp: this.fpFilter() === 'hide' ? [] : [this.fpFilter()],
   }));
 
@@ -477,12 +483,13 @@ export class LiveQueryObservables {
       q: search,
       type: values['type'] ?? [],
       seen: values['seen'] ?? [],
+      asset: values['asset'] ?? [],
       fp: fpFromDialog(values['fp']),
     });
   }
 
   protected clearFilters(): void {
-    this.state.set({ q: '', type: [], seen: [], fp: 'hide' });
+    this.state.set({ q: '', type: [], seen: [], asset: [], fp: 'hide' });
   }
 
   protected setSorting(sorting: SortingState): void {

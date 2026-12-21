@@ -1,6 +1,6 @@
 type: object
 description: One page of the Organization's unique Observables, with facet counts over all of them.
-required: [items, page, pageSize, total, falsePositives, facets]
+required: [items, page, pageSize, total, falsePositives, assetMatches, facets]
 properties:
   items:
     type: array
@@ -16,6 +16,9 @@ properties:
   falsePositives:
     type: integer
     description: False positives in the Organization, whatever the fp filter.
+  assetMatches:
+    type: integer
+    description: Observables that match an Asset, after the `fp` filter only.
   facets:
     type: object
     required: [types, connectors, found, lastSeen, labels]

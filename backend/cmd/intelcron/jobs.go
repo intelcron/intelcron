@@ -239,8 +239,10 @@ func newJobsClient(b backends, interval time.Duration) (*river.Client[pgx.Tx], e
 		}
 		river.AddWorker(workers, collectionports.FetchRunWorker{Fetch: fetch})
 		platforms := newConnectors(cfg, log)
+		matching := newAssetMatching(pool, ch, inserter)
 		extract := newExtractRun(pool, ch, inserter)
 		extract.Extractors = platforms.extractors()
+		extract.Assets = assetMatcher{matching.matchNew}
 		river.AddWorker(workers, intelports.ExtractRunWorker{Extract: extract, Log: log})
 		river.AddWorker(workers, intelports.RemoveDeletedQueryWorker{Remove: intelcmd.RemoveDeletedQuery{
 			State: intelch.NewObservableState(ch), Lock: intelpg.NewOrgLocks(pool),
@@ -257,6 +259,7 @@ func newJobsClient(b backends, interval time.Duration) (*river.Client[pgx.Tx], e
 		evaluate := newEvaluateRun(pool, ch, cfg, inserter)
 		evaluate.Links = platforms.links()
 		river.AddWorker(workers, alertingports.EvaluateRunWorker{Evaluate: evaluate, Log: log})
+		river.AddWorker(workers, alertingports.RematchAssetsWorker{Rematch: matching.rematch, Log: log})
 		queues[jobs.QueueRuns] = 10
 		queues[jobs.QueueExtract] = 4
 		queues[jobs.QueueNotify] = 4
@@ -325,6 +328,8 @@ func newEvaluateRun(
 		Observables: runObservables{intelquery.NewObservablesOfRun{
 			Store: intelch.NewQueryObservables(ch),
 		}},
+		Seen:      seenObservables{intelquery.SeenObservablesOfRun{Store: intelch.NewQueryObservables(ch)}},
+		Assets:    alertingpg.New(pool),
 		Alerts:    alertingpg.NewAlerts(pool, inserter),
 		PublicURL: strings.TrimRight(cfg.PublicURL, "/"),
 	}
@@ -355,6 +360,7 @@ func (r runFacts) RunFacts(ctx context.Context, runID string) (alertingdomain.Ru
 		TrackedTypes: f.TrackedTypes,
 		Complete:     f.Complete,
 		Results:      f.Results,
+		StartedAt:    f.StartedAt,
 		FinishedAt:   f.FinishedAt,
 		Previous:     f.Previous,
 	}, nil
@@ -379,6 +385,31 @@ func (r runObservables) NewObservables(
 	out := make([]alertingdomain.ObservableRef, len(found))
 	for i, o := range found {
 		out[i] = alertingdomain.ObservableRef{Type: string(o.Observable.Type), Value: o.Observable.Value, Ref: o.Ref}
+	}
+	return out, nil
+}
+
+// seenObservables adapts intel's SeenObservablesOfRun to alerting's RunSeenObservables (Asset hit).
+type seenObservables struct {
+	q intelquery.SeenObservablesOfRun
+}
+
+// SeenObservables implements alerting's RunSeenObservables: every Observable of the given types the Run saw, with
+// when its Query first saw it, without False positives.
+func (s seenObservables) SeenObservables(
+	ctx context.Context,
+	orgID, queryID, runID string,
+	types []string,
+) ([]alertingdomain.ObservableRef, error) {
+	found, err := s.q.Handle(ctx, orgID, queryID, runID, types)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]alertingdomain.ObservableRef, len(found))
+	for i, o := range found {
+		out[i] = alertingdomain.ObservableRef{
+			Type: string(o.Observable.Type), Value: o.Observable.Value, FirstSeen: o.FirstSeen,
+		}
 	}
 	return out, nil
 }

@@ -32,6 +32,12 @@ export const routes: Routes = [
         data: { heading: 'Home' },
       },
       {
+        path: 'assets',
+        title: 'Assets',
+        loadComponent: () => import('./features/assets/assets-page').then((m) => m.AssetsPage),
+        data: { heading: 'Assets' },
+      },
+      {
         path: 'queries',
         title: 'Queries',
         loadComponent: () => import('./features/queries/queries-page').then((m) => m.QueriesPage),
@@ -72,6 +78,11 @@ export const routes: Routes = [
           {
             path: 'runs',
             loadComponent: () => import('./features/queries/query-runs').then((m) => m.QueryRuns),
+          },
+          {
+            path: 'assets',
+            loadComponent: () =>
+              import('./features/queries/query-assets').then((m) => m.QueryAssets),
           },
           {
             path: 'alerts',
@@ -124,6 +135,13 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/unified-views/unified-view-queries').then(
                 (m) => m.UnifiedViewQueries,
+              ),
+          },
+          {
+            path: 'assets',
+            loadComponent: () =>
+              import('./features/unified-views/unified-view-assets').then(
+                (m) => m.UnifiedViewAssets,
               ),
           },
           {

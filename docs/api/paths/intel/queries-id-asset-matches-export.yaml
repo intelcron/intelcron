@@ -1,0 +1,17 @@
+get:
+  operationId: exportQueryAssetMatches
+  tags: [intel]
+  summary: Export the Assets a Query's Observables match as CSV
+  description: >-
+    Every row of `GET /queries/{queryId}/asset-matches`, in the same order. Every signed-in user may export.
+  parameters:
+    - $ref: ../../components/parameters/QueryId.yaml
+  responses:
+    "200":
+      $ref: ../../components/responses/AssetMatchCsv.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "422":
+      $ref: ../../components/responses/ExportTooLarge.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

@@ -37,6 +37,7 @@ export function injectViewObservablesState() {
     connector: listParam<string>(Object.keys(CONNECTOR_LABELS)),
     found: listParam<string>(['all', 'several', 'one']),
     fp: choiceParam(Object.keys(FP_FILTER_LABELS) as FpFilter[], 'hide'),
+    asset: listParam<string>(['match']),
     sort: sortParam(VIEW_OBSERVABLE_SORT_FIELDS, DEFAULT_VIEW_OBSERVABLE_SORT),
     page: pageParam(),
   });

@@ -1,6 +1,6 @@
 type: object
 description: "One unique Observable of a Query (glossary: Observable)."
-required: [type, value, firstSeen, lastSeen, timesSeen]
+required: [type, value, firstSeen, lastSeen, timesSeen, matchesAsset]
 properties:
   type:
     $ref: ./ObservableType.yaml
@@ -17,3 +17,8 @@ properties:
     description: In how many complete Runs the Observable was seen (approximate for very large counts).
   falsePositive:
     $ref: ./FalsePositiveMark.yaml
+  matchesAsset:
+    type: boolean
+    description: >-
+      It matches an Asset of the Organization (after an Asset change, once the rescan has run; see
+      `matchingPending` on the Asset list).

@@ -8,6 +8,11 @@ import { ViewObservable } from '../models/view-observable';
  * One page of a Unified view's distinct Observables, with facet counts.
  */
 export interface ViewObservableList {
+
+  /**
+   * Observables that match an Asset, after the `show` and `fp` filters only.
+   */
+  assetMatches: number;
   facets: {
 'types': Array<FacetValue>;
 

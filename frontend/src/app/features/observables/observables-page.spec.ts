@@ -64,6 +64,7 @@ const PAGE: OrgObservableList = {
       firstSeen: '2026-11-25T06:00:00Z',
       lastSeen: '2026-11-27T06:00:00Z',
       falsePositive: false,
+      matchesAsset: false,
     },
     {
       type: 'port',
@@ -72,12 +73,14 @@ const PAGE: OrgObservableList = {
       firstSeen: '2026-11-25T06:00:00Z',
       lastSeen: '2026-11-26T06:00:00Z',
       falsePositive: false,
+      matchesAsset: false,
     },
   ],
   page: 1,
   pageSize: 50,
   total: 2,
   falsePositives: 0,
+  assetMatches: 0,
   facets: {
     types: [
       { value: 'ip', label: 'IP', count: 120 },
@@ -435,6 +438,7 @@ describe('Observables overview page', () => {
       items: [{ ...PAGE.items[0], falsePositive: true }],
       total: 1,
       falsePositives: 1,
+      assetMatches: 0,
     });
     expect(sent).toBe('/api/v1/observables?fp=only&page=1&pageSize=50');
     const row = root().querySelector('tbody tr');
@@ -528,5 +532,69 @@ describe('Observables overview page', () => {
     expect(sheet?.querySelector('a[href$="0000000000b1"]')).not.toBeNull();
     // Its Connector no longer counts for the Observable.
     expect(sheet?.querySelector('dl')?.textContent).not.toContain('Censys');
+  });
+
+  it('sends the Matches an Asset filter from the URL and shows the Asset badge', async () => {
+    const sent = await open('/observables?asset=match', {
+      ...PAGE,
+      items: [{ ...PAGE.items[0], matchesAsset: true }],
+      total: 1,
+      assetMatches: 1,
+    });
+    expect(sent).toBe('/api/v1/observables?asset=match&page=1&pageSize=50');
+    const badges = [...root().querySelectorAll('tbody tr [hlmBadge]')].map((b) =>
+      b.textContent?.trim(),
+    );
+    expect(badges).toContain('Asset');
+    expect(root().querySelector('[hlmCardDescription]')?.textContent).toContain('1 of 123');
+  });
+
+  it('shows no Asset badge on an Observable that matches none', async () => {
+    await open('/observables');
+    const badges = [...root().querySelectorAll('tbody tr [hlmBadge]')].map((b) =>
+      b.textContent?.trim(),
+    );
+    expect(badges).not.toContain('Asset');
+  });
+
+  it('lists the matching Assets in the side panel, IPs first, a silenced one marked', async () => {
+    await open('/observables');
+    root().querySelector<HTMLButtonElement>('tbody tr button')?.click();
+    (await next('/api/v1/observable-sightings')).flush({
+      type: 'ip',
+      value: '198.51.100.7',
+      firstSeen: '2026-11-25T06:00:00Z',
+      lastSeen: '2026-11-27T06:00:00Z',
+      queries: [],
+      platformLinks: [],
+      assets: [
+        {
+          id: '019c1d6e-0000-7000-8000-0000000000c1',
+          type: 'ip',
+          value: '198.51.100.7',
+          organization: 'Acme NL',
+          silenced: true,
+        },
+        {
+          id: '019c1d6e-0000-7000-8000-0000000000c2',
+          type: 'ip-range',
+          value: '198.51.100.0-198.51.100.255',
+          organization: 'Acme',
+          silenced: false,
+        },
+      ],
+    });
+    for (let i = 0; i < 5; i++) {
+      await tick();
+      harness.fixture.detectChanges();
+    }
+    const items = [...document.querySelectorAll('[data-matching-asset]')].map((li) =>
+      [...li.querySelectorAll('span, p')].map((e) => e.textContent?.trim()).join(' | '),
+    );
+    expect(document.querySelector('#observable-assets-title')?.textContent).toBe('Matching Assets');
+    expect(items).toEqual([
+      '198.51.100.7 | IP | Silenced | Acme NL',
+      '198.51.100.0-198.51.100.255 | IP range | Acme',
+    ]);
   });
 });

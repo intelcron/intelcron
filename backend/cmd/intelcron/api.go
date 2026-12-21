@@ -12,6 +12,7 @@ import (
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	alertingch "github.com/intelcron/intelcron/internal/alerting/adapters/clickhouse"
 	"github.com/intelcron/intelcron/internal/alerting/adapters/notify"
 	alertingpg "github.com/intelcron/intelcron/internal/alerting/adapters/postgres"
 	alertingcmd "github.com/intelcron/intelcron/internal/alerting/app/command"
@@ -247,12 +248,18 @@ func newMonitoring(pool *pgxpool.Pool, ch driver.Conn) (monitoringports.HTTP, er
 
 // newAlerting wires the alerting context's HTTP port, with sending (ADR-0014): the SMTP server from config, Slack
 // and Mattermost bot tokens from environment variables or stored encrypted with INTELCRON_SECRET_KEY.
-func newAlerting(pool *pgxpool.Pool, get monitoringquery.GetQuery, cfg config.Config) (alertingports.HTTP, error) {
+func newAlerting(
+	pool *pgxpool.Pool,
+	ch driver.Conn,
+	get monitoringquery.GetQuery,
+	cfg config.Config,
+) (alertingports.HTTP, error) {
 	store := alertingpg.New(pool)
 	inserter, err := jobs.NewInserter(pool)
 	if err != nil {
 		return alertingports.HTTP{}, err
 	}
+	assets := alertingpg.NewAssets(pool, inserter)
 	queries := alertingQueries{
 		q:    get,
 		runs: monitoringquery.CountCompleteRuns{Store: monitoringpg.NewRunStore(pool, inserter)},
@@ -285,6 +292,18 @@ func newAlerting(pool *pgxpool.Pool, get monitoringquery.GetQuery, cfg config.Co
 			Queries: queries, Store: alerts, Users: userNames{query.UserNames{Store: identitypg.New(pool)}},
 		},
 		Acknowledge: alertingcmd.AcknowledgeAlerts{Queries: queries, Store: alerts},
+		Assets: alertingquery.ListAssets{
+			Store:       assets,
+			Users:       userNames{query.UserNames{Store: identitypg.New(pool)}},
+			Matches:     alertingch.NewAssetMatches(ch),
+			Generations: assets,
+		},
+		NewAsset:     alertingcmd.CreateAsset{Store: assets},
+		ChangeAsset:  alertingcmd.UpdateAsset{Store: assets},
+		RemoveAsset:  alertingcmd.DeleteAsset{Store: assets},
+		AssetsBulk:   alertingcmd.BulkAssets{Store: assets},
+		AssetsImport: alertingcmd.ImportAssets{Store: assets},
+		AssetsExport: alertingquery.ExportAssets{Store: assets},
 	}, nil
 }
 
@@ -366,6 +385,7 @@ func newIntel(b backends, monitoring monitoringports.HTTP) (intelports.HTTP, err
 			Store:   intelch.NewQueryObservables(ch),
 			Marks:   marks,
 			Names:   userNames{query.UserNames{Store: identitypg.New(pool)}},
+			Assets:  intelch.NewAssetMatches(ch),
 			Now:     time.Now,
 		},
 		Mark:   intelcmd.MarkFalsePositives{Queries: intelQueries{get}, Store: marks, Index: index, Log: log},
@@ -373,6 +393,7 @@ func newIntel(b backends, monitoring monitoringports.HTTP) (intelports.HTTP, err
 		OrgObservables: intelquery.ListOrgObservables{
 			Queries: directory,
 			Store:   intelch.NewOrgObservables(ch),
+			Assets:  intelch.NewAssetMatches(ch),
 			Now:     time.Now,
 		},
 		Sightings: intelquery.GetObservableSightings{
@@ -380,10 +401,12 @@ func newIntel(b backends, monitoring monitoringports.HTTP) (intelports.HTTP, err
 			Names:      userNames{query.UserNames{Store: identitypg.New(pool)}},
 			Links:      newConnectors(b.cfg, b.log).links(),
 			Connectors: connectorStates{collectionquery.ConnectorStates{Store: collectionpg.New(pool)}},
+			Assets:     newObservableAssets(pool, ch),
 		},
 		ViewObservables: intelquery.ListViewObservables{
-			Views: intelViews{view},
-			Store: intelch.NewViewObservables(ch),
+			Views:  intelViews{view},
+			Store:  intelch.NewViewObservables(ch),
+			Assets: intelch.NewAssetMatches(ch),
 		},
 		ExportQuery: intelquery.ExportQueryObservables{
 			Queries: intelQueries{get}, Directory: directory, Store: intelch.NewExports(ch),
@@ -392,6 +415,11 @@ func newIntel(b backends, monitoring monitoringports.HTTP) (intelports.HTTP, err
 		ExportView: intelquery.ExportViewObservables{
 			Views: intelViews{view}, Directory: directory, Store: intelch.NewExports(ch),
 			Names: userNames{query.UserNames{Store: identitypg.New(pool)}},
+		},
+		AssetMatches: intelquery.AssetMatches{
+			Queries: intelQueries{get}, Directory: directory, Views: intelViews{view},
+			Store:  intelch.NewAssetMatches(ch),
+			Assets: assetDirectory{alertingquery.AssetLookup{Store: alertingpg.New(pool)}},
 		},
 		ExportOrg: intelquery.ExportOrgObservables{
 			Queries: directory, Store: intelch.NewExports(ch),
@@ -526,7 +554,7 @@ func mountAPI(ctx context.Context, mux *http.ServeMux, b backends) error {
 	if err != nil {
 		return err
 	}
-	alerting, err := newAlerting(pool, monitoring.Get, cfg)
+	alerting, err := newAlerting(pool, ch, monitoring.Get, cfg)
 	if err != nil {
 		return err
 	}

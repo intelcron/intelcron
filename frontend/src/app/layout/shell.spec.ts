@@ -28,6 +28,7 @@ describe('Shell', () => {
       'Queries',
       'Unified views',
       'Observables',
+      'Assets',
       'Connectors',
     ]);
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
@@ -35,6 +36,7 @@ describe('Shell', () => {
       '/queries',
       '/unified-views',
       '/observables',
+      '/assets',
       '/connectors',
     ]);
     links.forEach((a) => expect(a.querySelector('ng-icon')).not.toBeNull());

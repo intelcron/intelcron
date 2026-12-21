@@ -13,6 +13,11 @@ export interface QueryObservable {
   lastSeen: string;
 
   /**
+   * It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+   */
+  matchesAsset: boolean;
+
+  /**
    * In how many complete Runs the Observable was seen (approximate for very large counts).
    */
   timesSeen: number;

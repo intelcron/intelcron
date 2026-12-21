@@ -30,6 +30,7 @@ get:
       schema:
         type: string
         enum: [hide, include, only]
+    - $ref: ../../components/parameters/AssetMatchFilter.yaml
     - name: q
       in: query
       description: Search in Observable values (case-insensitive).

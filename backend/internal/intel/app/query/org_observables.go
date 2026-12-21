@@ -37,6 +37,8 @@ type OrgObservableRow struct {
 	FirstSeen, LastSeen time.Time
 	// FalsePositive: marked for the Organization, or by every Query that found it.
 	FalsePositive bool
+	// MatchesAsset: it matches an Asset (ADR-0021).
+	MatchesAsset bool
 }
 
 // OrgObservableFacets count all Observables of the Organization per type, Found in bucket, Last observed bucket, and
@@ -69,6 +71,8 @@ type OrgObservableStore interface {
 	) (OrgObservableFacets, error)
 	// OrgFalsePositives counts the Organization's False positive Observables.
 	OrgFalsePositives(ctx context.Context, orgID string) (int, error)
+	// OrgAssetMatches counts the Organization's Observables that match an Asset, after the fp filter.
+	OrgAssetMatches(ctx context.Context, orgID string, fp domain.FPFilter) (int, error)
 	// OrgObservable returns an Observable's first and last seen and the Queries that found it (found false when none).
 	OrgObservable(
 		ctx context.Context,
@@ -87,8 +91,8 @@ type OrgObservableStore interface {
 
 // OrgObservableRequest is the Observables overview's request, as in its URL.
 type OrgObservableRequest struct {
-	Types, Connectors, Found, LastSeen, Labels, Q, Sort, FP string
-	Page, PageSize                                          int
+	Types, Connectors, Found, LastSeen, Labels, Q, Sort, FP, Asset string
+	Page, PageSize                                                 int
 }
 
 // OrgObservablePage is one page of the Organization's Observables with facets over all of them.
@@ -97,7 +101,9 @@ type OrgObservablePage struct {
 	Page, PageSize, Total int
 	// FalsePositives counts the Organization's False positives, whatever the fp filter.
 	FalsePositives int
-	Facets         OrgObservableFacets
+	// AssetMatches counts the Observables that match an Asset, after the fp filter only.
+	AssetMatches int
+	Facets       OrgObservableFacets
 }
 
 // ListOrgObservables lists the Organization's unique Observables for the Observables overview. Every signed-in user may
@@ -105,7 +111,9 @@ type OrgObservablePage struct {
 type ListOrgObservables struct {
 	Queries QueryDirectory
 	Store   OrgObservableStore
-	Now     func() time.Time
+	// Assets marks the Observables on the page that match an Asset (nil: none do).
+	Assets AssetMatchReader
+	Now    func() time.Time
 }
 
 // Handle returns domain.InvalidFieldError for bad input.
@@ -133,7 +141,7 @@ func (l ListOrgObservables) Handle(ctx context.Context, r OrgObservableRequest) 
 	// Without filters (other than False positives) the total is the sum of the type facets, which count the same
 	// Observables: no separate count.
 	f.SkipTotal = len(f.Types) == 0 && len(f.LastSeen) == 0 && len(f.Found) == 0 && len(f.QueriesAny) == 0 &&
-		f.Search == ""
+		f.Search == "" && !f.AssetMatch
 
 	// The facets, the False positive count and the page are independent reads: run them at once.
 	out := OrgObservablePage{Page: r.Page, PageSize: r.PageSize}
@@ -144,6 +152,10 @@ func (l ListOrgObservables) Handle(ctx context.Context, r OrgObservableRequest) 
 	})
 	g.Go(func() (err error) {
 		out.FalsePositives, err = l.Store.OrgFalsePositives(gctx, p.OrgID)
+		return err
+	})
+	g.Go(func() (err error) {
+		out.AssetMatches, err = l.Store.OrgAssetMatches(gctx, p.OrgID, f.FP)
 		return err
 	})
 	if !listNothing {
@@ -160,6 +172,17 @@ func (l ListOrgObservables) Handle(ctx context.Context, r OrgObservableRequest) 
 		for _, n := range out.Facets.Types {
 			out.Total += n
 		}
+	}
+	onPage := make([]domain.Observable, len(out.Items))
+	for i, it := range out.Items {
+		onPage[i] = domain.Observable{Type: it.Type, Value: it.Value}
+	}
+	matched, err := matchedOnPage(ctx, l.Assets, p.OrgID, onPage)
+	if err != nil {
+		return OrgObservablePage{}, err
+	}
+	for i, it := range out.Items {
+		out.Items[i].MatchesAsset = matched[domain.Key(it.Type, it.Value)]
 	}
 	return out, nil
 }
@@ -196,6 +219,9 @@ func orgListFilter(
 			Field:  "/type",
 			Reason: "Choose exactly one Observable type to search in.",
 		}
+	}
+	if f.AssetMatch, err = domain.ParseAssetFilter(r.Asset); err != nil {
+		return f, nil, nil, err
 	}
 	if f.FP, err = domain.ParseFPFilter(r.FP); err != nil {
 		return f, nil, nil, err
@@ -249,6 +275,8 @@ type ObservableSightings struct {
 	Queries []QuerySightingInfo
 	// PlatformLinks are its pages on the enabled Connectors' platforms that have one, whichever Queries found it.
 	PlatformLinks []PlatformLink
+	// Assets are the Assets it matches (ADR-0021).
+	Assets []domain.MatchingAsset
 }
 
 // PlatformLink is an Observable's page on one Connector's platform.
@@ -287,6 +315,8 @@ type GetObservableSightings struct {
 	// Links and Connectors may be nil: no platform links.
 	Links      PlatformLinks
 	Connectors EnabledConnectors
+	// Assets may be nil: no matching Assets.
+	Assets ObservableAssets
 }
 
 // Handle returns domain.ErrNotFound when no Query of the Organization found the Observable.
@@ -376,6 +406,15 @@ func (g GetObservableSightings) Handle(
 	slices.SortFunc(out.Queries, func(a, b QuerySightingInfo) int { return b.LastSeen.Compare(a.LastSeen) })
 	if out.PlatformLinks, err = g.platformLinks(ctx, p.OrgID, t, value); err != nil {
 		return ObservableSightings{}, err
+	}
+	if g.Assets != nil {
+		if out.Assets, err = g.Assets.MatchingAssets(
+			ctx,
+			p.OrgID,
+			domain.Observable{Type: t, Value: value},
+		); err != nil {
+			return ObservableSightings{}, err
+		}
 	}
 	return out, nil
 }

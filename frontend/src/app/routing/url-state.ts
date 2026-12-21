@@ -44,6 +44,25 @@ export function listParam<T extends string = string>(
   };
 }
 
+/**
+ * Comma-separated values that may contain commas themselves (e.g. organization names such as "Acme, Inc."): each is
+ * percent-encoded, so `organization=Acme%2C%20Inc.,Beta`. Duplicates and empty items are dropped; no values is the
+ * default.
+ */
+export function encodedListParam(): UrlParam<readonly string[]> {
+  const decode = (part: string) => {
+    try {
+      return decodeURIComponent(part);
+    } catch {
+      return part;
+    }
+  };
+  return {
+    parse: (raw) => [...new Set((raw ?? '').split(',').filter(Boolean).map(decode))],
+    serialize: (values) => (values.length ? values.map(encodeURIComponent).join(',') : null),
+  };
+}
+
 /** One of `values`, else `defaultValue`. */
 export function choiceParam<T extends string>(values: readonly T[], defaultValue: T): UrlParam<T> {
   return {

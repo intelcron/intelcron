@@ -1,0 +1,10 @@
+get:
+  operationId: getAssetsSample
+  tags: [alerting]
+  summary: A sample CSV for uploading Assets
+  description: One example row per Asset type, in the upload format.
+  responses:
+    "200":
+      $ref: ../../components/responses/AssetCsv.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

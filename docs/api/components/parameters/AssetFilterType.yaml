@@ -1,0 +1,5 @@
+name: type
+in: query
+description: Comma-separated Asset types (`ip`, `ip-range`, `domain`).
+schema:
+  type: string

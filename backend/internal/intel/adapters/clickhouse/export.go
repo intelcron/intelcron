@@ -36,7 +36,7 @@ func (s Exports) CountQueryExport(
 	orgID, queryID string,
 	f domain.ObservableListFilter,
 ) (int, error) {
-	sub, args := merged(orgID, queryID, f.Types, f.Search, f.FP)
+	sub, args := merged(orgID, queryID, f.Types, f.Search, f.FP, f.AssetMatch)
 	where, whereArgs := lastSeenWhere(f.LastSeen, f.Now)
 	var n uint64
 	if err := s.conn.QueryRow(ctx, "SELECT count() FROM ("+sub+")"+where, append(args, whereArgs...)...).
@@ -58,7 +58,7 @@ func (s Exports) ExportQuery(
 	if !ok {
 		return fmt.Errorf("query export: unknown sort field %q", f.SortField)
 	}
-	sub, args := merged(orgID, queryID, f.Types, f.Search, f.FP)
+	sub, args := merged(orgID, queryID, f.Types, f.Search, f.FP, f.AssetMatch)
 	where, whereArgs := lastSeenWhere(f.LastSeen, f.Now)
 	args = append(append(args, whereArgs...), limit)
 	// The mark that applies on this Query: its own or the Organization's (as the Query's list shows it).
@@ -84,7 +84,7 @@ func (s Exports) CountViewExport(
 	f domain.ViewObservableFilter,
 ) (int, error) {
 	sub, args := viewRows(orgID, members, f.Types, f.Search)
-	where, whereArgs := viewConds(f, members)
+	where, whereArgs := viewConds(orgID, f, members)
 	var n uint64
 	if err := s.conn.QueryRow(ctx, "SELECT toUInt64(sum(length(qs))) FROM ("+sub+")"+where,
 		append(args, whereArgs...)...).Scan(&n); err != nil {
@@ -108,7 +108,7 @@ func (s Exports) ExportView(
 		return fmt.Errorf("view export: unknown sort field %q", f.SortField)
 	}
 	sub, args := viewRowsWith(orgID, members, f.Types, f.Search, viewExportTimes)
-	where, whereArgs := viewConds(f, members)
+	where, whereArgs := viewConds(orgID, f, members)
 	byName := slices.Clone(members)
 	slices.SortStableFunc(byName, func(a, b domain.ViewMember) int {
 		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))

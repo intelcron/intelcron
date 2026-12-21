@@ -31,7 +31,7 @@ export function toApiError(e: unknown): ApiError {
 }
 
 /** The problem body: parsed JSON, or JSON text (requests without a response body read errors as text). */
-function parseProblem(body: unknown): Partial<Problem> | null {
+export function parseProblem(body: unknown): Partial<Problem> | null {
   if (typeof body === 'string') {
     try {
       return JSON.parse(body) as Partial<Problem>;

@@ -1,6 +1,6 @@
 type: object
 description: "One unique Observable across the Organization (glossary: Observable)."
-required: [type, value, queries, firstSeen, lastSeen, falsePositive]
+required: [type, value, queries, firstSeen, lastSeen, falsePositive, matchesAsset]
 properties:
   type:
     $ref: ./ObservableType.yaml
@@ -18,3 +18,8 @@ properties:
   falsePositive:
     type: boolean
     description: Marked for the Organization, or by every Query that found it.
+  matchesAsset:
+    type: boolean
+    description: >-
+      It matches an Asset of the Organization (after an Asset change, once the rescan has run; see
+      `matchingPending` on the Asset list).

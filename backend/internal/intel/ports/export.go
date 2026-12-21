@@ -150,6 +150,9 @@ func (h HTTP) ExportOrgObservables(
 	if p.Fp != nil {
 		r.FP = string(*p.Fp)
 	}
+	if p.Asset != nil {
+		r.Asset = string(*p.Asset)
+	}
 	res, err := h.ExportOrg.Handle(ctx, r)
 	if pr, ok := invalid(err); ok {
 		return gen.ExportOrgObservables400ApplicationProblemPlusJSONResponse{
@@ -179,6 +182,9 @@ func (h HTTP) ExportQueryObservables(
 	}
 	if p.Fp != nil {
 		r.FP = string(*p.Fp)
+	}
+	if p.Asset != nil {
+		r.Asset = string(*p.Asset)
 	}
 	res, err := h.ExportQuery.Handle(ctx, req.QueryID.String(), r)
 	if pr, ok := invalid(err); ok {
@@ -218,6 +224,9 @@ func (h HTTP) ExportViewObservables(
 	}
 	if p.Fp != nil {
 		r.FP = string(*p.Fp)
+	}
+	if p.Asset != nil {
+		r.Asset = string(*p.Asset)
 	}
 	res, err := h.ExportView.Handle(ctx, req.ViewID.String(), r)
 	if pr, ok := invalid(err); ok {

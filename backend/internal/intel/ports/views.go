@@ -33,6 +33,9 @@ func (h HTTP) ListViewObservables(
 	if p.Fp != nil {
 		r.FP = string(*p.Fp)
 	}
+	if p.Asset != nil {
+		r.Asset = string(*p.Asset)
+	}
 	r.Page, r.PageSize = pageOf(p.Page), pageOf(p.PageSize)
 	res, err := h.ViewObservables.Handle(ctx, req.ViewID.String(), r)
 	if pr, ok := invalid(err); ok {
@@ -59,6 +62,7 @@ func (h HTTP) ListViewObservables(
 		PageSize:       res.PageSize,
 		Total:          res.Total,
 		FalsePositives: res.FalsePositives,
+		AssetMatches:   res.AssetMatches,
 		Items:          make([]gen.ViewObservable, len(res.Items)),
 	}
 	for i, observable := range res.Items {
@@ -68,6 +72,7 @@ func (h HTTP) ListViewObservables(
 			FirstSeen:     observable.FirstSeen.UTC(),
 			LastSeen:      observable.LastSeen.UTC(),
 			FalsePositive: observable.FalsePositive,
+			MatchesAsset:  observable.MatchesAsset,
 			FirstFoundBy:  members[observable.FirstFoundBy],
 			FoundBy:       []gen.ViewObservableQuery{},
 		}

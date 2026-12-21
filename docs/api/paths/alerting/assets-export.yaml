@@ -1,0 +1,21 @@
+get:
+  operationId: exportAssets
+  tags: [alerting]
+  summary: Export the Organization's Assets as CSV
+  description: >-
+    The Assets of `GET /assets` with the same filters, search and sort, in the upload format, so the file can be
+    edited and uploaded again. Every signed-in user may export.
+  parameters:
+    - $ref: ../../components/parameters/AssetFilterType.yaml
+    - $ref: ../../components/parameters/AssetFilterOrganization.yaml
+    - $ref: ../../components/parameters/AssetFilterLabel.yaml
+    - $ref: ../../components/parameters/AssetFilterSilenced.yaml
+    - $ref: ../../components/parameters/AssetSearch.yaml
+    - $ref: ../../components/parameters/AssetSort.yaml
+  responses:
+    "200":
+      $ref: ../../components/responses/AssetCsv.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

@@ -16,12 +16,14 @@ const LIST: QueryObservableList = {
       firstSeen: '2026-11-25T06:00:00Z',
       lastSeen: '2026-11-27T06:00:00Z',
       timesSeen: 2,
+      matchesAsset: false,
     },
   ],
   page: 1,
   pageSize: 25,
   total: 1,
   falsePositives: 0,
+  assetMatches: 0,
   facets: { types: [{ value: 'ip', label: 'IP', count: 1 }], lastSeen: [] },
 };
 
@@ -79,6 +81,7 @@ describe('Observables tab of a real Query', () => {
           firstSeen: '2026-11-25T06:00:00Z',
           lastSeen: '2026-11-27T06:00:00Z',
           timesSeen: 2,
+          matchesAsset: false,
           deleted: false,
         },
       ],

@@ -1,0 +1,5 @@
+name: sort
+in: query
+description: "`value.asc` (default: by type, then address or name), `value.desc`, `organization.asc`, `organization.desc`, `updatedAt.desc` or `updatedAt.asc`."
+schema:
+  type: string

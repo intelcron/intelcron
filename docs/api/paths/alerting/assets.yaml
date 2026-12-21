@@ -1,0 +1,50 @@
+get:
+  operationId: listAssets
+  tags: [alerting]
+  summary: List the Organization's Assets
+  description: Everybody signed in reads all Assets. Filters and sort use the UI's URL format (ADR-0009).
+  parameters:
+    - $ref: ../../components/parameters/Page.yaml
+    - $ref: ../../components/parameters/PageSize.yaml
+    - $ref: ../../components/parameters/AssetFilterType.yaml
+    - $ref: ../../components/parameters/AssetFilterOrganization.yaml
+    - $ref: ../../components/parameters/AssetFilterLabel.yaml
+    - $ref: ../../components/parameters/AssetFilterSilenced.yaml
+    - $ref: ../../components/parameters/AssetSearch.yaml
+    - $ref: ../../components/parameters/AssetSort.yaml
+  responses:
+    "200":
+      description: One page of Assets and the filter options.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/AssetList.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+post:
+  operationId: createAsset
+  tags: [alerting]
+  summary: Add an Asset (Analysts and Admins)
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/NewAsset.yaml
+  responses:
+    "201":
+      description: The new Asset.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Asset.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

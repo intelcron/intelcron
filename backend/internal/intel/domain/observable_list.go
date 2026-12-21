@@ -46,6 +46,8 @@ type ObservableListFilter struct {
 	Offset     int
 	Now        time.Time
 	FP         FPFilter
+	// AssetMatch lists only Observables that match an Asset (ADR-0021).
+	AssetMatch bool
 }
 
 // ParseObservableTypes parses comma-separated Observable types; unknown ones are an error on field.
@@ -127,6 +129,8 @@ type OrgObservableFilter struct {
 	Found      []string
 	QueriesAny [][]string
 	FP         FPFilter
+	// AssetMatch lists only Observables that match an Asset (ADR-0021).
+	AssetMatch bool
 	// SkipTotal: the caller knows the total (from the facets), so the list does not count.
 	SkipTotal  bool
 	Search     string
@@ -184,4 +188,24 @@ func parseChoices(csv string, allowed []string, field, reason string) ([]string,
 		}
 	}
 	return out, nil
+}
+
+// AssetFilterMatch is the asset filter's one value: only Observables that match an Asset.
+const AssetFilterMatch = "match"
+
+// ParseAssetFilter parses the asset filter: "" for every Observable, "match" for those that match an Asset.
+func ParseAssetFilter(s string) (bool, error) {
+	switch s {
+	case "":
+		return false, nil
+	case AssetFilterMatch:
+		return true, nil
+	}
+	return false, InvalidFieldError{Field: "/asset", Reason: "Use match, or leave it out."}
+}
+
+// MatchingAsset is an Asset an Observable matches (the alerting context's Assets, docs/PRODUCT.md: Asset).
+type MatchingAsset struct {
+	ID, Type, Value, Organization string
+	Silenced                      bool
 }

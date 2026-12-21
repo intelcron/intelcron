@@ -41,6 +41,8 @@ export interface MockObservable {
   firstSeen: Date;
   lastSeen: Date;
   timesSeen: number;
+  /** It matches an Asset of the Organization (live data only). */
+  matchesAsset?: boolean;
 }
 
 export type AlertRuleType = 'new-hit' | 'volume-change' | 'anomaly' | 'asset-hit';

@@ -1,0 +1,46 @@
+patch:
+  operationId: updateAsset
+  tags: [alerting]
+  summary: Change an Asset (Analysts and Admins)
+  description: Matches follow the change; Alerts already fired stay. A new value counts as a new Asset for Alerts.
+  parameters:
+    - $ref: ../../components/parameters/AssetId.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/AssetChange.yaml
+  responses:
+    "200":
+      description: The changed Asset.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/Asset.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "409":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml
+delete:
+  operationId: deleteAsset
+  tags: [alerting]
+  summary: Delete an Asset (Analysts and Admins)
+  description: Permanent; Alerts already fired stay.
+  parameters:
+    - $ref: ../../components/parameters/AssetId.yaml
+  responses:
+    "204":
+      description: Deleted.
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

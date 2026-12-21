@@ -121,6 +121,8 @@ type EvaluationFacts struct {
 	TrackedTypes []string
 	Complete     bool
 	Results      int
-	FinishedAt   time.Time
-	Previous     []int
+	// StartedAt: when the Run started fetching (an Asset hit needs an Asset that existed before).
+	StartedAt  time.Time
+	FinishedAt time.Time
+	Previous   []int
 }

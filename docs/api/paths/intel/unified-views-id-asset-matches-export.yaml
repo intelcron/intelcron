@@ -1,0 +1,17 @@
+get:
+  operationId: exportViewAssetMatches
+  tags: [intel]
+  summary: Export the Assets a Unified view's Observables match as CSV
+  description: >-
+    Every row of `GET /unified-views/{viewId}/asset-matches`, in the same order. Every signed-in user may export.
+  parameters:
+    - $ref: ../../components/parameters/ViewId.yaml
+  responses:
+    "200":
+      $ref: ../../components/responses/AssetMatchCsv.yaml
+    "404":
+      $ref: ../../components/responses/Problem.yaml
+    "422":
+      $ref: ../../components/responses/ExportTooLarge.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

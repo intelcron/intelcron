@@ -42,6 +42,11 @@ export interface ListOrgObservables$Params {
   fp?: 'hide' | 'include' | 'only';
 
 /**
+ * `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+ */
+  asset?: 'match';
+
+/**
  * Search in the values of the Observables of the one type in `type` (case-insensitive). Without exactly one type the request fails with 400 and the pointer `/type`.
  */
   q?: string;
@@ -71,6 +76,7 @@ export function listOrgObservables(http: HttpClient, rootUrl: string, params?: L
     rb.query('lastSeen', params.lastSeen, {});
     rb.query('label', params.label, {});
     rb.query('fp', params.fp, {});
+    rb.query('asset', params.asset, {});
     rb.query('q', params.q, {});
     rb.query('sort', params.sort, {});
     rb.query('page', params.page, {});

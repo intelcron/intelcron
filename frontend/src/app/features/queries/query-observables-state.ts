@@ -33,6 +33,7 @@ export function injectQueryObservablesState() {
     type: listParam<string>(ALL_OBSERVABLE_TYPES),
     seen: listParam<string>(Object.keys(LAST_SEEN_LABELS)),
     fp: choiceParam(Object.keys(FP_FILTER_LABELS) as FpFilter[], 'hide'),
+    asset: listParam<string>(['match']),
     sort: sortParam(QUERY_OBSERVABLE_SORT_FIELDS, DEFAULT_QUERY_OBSERVABLE_SORT),
     page: pageParam(),
   });

@@ -14,6 +14,7 @@ const IP = {
   firstSeen: '2026-11-25T06:00:00Z',
   lastSeen: '2026-11-27T06:00:00Z',
   timesSeen: 2,
+  matchesAsset: false,
 };
 const MARKED = {
   ...IP,
@@ -32,6 +33,7 @@ const page = (items: QueryObservableList['items'], falsePositives = 1): QueryObs
   pageSize: 25,
   total: items.length,
   falsePositives,
+  assetMatches: 0,
   facets: { types: [{ value: 'ip', label: 'IP', count: items.length }], lastSeen: [] },
 });
 

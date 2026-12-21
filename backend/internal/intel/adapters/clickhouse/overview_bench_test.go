@@ -71,7 +71,9 @@ func TestOverviewAt10MillionObservables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = admin.Close() }()
+	// A cleanup, not a defer: cleanups run after the test function returns, so a deferred Close would shut the
+	// connection before the cleanup below drops the database. Registered first, it runs last.
+	t.Cleanup(func() { _ = admin.Close() })
 	if err := admin.Exec(ctx, "DROP DATABASE IF EXISTS "+dbName+" SYNC"); err != nil {
 		t.Fatal(err)
 	}
@@ -118,11 +120,24 @@ SELECT toUUID('%s'), 'ip', IPv4NumToString(toUInt32(3000000000 + number * 10)),
        'cdn', 0, now64(6) FROM numbers(1000)`, benchOrg)); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("loaded 10 million Observables in %s", time.Since(start).Round(time.Second))
+	// Asset matches (ADR-0021): every 20th IP (250,000, as ranges of about 80,000 Assets would give) and every 50th
+	// domain (20,000).
+	if err := ch.Exec(ctx, fmt.Sprintf(`INSERT INTO asset_matches
+SELECT toUUID('%[1]s'), 'ip', IPv4NumToString(toUInt32(3000000000 + n)),
+       toUUID(concat('019c0001-0000-7000-8000-', leftPad(toString(intDiv(n, 2000)), 12, '0'))), 0, now64(6)
+FROM (SELECT number * 20 AS n FROM numbers(500000))
+UNION ALL
+SELECT toUUID('%[1]s'), 'domain', concat('host', toString(n), '.example.org'),
+       toUUID(concat('019c0002-0000-7000-8000-', leftPad(toString(n), 12, '0'))), 0, now64(6)
+FROM (SELECT number * 10 + 8 AS n FROM numbers(1000000)) WHERE intDiv(n, 10) %% 50 = 0`, benchOrg)); err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("loaded 10 million Observables and their Asset matches in %s", time.Since(start).Round(time.Second))
 
 	list := query.ListOrgObservables{
 		Queries: benchQueries{},
 		Store:   intelch.NewOrgObservables(ch),
+		Assets:  intelch.NewAssetMatches(ch),
 		Now:     time.Now,
 	}
 	signedIn := auth.WithPrincipal(ctx, auth.Principal{UserID: "u", OrgID: benchOrg, Role: auth.RoleViewer})
@@ -139,6 +154,11 @@ SELECT toUUID('%s'), 'ip', IPv4NumToString(toUInt32(3000000000 + number * 10)),
 		{"search a URL (type url)", query.OrgObservableRequest{Q: "site12345", Types: "url"}},
 		{"search an IP (type ip)", query.OrgObservableRequest{Q: "178.209.1", Types: "ip"}},
 		{"only False positives", query.OrgObservableRequest{FP: "only"}},
+		{"matches an Asset", query.OrgObservableRequest{Asset: "match"}},
+		{
+			"matches an Asset + Connector + Label",
+			query.OrgObservableRequest{Asset: "match", Connectors: "shodan", Labels: "NL"},
+		},
 	} {
 		var best time.Duration
 		var page query.OrgObservablePage
@@ -152,11 +172,12 @@ SELECT toUUID('%s'), 'ip', IPv4NumToString(toUInt32(3000000000 + number * 10)),
 			}
 		}
 		t.Logf(
-			"%-60s %6d ms  (total %d, False positives %d)",
+			"%-60s %6d ms  (total %d, False positives %d, matching an Asset %d)",
 			req.name,
 			best.Milliseconds(),
 			page.Total,
 			page.FalsePositives,
+			page.AssetMatches,
 		)
 		if best > time.Second {
 			t.Errorf("%s: %s, want under 1 s (PRODUCT.md performance target)", req.name, best)
@@ -208,6 +229,22 @@ FROM (SELECT number %% 10 AS m, intDiv(number, 10) AS n FROM numbers(3000000))`,
 			domain.ViewObservableFilter{
 				Types:      ipOnly,
 				FP:         domain.FPHide,
+				SortField:  "lastSeen",
+				Descending: true,
+				Limit:      50,
+			},
+		)
+		return err
+	})
+	timed("view Observables: matching an Asset, first page and count", func() error {
+		_, _, err := views.ListViewObservables(
+			ctx,
+			benchOrg,
+			members,
+			domain.ViewObservableFilter{
+				Types:      ipOnly,
+				FP:         domain.FPHide,
+				AssetMatch: true,
 				SortField:  "lastSeen",
 				Descending: true,
 				Limit:      50,

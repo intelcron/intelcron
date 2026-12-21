@@ -84,10 +84,12 @@ func TestRuleApplies(t *testing.T) {
 	if !rule.Applies(finished) {
 		t.Error("an older rule that is on applies")
 	}
+	if !(AlertRule{Type: AssetHit, Enabled: true, CreatedAt: finished.Add(-time.Hour)}).Applies(finished) {
+		t.Error("an Asset hit rule applies")
+	}
 	for name, r := range map[string]AlertRule{
-		"off":       {Type: NewHit, Enabled: false, CreatedAt: finished.Add(-time.Hour)},
-		"newer":     {Type: NewHit, Enabled: true, CreatedAt: finished.Add(time.Minute)},
-		"asset hit": {Type: AssetHit, Enabled: true, CreatedAt: finished.Add(-time.Hour)},
+		"off":   {Type: NewHit, Enabled: false, CreatedAt: finished.Add(-time.Hour)},
+		"newer": {Type: NewHit, Enabled: true, CreatedAt: finished.Add(time.Minute)},
 	} {
 		if r.Applies(finished) {
 			t.Errorf("%s: should not apply", name)

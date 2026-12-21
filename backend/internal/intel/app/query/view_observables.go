@@ -26,6 +26,8 @@ type ViewObservableRow struct {
 	FoundBy       []string
 	FirstFoundBy  string
 	FalsePositive bool
+	// MatchesAsset: it matches an Asset (ADR-0021).
+	MatchesAsset bool
 }
 
 // ViewObservableFacets count a view's Observables per type, per Connector of the members that found them, and per Found
@@ -96,9 +98,9 @@ type ViewDay struct {
 
 // ViewObservableRequest is the view's Observables tab request, as in its URL.
 type ViewObservableRequest struct {
-	AllTypes                              bool
-	Types, Connectors, Found, FP, Q, Sort string
-	Page, PageSize                        int
+	AllTypes                                     bool
+	Types, Connectors, Found, FP, Asset, Q, Sort string
+	Page, PageSize                               int
 }
 
 // ViewObservablePage is one page of a view's Observables, with the view's members (for the names) and facets.
@@ -107,7 +109,9 @@ type ViewObservablePage struct {
 	Members               []domain.ViewMember
 	Page, PageSize, Total int
 	FalsePositives        int
-	Facets                ViewObservableFacets
+	// AssetMatches counts the Observables among the shown types that match an Asset, after the fp filter only.
+	AssetMatches int
+	Facets       ViewObservableFacets
 }
 
 // ListViewObservables lists a Unified view's distinct Observables for its Observables tab. Every signed-in user may
@@ -115,6 +119,8 @@ type ViewObservablePage struct {
 type ListViewObservables struct {
 	Views Views
 	Store ViewObservableStore
+	// Assets marks the Observables on the page that match an Asset (nil: none do).
+	Assets AssetMatchReader
 }
 
 // Handle returns domain.ErrNotFound for a view outside the Organization, domain.InvalidFieldError for bad input.
@@ -166,12 +172,27 @@ func (l ListViewObservables) Handle(
 	); err != nil {
 		return ViewObservablePage{}, err
 	}
+	matching := domain.ViewObservableFilter{Types: shown, FP: f.FP, AssetMatch: true, SortField: f.SortField}
+	if _, out.AssetMatches, err = l.Store.ListViewObservables(ctx, p.OrgID, view.Members, matching); err != nil {
+		return ViewObservablePage{}, err // Limit 0: count only
+	}
 	if len(f.Types) == 0 {
 		return out, nil
 	}
 	out.Items, out.Total, err = l.Store.ListViewObservables(ctx, p.OrgID, view.Members, f)
 	if err != nil {
 		return ViewObservablePage{}, err
+	}
+	onPage := make([]domain.Observable, len(out.Items))
+	for i, it := range out.Items {
+		onPage[i] = domain.Observable{Type: it.Type, Value: it.Value}
+	}
+	matched, err := matchedOnPage(ctx, l.Assets, p.OrgID, onPage)
+	if err != nil {
+		return ViewObservablePage{}, err
+	}
+	for i, it := range out.Items {
+		out.Items[i].MatchesAsset = matched[domain.Key(it.Type, it.Value)]
 	}
 	return out, nil
 }
@@ -190,6 +211,9 @@ func viewListFilter(r ViewObservableRequest) (domain.ViewObservableFilter, []dom
 		return f, nil, err
 	}
 	if f.FP, err = domain.ParseFPFilter(r.FP); err != nil {
+		return f, nil, err
+	}
+	if f.AssetMatch, err = domain.ParseAssetFilter(r.Asset); err != nil {
 		return f, nil, err
 	}
 	if f.SortField, f.Descending, err = domain.ParseOrgSort(r.Sort); err != nil {

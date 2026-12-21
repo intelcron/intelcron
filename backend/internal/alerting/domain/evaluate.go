@@ -20,10 +20,10 @@ const (
 // anomalyK is k per sensitivity: a higher sensitivity means a narrower range.
 var anomalyK = map[string]float64{"low": 4, "medium": 3, "high": 2}
 
-// Applies reports whether a rule is evaluated for a Run that finished at finishedAt: it is on, it existed before
-// the Run finished (rules never look back), and its type can be evaluated (Asset hit waits for Assets).
+// Applies reports whether a rule is evaluated for a Run that finished at finishedAt: it is on, and it existed before
+// the Run finished (rules never look back).
 func (r AlertRule) Applies(finishedAt time.Time) bool {
-	return r.Enabled && r.CreatedAt.Before(finishedAt) && r.Type != AssetHit
+	return r.Enabled && r.CreatedAt.Before(finishedAt)
 }
 
 // FiresOnTypes are the Observable types a New hit rule fires on: its own narrowing within the Query's Tracked

@@ -1,0 +1,10 @@
+type: object
+description: "An Observable and an Asset it matches (glossary: Asset): one row of a Query's or Unified view's Assets tab."
+required: [observableType, observableValue, asset]
+properties:
+  observableType:
+    $ref: ./ObservableType.yaml
+  observableValue:
+    type: string
+  asset:
+    $ref: ./MatchingAsset.yaml

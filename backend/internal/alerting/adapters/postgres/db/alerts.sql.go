@@ -82,9 +82,9 @@ func (q *Queries) CountQueryAlerts(ctx context.Context, arg CountQueryAlertsPara
 }
 
 const insertObservableAlerts = `-- name: InsertObservableAlerts :many
-INSERT INTO alerts (org_id, query_id, rule_id, run_id, rule_type, observable_type, observable_value)
+INSERT INTO alerts (org_id, query_id, rule_id, run_id, rule_type, observable_type, observable_value, details)
 SELECT $1::uuid, $2::uuid, $3::uuid, $4::uuid,
-       $5::text, o ->> 'type', o ->> 'value'
+       $5::text, o ->> 'type', o ->> 'value', coalesce(o -> 'details', '{}'::jsonb)
 FROM jsonb_array_elements($6::jsonb) AS o
 ON CONFLICT (rule_id, observable_type, observable_value) WHERE observable_type IS NOT NULL DO NOTHING
 RETURNING id, observable_type, observable_value, fired_at
@@ -106,7 +106,8 @@ type InsertObservableAlertsRow struct {
 	FiredAt         pgtype.Timestamptz
 }
 
-// New hit (and later Asset hit) Alerts, one per Observable; those the rule already has are skipped.
+// New hit and Asset hit Alerts, one per Observable (an Asset hit with the Asset it matched in details); those the
+// rule already has are skipped.
 func (q *Queries) InsertObservableAlerts(ctx context.Context, arg InsertObservableAlertsParams) ([]InsertObservableAlertsRow, error) {
 	rows, err := q.db.Query(ctx, insertObservableAlerts,
 		arg.OrgID,

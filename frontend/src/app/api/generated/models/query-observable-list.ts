@@ -8,6 +8,11 @@ import { QueryObservable } from '../models/query-observable';
  * One page of a Query's unique Observables, with facet counts.
  */
 export interface QueryObservableList {
+
+  /**
+   * Observables that match an Asset, after the `show` and `fp` filters only.
+   */
+  assetMatches: number;
   facets: {
 'types': Array<FacetValue>;
 'lastSeen': Array<FacetValue>;

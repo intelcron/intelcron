@@ -3,12 +3,18 @@
 
 import { ConnectorId } from '../models/connector-id';
 import { FalsePositiveMark } from '../models/false-positive-mark';
+import { MatchingAsset } from '../models/matching-asset';
 import { ObservableType } from '../models/observable-type';
 
 /**
  * An Observable and the Queries that found it.
  */
 export interface ObservableSightings {
+
+  /**
+   * The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges and domains, each by value.
+   */
+  assets: Array<MatchingAsset>;
 
   /**
    * The Organization-wide mark, if any.

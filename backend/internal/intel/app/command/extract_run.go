@@ -100,6 +100,14 @@ type OrgLock interface {
 	WithOrgLock(ctx context.Context, orgID string, fn func(version time.Time) error) error
 }
 
+// AssetMatcher matches Observables that are new to the Organization against its Assets and stores their matches
+// (the alerting context, ADR-0021), adapted in cmd/intelcron.
+type AssetMatcher interface {
+	// MatchNew is called under the Organization's lock with its version, before the Observables are added to the
+	// Organization's state.
+	MatchNew(ctx context.Context, orgID string, version time.Time, observables []domain.Observable) error
+}
+
 // ExtractRun extracts the Observables of a fetched Run, stores its sightings and completes the Run
 // (docs/design/run-pipeline.md §4). Safe to retry: a Run's sightings are inserted once, and a completed
 // Run is left alone.
@@ -110,6 +118,8 @@ type ExtractRun struct {
 	State     ObservableState
 	Lock      OrgLock
 	Deleted   DeletedQueries
+	// Assets matches the Observables new to the Organization against its Assets (nil: no matching).
+	Assets AssetMatcher
 	// Extractors read the Results per format (from the Connector packages, ADR-0015).
 	Extractors domain.Extractors
 }
@@ -224,7 +234,7 @@ func (e ExtractRun) record(
 			return nil, err
 		}
 	}
-	record := RecordObservables{State: e.State, Lock: e.Lock, Deleted: e.Deleted}
+	record := RecordObservables{State: e.State, Lock: e.Lock, Deleted: e.Deleted, Assets: e.Assets}
 	return record.Handle(ctx, t, set.Items(), set.Refs())
 }
 
@@ -252,6 +262,9 @@ type RecordObservables struct {
 	// removal job, queued when it was deleted, runs under the same lock, so either order ends without it), and
 	// Handle returns ErrQueryDeleted.
 	Deleted DeletedQueries
+	// Assets, when set, matches the Observables that are new to the Organization against its Assets, under the lock
+	// and before they are added to its rows (ADR-0021): a rescan then either sees them there or finds their matches.
+	Assets AssetMatcher
 }
 
 // ErrQueryDeleted reports that the Query was deleted while its Run's Observables were recorded: the Organization's
@@ -288,12 +301,28 @@ func (r RecordObservables) Handle(
 		if err != nil {
 			return err
 		}
+		if r.Assets != nil {
+			if err := r.Assets.MatchNew(ctx, t.OrgID, version, newToOrg(org, observables)); err != nil {
+				return err
+			}
+		}
 		return r.State.WriteOrgStates(ctx, t.OrgID, version, domain.MergeOrg(org, t.QueryID, t.FetchedAt, observables))
 	})
 	if err != nil {
 		return nil, err
 	}
 	return news, nil
+}
+
+// newToOrg returns the Observables that have no row in the Organization's state yet.
+func newToOrg(org map[string]domain.OrgObservableState, observables []domain.Observable) []domain.Observable {
+	var out []domain.Observable
+	for _, o := range observables {
+		if _, ok := org[domain.Key(o.Type, o.Value)]; !ok {
+			out = append(out, o)
+		}
+	}
+	return out
 }
 
 // RemoveDeletedQuery takes a deleted Query out of the Organization's Observable rows (docs/PRODUCT.md: Query), under

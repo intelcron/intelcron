@@ -308,8 +308,8 @@ func TestClickHouseOnCluster(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if tables != 6 { // five tables and goose_db_version
-		t.Errorf("%d tables, want 6", tables)
+	if tables != 7 { // six tables and goose_db_version
+		t.Errorf("%d tables, want 7", tables)
 	}
 	var applied int
 	if err := chDB.QueryRowContext(ctx, "SELECT count() FROM goose_db_version WHERE version_id = 1 AND is_applied").

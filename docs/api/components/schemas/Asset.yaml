@@ -1,0 +1,41 @@
+type: object
+description: "Something the Organization owns, used for matching Observables against (glossary: Asset)."
+required: [id, type, value, organization, description, labels, silenced, createdBy, createdAt, updatedBy, updatedAt]
+properties:
+  id:
+    type: string
+    format: uuid
+  type:
+    $ref: ./AssetType.yaml
+  value:
+    type: string
+    description: The IP, the range as `start-end`, or the lower-case domain.
+  organization:
+    type: string
+    description: Whose Asset it is (e.g. a subsidiary).
+  description:
+    type: string
+    description: Plain text; empty when there is none.
+  labels:
+    type: array
+    items:
+      type: string
+  silenced:
+    type: boolean
+    description: A silenced Asset still matches, but causes no Asset hit Alerts.
+  matches:
+    type: integer
+    minimum: 0
+    description: >-
+      How many Observables of the Organization match the Asset (in the list only). After an Asset change it follows
+      once the rescan has run (see `matchingPending` on the list).
+  createdBy:
+    $ref: ./UserRef.yaml
+  createdAt:
+    type: string
+    format: date-time
+  updatedBy:
+    $ref: ./UserRef.yaml
+  updatedAt:
+    type: string
+    format: date-time

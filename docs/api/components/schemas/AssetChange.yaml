@@ -1,0 +1,22 @@
+type: object
+description: Changes to an Asset; fields left out stay as they are. A new value counts as a new Asset for Alerts.
+properties:
+  type:
+    $ref: ./AssetType.yaml
+  value:
+    type: string
+    maxLength: 300
+  organization:
+    type: string
+    maxLength: 200
+  description:
+    type: string
+    maxLength: 2000
+  labels:
+    type: array
+    maxItems: 20
+    items:
+      type: string
+      maxLength: 50
+  silenced:
+    type: boolean

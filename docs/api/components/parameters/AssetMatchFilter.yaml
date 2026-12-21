@@ -1,0 +1,8 @@
+name: asset
+in: query
+description: >-
+  `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain
+  Asset, or a URL whose host is one). Combined with the other filters with AND.
+schema:
+  type: string
+  enum: [match]

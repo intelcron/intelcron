@@ -3,6 +3,7 @@ package command
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/intelcron/intelcron/internal/alerting/domain"
 )
@@ -16,6 +17,18 @@ type RunFactsReader interface {
 // RunObservables reads the Observables a Run saw first, without False positives (the intel context's app layer).
 type RunObservables interface {
 	NewObservables(ctx context.Context, orgID, queryID, runID string, types []string) ([]domain.ObservableRef, error)
+}
+
+// RunSeenObservables reads every Observable a Run saw, new or not, with when its Query first saw it, without False
+// positives (the intel context's app layer).
+type RunSeenObservables interface {
+	SeenObservables(ctx context.Context, orgID, queryID, runID string, types []string) ([]domain.ObservableRef, error)
+}
+
+// AlertableAssets reads the Assets that may cause Asset hit Alerts for a Run: not silenced, with a value set before
+// the Run started (adapters/postgres).
+type AlertableAssets interface {
+	AlertableAssets(ctx context.Context, orgID string, before time.Time) ([]domain.Asset, error)
 }
 
 // PlatformLinks gives the link from an Observable to its page on a Connector's platform (the Connector packages,
@@ -43,12 +56,16 @@ type AlertStore interface {
 
 // EvaluateRun evaluates a complete Run's Alert rules (docs/design/run-pipeline.md §6; the evaluate_run job): New hit
 // on the Observables the Run saw first (never on the Query's first complete Run, its baseline), Volume change vs the
-// previous complete Run, and Anomaly vs the previous 14. Rules that are off, newer than the Run, or Asset hit (until
-// Assets exist) are skipped. Safe to repeat: Alerts are stored exactly once.
+// previous complete Run, Anomaly vs the previous 14, and Asset hit on every IP, domain and URL Observable the Run saw
+// against the Assets that may cause Alerts (matched in Go, not with the stored matches: ADR-0021). Rules that are off
+// or newer than the Run are skipped. Safe to repeat: Alerts are stored exactly once.
 type EvaluateRun struct {
 	Runs        RunFactsReader
 	Observables RunObservables
-	Alerts      AlertStore
+	// Seen and Assets are for Asset hit; with either nil, Asset hit rules fire nothing.
+	Seen   RunSeenObservables
+	Assets AlertableAssets
+	Alerts AlertStore
 	// Links may be nil: messages then have no platform links.
 	Links     PlatformLinks
 	PublicURL string
@@ -151,6 +168,18 @@ func (e EvaluateRun) evaluate(ctx context.Context, r domain.AlertRule, f domain.
 		base.Details = details
 		return []domain.Alert{base}, nil
 	case domain.AssetHit:
+		if e.Seen == nil || e.Assets == nil {
+			return nil, nil
+		}
+		assets, err := e.Assets.AlertableAssets(ctx, f.OrgID, f.StartedAt)
+		if err != nil || len(assets) == 0 {
+			return nil, err
+		}
+		seen, err := e.Seen.SeenObservables(ctx, f.OrgID, f.QueryID, f.RunID, domain.MatchableTypes)
+		if err != nil {
+			return nil, err
+		}
+		return domain.AssetHits(base, assets, seen), nil
 	}
 	return nil, nil
 }

@@ -153,3 +153,19 @@ func (EvaluateRunArgs) Kind() string { return "evaluate_run" }
 func (EvaluateRunArgs) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{Queue: QueueRuns, UniqueOpts: river.UniqueOpts{ByArgs: true}}
 }
+
+// RematchAssetsArgs asks a worker to bring an Organization's Asset matches up to one Asset generation (ADR-0021).
+// Queued in the transaction that bumps the generation. The generation is part of the args on purpose: a job unique
+// per Organization alone would also swallow a change made while one is running.
+type RematchAssetsArgs struct {
+	OrgID      string `json:"org_id"`
+	Generation int64  `json:"generation"`
+}
+
+// Kind implements river.JobArgs.
+func (RematchAssetsArgs) Kind() string { return "rematch_assets" }
+
+// InsertOpts implements river.JobArgsWithInsertOpts: on the default queue, once per generation.
+func (RematchAssetsArgs) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{Queue: QueueRuns, UniqueOpts: river.UniqueOpts{ByArgs: true}}
+}

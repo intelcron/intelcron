@@ -23,15 +23,22 @@ type ObservableRef struct {
 	// Ref is the Result the Observable was last seen in, for the link to its page on the platform (not stored with
 	// the Alert); "" for none.
 	Ref string
+	// FirstSeen is when the Query first saw the Observable (Asset hit messages; not stored with the Alert); zero when
+	// unknown, and for a New hit, which the Run saw first.
+	FirstSeen time.Time
 }
 
-// AlertDetails are the counts a Volume change or Anomaly was judged on.
+// AlertDetails are the counts a Volume change or Anomaly was judged on, or the Asset an Asset hit matched (its most
+// specific matching Asset, as it was when the Alert fired: it stays readable after the Asset changes or goes).
 type AlertDetails struct {
-	Previous  *int     `json:"previous,omitempty"`
-	Current   *int     `json:"current,omitempty"`
-	ChangePct *int     `json:"changePct,omitempty"`
-	Low       *float64 `json:"low,omitempty"`
-	High      *float64 `json:"high,omitempty"`
+	Previous          *int     `json:"previous,omitempty"`
+	Current           *int     `json:"current,omitempty"`
+	ChangePct         *int     `json:"changePct,omitempty"`
+	Low               *float64 `json:"low,omitempty"`
+	High              *float64 `json:"high,omitempty"`
+	AssetType         string   `json:"assetType,omitempty"`
+	AssetValue        string   `json:"assetValue,omitempty"`
+	AssetOrganization string   `json:"assetOrganization,omitempty"`
 }
 
 // hasCounts: the details of a Volume change (the previous and current Result counts).
@@ -72,8 +79,10 @@ type RunFacts struct {
 	TrackedTypes []string
 	Complete     bool
 	Results      int
-	FinishedAt   time.Time
-	Previous     []int
+	// StartedAt: when the Run started; an Asset hit needs an Asset whose value was set before.
+	StartedAt  time.Time
+	FinishedAt time.Time
+	Previous   []int
 }
 
 // TLPLabel is the TLP 2.0 label of a Query's marking, e.g. "TLP:AMBER+STRICT"; empty for none.
@@ -142,6 +151,9 @@ var observableTypeLabels = map[string]string{
 // Summary says in one line what an Alert is about.
 func (a Alert) Summary() string {
 	switch {
+	case a.Observable != nil && a.Type == AssetHit && a.Details.AssetValue != "":
+		return a.Observable.Value + " (" + typeLabel(a.Observable.Type) + ") matched " +
+			assetLabel(a.Details.AssetType, a.Details.AssetValue) + " of " + a.Details.AssetOrganization
 	case a.Observable != nil && a.Type == AssetHit:
 		return a.Observable.Value + " (" + typeLabel(a.Observable.Type) + ") matched an Asset"
 	case a.Observable != nil:

@@ -10,6 +10,7 @@ import {
 } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
+  lucideBuilding2,
   lucideChevronDown,
   lucideCirclePlus,
   lucideFingerprint,
@@ -47,6 +48,7 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'Queries', path: '/queries', icon: 'lucideSearchCode' },
   { label: 'Unified views', path: '/unified-views', icon: 'lucideLayers' },
   { label: 'Observables', path: '/observables', icon: 'lucideFingerprint' },
+  { label: 'Assets', path: '/assets', icon: 'lucideBuilding2' },
   { label: 'Connectors', path: '/connectors', icon: 'lucidePlug', notForViewers: true },
 ];
 
@@ -77,6 +79,7 @@ const NAV_ITEMS: readonly NavItem[] = [
       lucideFingerprint,
       lucideHouse,
       lucidePlug,
+      lucideBuilding2,
       lucideChevronDown,
       lucideCirclePlus,
       lucideSettings,
@@ -104,7 +107,13 @@ const NAV_ITEMS: readonly NavItem[] = [
                   >{{ name.charAt(0).toUpperCase() }}</span
                 >
               } @else {
-                <img src="logo.png" alt="" class="size-7 shrink-0 rounded-md" width="28" height="28" />
+                <img
+                  src="logo.png"
+                  alt=""
+                  class="size-7 shrink-0 rounded-md"
+                  width="28"
+                  height="28"
+                />
               }
               <span class="truncate group-data-[collapsible=icon]:hidden" [title]="appName()">{{
                 appName()

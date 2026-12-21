@@ -29,13 +29,23 @@ var orgSortColumns = map[string]string{
 }
 
 // orgRows: the Organization's Observables, one row each (FINAL keeps the newest version), filtered on the sort-key
-// prefix (org_id, type).
+// prefix (org_id, type). The first %s is an optional PREWHERE.
 const orgRows = `SELECT type, value, first_seen, last_seen, queries AS qs, n_queries, key_hash
-FROM org_observable_state FINAL
+FROM org_observable_state FINAL%s
 WHERE org_id = toUUID(?)%s`
 
-func mergedOrg(orgID string, types []domain.ObservableType, search string) (string, []any) {
-	args := []any{orgID}
+// mergedOrg returns the Organization's Observables subquery; asset keeps only those that match an Asset. That
+// condition is a PREWHERE: with FINAL, ClickHouse does not move conditions there itself, and filtering on key_hash
+// before the merge is safe, as every version of an Observable has the same one. Only the matching rows' other
+// columns are then read (about a third faster at 10 million Observables).
+func mergedOrg(orgID string, types []domain.ObservableType, search string, asset bool) (string, []any) {
+	var args []any
+	prewhere := ""
+	if asset {
+		prewhere = "\nPREWHERE " + assetMatched("key_hash")
+		args = append(args, orgID)
+	}
+	args = append(args, orgID)
 	extra := ""
 	if len(types) > 0 {
 		names := typeNames(types)
@@ -46,7 +56,7 @@ func mergedOrg(orgID string, types []domain.ObservableType, search string) (stri
 		extra += " AND positionCaseInsensitiveUTF8(value, ?) > 0"
 		args = append(args, search)
 	}
-	return fmt.Sprintf(orgRows, extra), args
+	return fmt.Sprintf(orgRows, prewhere, extra), args
 }
 
 // orgFalsePositives: the Organization's False positive Observables (docs/PRODUCT.md: False positive): marked for the
@@ -67,7 +77,7 @@ WHERE has(m.marked, toUUID('` + zeroUUID + `')) OR (length(i.qs) > 0 AND hasAll(
 // withFP adds an fp column (1 = False positive) to the org Observables: one lookup of the stored key_hash in the small
 // set of False positive hashes per row, so values are not read for every row (ADR-0013).
 func withFP(sub string, subArgs []any, orgID string) (string, []any) {
-	return "SELECT type, value, first_seen, last_seen, qs, n_queries, " +
+	return "SELECT type, value, first_seen, last_seen, qs, n_queries, key_hash, " +
 			"toUInt8(key_hash IN (SELECT cityHash64(type, value) FROM (" + orgFalsePositives + "))) AS fp " +
 			"FROM (" + sub + ")",
 		append(
@@ -81,6 +91,29 @@ func (s OrgObservables) OrgFalsePositives(ctx context.Context, orgID string) (in
 	if err := s.conn.QueryRow(ctx, "SELECT count() FROM ("+orgFalsePositives+")", orgID, orgID, orgID).
 		Scan(&n); err != nil {
 		return 0, fmt.Errorf("org false positives: %w", err)
+	}
+	return int(n), nil
+}
+
+// OrgAssetMatches implements query.OrgObservableStore. It counts on the matches, not on the Organization's
+// Observables: every match is of an Observable in org_observable_state, whose rows are never removed (ADR-0021), so
+// the count reads the matches and the False positive marks only, not 10 million rows.
+func (s OrgObservables) OrgAssetMatches(ctx context.Context, orgID string, fp domain.FPFilter) (int, error) {
+	q := `SELECT count() FROM (
+    SELECT DISTINCT type, value FROM asset_matches FINAL WHERE org_id = toUUID(?) AND removed = 0)`
+	args := []any{orgID}
+	switch fp {
+	case domain.FPHide:
+		q += " WHERE (type, value) NOT IN (" + orgFalsePositives + ")"
+		args = append(args, orgID, orgID, orgID)
+	case domain.FPOnly:
+		q += " WHERE (type, value) IN (" + orgFalsePositives + ")"
+		args = append(args, orgID, orgID, orgID)
+	default: // FPInclude: no condition
+	}
+	var n uint64
+	if err := s.conn.QueryRow(ctx, q, args...).Scan(&n); err != nil {
+		return 0, fmt.Errorf("org asset matches: %w", err)
 	}
 	return int(n), nil
 }
@@ -118,8 +151,8 @@ func (s OrgObservables) ListOrgObservables(
 		if err := s.conn.QueryRow(ctx, "SELECT count() FROM ("+sub+")"+where, args...).Scan(&total); err != nil {
 			return nil, 0, fmt.Errorf("org observables: %w", err)
 		}
-		if total == 0 {
-			return nil, 0, nil
+		if total == 0 || f.Limit == 0 { // Limit 0: the count only
+			return nil, int(total), nil
 		}
 	}
 	list := "SELECT type, value, toUInt64(n_queries), first_seen, last_seen, fp FROM (" + sub + ")" + where +
@@ -158,7 +191,7 @@ func (s OrgObservables) ListOrgObservables(
 // orgFiltered returns the org Observables subquery (with the fp column) and the WHERE part for the overview's
 // filters, with their arguments in order.
 func orgFiltered(orgID string, f domain.OrgObservableFilter) (sub, where string, args []any) {
-	sub, args = mergedOrg(orgID, f.Types, f.Search)
+	sub, args = mergedOrg(orgID, f.Types, f.Search, f.AssetMatch)
 	sub, args = withFP(sub, args, orgID)
 	var conds []string
 	if cond := fpCond(f.FP); cond != "" {
@@ -399,4 +432,34 @@ WHERE org_id = toUUID(?) AND query_id IN (?) AND type = ? AND value = ?`, orgID,
 		})
 	}
 	return out, rows.Err()
+}
+
+var _ query.OrgObservableScanner = OrgObservables{}
+
+// EachOrgObservable implements query.OrgObservableScanner: streams the rows, never holding them all.
+func (s OrgObservables) EachOrgObservable(
+	ctx context.Context,
+	orgID string,
+	types []domain.ObservableType,
+	each func(domain.Observable) error,
+) error {
+	rows, err := s.conn.Query(ctx, `SELECT type, value FROM org_observable_state FINAL
+WHERE org_id = toUUID(?) AND type IN (?)`, orgID, typeNames(types))
+	if err != nil {
+		return fmt.Errorf("scan org Observables: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var typ, value string
+		if err := rows.Scan(&typ, &value); err != nil {
+			return fmt.Errorf("scan org Observables: %w", err)
+		}
+		if err := each(domain.Observable{Type: domain.ObservableType(typ), Value: value}); err != nil {
+			return err
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("scan org Observables: %w", err)
+	}
+	return nil
 }

@@ -1393,7 +1393,7 @@ func (q *Queries) RunByIdempotencyKey(ctx context.Context, arg RunByIdempotencyK
 
 const runForEvaluation = `-- name: RunForEvaluation :one
 SELECT r.id, r.org_id, r.query_id, r.status, r.results, coalesce(r.finished_at, now())::timestamptz AS finished_at,
-       q.name, q.tlp, q.confidence, q.connector, q.tracked_types
+       coalesce(r.started_at, r.created_at)::timestamptz AS started_at, q.name, q.tlp, q.confidence, q.connector, q.tracked_types
 FROM runs r JOIN queries q ON q.id = r.query_id
 WHERE r.id = $1
 `
@@ -1405,6 +1405,7 @@ type RunForEvaluationRow struct {
 	Status       string
 	Results      int32
 	FinishedAt   pgtype.Timestamptz
+	StartedAt    pgtype.Timestamptz
 	Name         string
 	Tlp          string
 	Confidence   string
@@ -1422,6 +1423,7 @@ func (q *Queries) RunForEvaluation(ctx context.Context, id pgtype.UUID) (RunForE
 		&i.Status,
 		&i.Results,
 		&i.FinishedAt,
+		&i.StartedAt,
 		&i.Name,
 		&i.Tlp,
 		&i.Confidence,

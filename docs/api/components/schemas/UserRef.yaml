@@ -1,0 +1,9 @@
+type: object
+description: A user, by id and display name.
+required: [id, displayName]
+properties:
+  id:
+    type: string
+    format: uuid
+  displayName:
+    type: string

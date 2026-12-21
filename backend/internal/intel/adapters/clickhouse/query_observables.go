@@ -17,8 +17,9 @@ import (
 type QueryObservables struct{ conn driver.Conn }
 
 var (
-	_ query.ObservableStore    = QueryObservables{}
-	_ query.RunObservableStore = QueryObservables{}
+	_ query.ObservableStore        = QueryObservables{}
+	_ query.RunObservableStore     = QueryObservables{}
+	_ query.RunSeenObservableStore = QueryObservables{}
 )
 
 // NewQueryObservables returns a QueryObservables on the same connection as s.
@@ -39,8 +40,14 @@ const queryRows = `SELECT type, value, first_seen, last_seen, toUInt64(runs_seen
 FROM query_observable_state FINAL
 WHERE org_id = toUUID(?) AND query_id = toUUID(?) AND type IN (?)%s`
 
-// merged returns the merged-Observables subquery and its arguments.
-func merged(orgID, queryID string, types []domain.ObservableType, search string, fp domain.FPFilter) (string, []any) {
+// merged returns the merged-Observables subquery and its arguments; asset keeps only Observables that match an Asset.
+func merged(
+	orgID, queryID string,
+	types []domain.ObservableType,
+	search string,
+	fp domain.FPFilter,
+	asset bool,
+) (string, []any) {
 	names := typeNames(types)
 	args := []any{orgID, queryID, names}
 	extra := ""
@@ -51,6 +58,10 @@ func merged(orgID, queryID string, types []domain.ObservableType, search string,
 	if cond, a := fpWhere(fp, orgID, queryID); cond != "" {
 		extra += " AND " + cond
 		args = append(args, a...)
+	}
+	if asset {
+		extra += " AND " + assetMatched("key_hash")
+		args = append(args, orgID)
 	}
 	return fmt.Sprintf(queryRows, extra), args
 }
@@ -128,7 +139,7 @@ func (s QueryObservables) ListQueryObservables(
 	if f.Descending {
 		dir = "DESC"
 	}
-	sub, args := merged(orgID, queryID, f.Types, f.Search, f.FP)
+	sub, args := merged(orgID, queryID, f.Types, f.Search, f.FP, f.AssetMatch)
 	where, whereArgs := lastSeenWhere(f.LastSeen, f.Now)
 	args = append(args, whereArgs...)
 
@@ -136,8 +147,8 @@ func (s QueryObservables) ListQueryObservables(
 	if err := s.conn.QueryRow(ctx, "SELECT count() FROM ("+sub+")"+where, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("query observables: %w", err)
 	}
-	if total == 0 {
-		return nil, 0, nil
+	if total == 0 || f.Limit == 0 { // Limit 0: the count only
+		return nil, int(total), nil
 	}
 	list := "SELECT type, value, first_seen, last_seen, times_seen FROM (" + sub + ")" + where +
 		" ORDER BY " + col + " " + dir + ", type, value LIMIT ? OFFSET ?"
@@ -178,7 +189,7 @@ func (s QueryObservables) QueryObservableFacets(
 	now time.Time,
 	fp domain.FPFilter,
 ) (query.ObservableFacets, error) {
-	sub, args := merged(orgID, queryID, types, "", fp)
+	sub, args := merged(orgID, queryID, types, "", fp, false)
 	day, week, month := domain.LastSeenBounds(now)
 	q := `SELECT type, ` + lastSeenBucket + ` AS bucket,
        count()
@@ -259,6 +270,41 @@ func (s QueryObservables) RunNewObservables(
 		out = append(out, query.NewObservable{
 			Observable: domain.Observable{Type: domain.ObservableType(typ), Value: value},
 			Ref:        ref,
+		})
+	}
+	return out, rows.Err()
+}
+
+// runSeenObservables: the Observables of the given types whose latest sighting for the Query is the Run, with the
+// Query's first sighting, without False positives (the Query's marks and the Organization's). Arguments: org id,
+// Query id, types, Run id, then queryMarked's.
+const runSeenObservables = `SELECT type, value, first_seen FROM query_observable_state FINAL
+WHERE org_id = toUUID(?) AND query_id = toUUID(?) AND type IN (?) AND last_run = toUUID(?) AND NOT ` + queryMarked + `
+ORDER BY type, value`
+
+// RunSeenObservables implements query.RunSeenObservableStore.
+func (s QueryObservables) RunSeenObservables(
+	ctx context.Context,
+	orgID, queryID, runID string,
+	types []domain.ObservableType,
+) ([]query.SeenObservable, error) {
+	rows, err := s.conn.Query(ctx, runSeenObservables, orgID, queryID, typeNames(types), runID, orgID, queryID)
+	if err != nil {
+		return nil, fmt.Errorf("read the observables of a run: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	out := []query.SeenObservable{}
+	for rows.Next() {
+		var (
+			typ, value string
+			first      time.Time
+		)
+		if err := rows.Scan(&typ, &value, &first); err != nil {
+			return nil, fmt.Errorf("read the observables of a run: %w", err)
+		}
+		out = append(out, query.SeenObservable{
+			Observable: domain.Observable{Type: domain.ObservableType(typ), Value: value},
+			FirstSeen:  first,
 		})
 	}
 	return out, rows.Err()

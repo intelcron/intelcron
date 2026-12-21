@@ -1,0 +1,19 @@
+type: object
+description: >-
+  One page of the matches between Observables and Assets, sorted by Observable (type, value), then Asset.
+required: [items, page, pageSize, total, assets]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./ObservableAssetMatch.yaml
+  page:
+    type: integer
+  pageSize:
+    type: integer
+  total:
+    type: integer
+    description: All matches (Observable and Asset pairs).
+  assets:
+    type: integer
+    description: Assets in the Organization; 0 means there is nothing to match against yet.

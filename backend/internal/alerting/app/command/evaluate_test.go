@@ -2,6 +2,8 @@ package command_test
 
 import (
 	"context"
+	"net/netip"
+	"slices"
 	"testing"
 	"time"
 
@@ -112,5 +114,66 @@ func TestEvaluateRun(t *testing.T) {
 	e := command.EvaluateRun{Runs: fakeRunFacts{err: domain.ErrNotFound}, Alerts: &fakeAlerts{}}
 	if _, err := e.Handle(t.Context(), "gone"); err != nil {
 		t.Errorf("a Run that is gone: %v", err)
+	}
+}
+
+type fakeSeen struct{ asked [][]string }
+
+func (f *fakeSeen) SeenObservables(_ context.Context, _, _, _ string, types []string) ([]domain.ObservableRef, error) {
+	f.asked = append(f.asked, types)
+	return []domain.ObservableRef{{Type: "ip", Value: "192.0.2.10"}, {Type: "ip", Value: "198.51.100.1"}}, nil
+}
+
+type fakeAssets struct {
+	assets []domain.Asset
+	before []time.Time
+}
+
+func (f *fakeAssets) AlertableAssets(_ context.Context, _ string, before time.Time) ([]domain.Asset, error) {
+	f.before = append(f.before, before)
+	return f.assets, nil
+}
+
+func TestEvaluateRunAssetHit(t *testing.T) {
+	started := time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC)
+	facts := domain.RunFacts{
+		RunID: "r1", OrgID: "org", QueryID: "q1", QueryName: "S7", Connector: "shodan",
+		TrackedTypes: []string{"port"}, Complete: true, StartedAt: started, FinishedAt: started.Add(time.Minute),
+	}
+	ip := netip.MustParseAddr("192.0.2.10")
+	rules := []domain.AlertRule{{ID: "asset", Type: domain.AssetHit, Enabled: true, CreatedAt: started.Add(-time.Hour)}}
+	alerts, seen := &fakeAlerts{rules: rules}, &fakeSeen{}
+	assets := &fakeAssets{assets: []domain.Asset{
+		{ID: "a1", Type: domain.AssetIP, Value: "192.0.2.10", Start: ip, End: ip, Organization: "Acme"},
+	}}
+	e := command.EvaluateRun{Runs: fakeRunFacts{f: facts}, Alerts: alerts, Seen: seen, Assets: assets}
+	// The Query's first complete Run: Asset hit has no baseline, and ignores the Tracked Observable types.
+	got, err := e.Handle(t.Context(), "r1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Alerts != 1 || len(alerts.firing) != 1 {
+		t.Fatalf("fired: %+v", alerts.firing)
+	}
+	a := alerts.firing[0].Alerts[0]
+	if a.Observable.Value != "192.0.2.10" || a.Details.AssetValue != "192.0.2.10" || a.RuleID != "asset" {
+		t.Errorf("alert: %+v", a)
+	}
+	if len(assets.before) != 1 || !assets.before[0].Equal(started) {
+		t.Errorf("Assets read as of the Run's start: %v", assets.before)
+	}
+	if len(seen.asked) != 1 || !slices.Equal(seen.asked[0], domain.MatchableTypes) {
+		t.Errorf("asks for the matchable types: %v", seen.asked)
+	}
+	if msg := alerts.firing[0].Message(alerts.firing[0].Alerts); msg.Title != "Asset hit on S7" ||
+		msg.Table.Rows[0][3].Text != "192.0.2.10" {
+		t.Errorf("message: %+v", msg)
+	}
+
+	// No Asset may fire (all silenced, or newer than the Run): the Run's Observables are not read.
+	alerts, seen = &fakeAlerts{rules: rules}, &fakeSeen{}
+	e = command.EvaluateRun{Runs: fakeRunFacts{f: facts}, Alerts: alerts, Seen: seen, Assets: &fakeAssets{}}
+	if _, err := e.Handle(t.Context(), "r1"); err != nil || len(alerts.firing) != 0 || len(seen.asked) != 0 {
+		t.Errorf("no Assets: %+v %v %v", alerts.firing, seen.asked, err)
 	}
 }

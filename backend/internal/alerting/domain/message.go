@@ -50,13 +50,7 @@ func AlertMessage(r AlertRule, f RunFacts, fired []Alert, publicURL string, link
 	case AssetHit:
 		n.Title = "Asset hit on " + f.QueryName
 		n.Text = fmt.Sprintf("🏢 Asset hit: **%d** observable(s) matched with known asset(s).", len(fired))
-		// Assets are not built yet: what an Observable matched on, and whose Asset it is, follow with them.
-		n.Table, n.More = observableTable(
-			f,
-			fired,
-			[]string{"Type", "Value", "First seen (UTC)", "Matched on", "Organization"},
-			func(ObservableRef) []Cell { return []Cell{{Text: "—"}, {Text: "—"}} },
-		)
+		n.Table, n.More = assetHitTable(f, fired)
 	}
 	return n
 }
@@ -118,6 +112,43 @@ func observableTable(f RunFacts, fired []Alert, columns []string, extra func(Obs
 			Cell{Text: firstSeen},
 		)
 		t.Rows = append(t.Rows, append(row, more...))
+		shown++
+	}
+	return t, len(fired) - shown
+}
+
+// assetHitTable lists the first maxMessageLines Asset hits: type, value as code, when the Query first saw the
+// Observable, the most specific Asset it matched and whose Asset that is.
+func assetHitTable(f RunFacts, fired []Alert) (*Table, int) {
+	t := &Table{Columns: []string{"Type", "Value", "First seen (UTC)", "Matched on", "Organization"}}
+	shown := 0
+	for _, a := range fired {
+		if a.Observable == nil {
+			continue
+		}
+		if shown == maxMessageLines {
+			break
+		}
+		o := *a.Observable
+		seen := o.FirstSeen
+		if seen.IsZero() {
+			seen = f.FinishedAt
+		}
+		first := ""
+		if !seen.IsZero() {
+			first = seen.UTC().Format(firstSeenLayout)
+		}
+		matched, org := "—", "—"
+		if a.Details.AssetValue != "" {
+			matched, org = assetLabel(a.Details.AssetType, a.Details.AssetValue), a.Details.AssetOrganization
+		}
+		t.Rows = append(t.Rows, []Cell{
+			{Text: typeLabel(o.Type)},
+			{Text: o.Value, Code: true},
+			{Text: first},
+			{Text: matched},
+			{Text: org},
+		})
 		shown++
 	}
 	return t, len(fired) - shown

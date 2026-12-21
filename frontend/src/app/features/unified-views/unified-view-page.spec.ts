@@ -80,7 +80,7 @@ describe('Unified view detail page', () => {
     const tabs = [...page().querySelectorAll('nav[aria-label="Unified view sections"] a')].map(
       (a) => a.textContent?.trim(),
     );
-    expect(tabs).toEqual(['Overview', 'Observables', 'Queries', 'Alerts']);
+    expect(tabs).toEqual(['Overview', 'Observables', 'Queries', 'Assets', 'Alerts']);
   });
 
   it('Overview shows key numbers, who found what, member Events (de-duplicated) and members', async () => {
@@ -287,12 +287,14 @@ describe('Unified view page for a real view', () => {
         foundBy: OT_VIEW.members.map(member),
         firstFoundBy: member(OT_VIEW.members[1]),
         falsePositive: false,
+        matchesAsset: false,
       },
     ],
     page: 1,
     pageSize: 50,
     total: 1,
     falsePositives: 2,
+    assetMatches: 0,
     facets: {
       types: [{ value: 'ip', label: 'IP', count: 1 }],
       connectors: [{ value: 'shodan', label: 'Shodan', count: 1 }],

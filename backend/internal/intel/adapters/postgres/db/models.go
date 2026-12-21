@@ -67,6 +67,31 @@ type AlertRule struct {
 	UpdatedAt       pgtype.Timestamptz
 }
 
+type Asset struct {
+	ID           pgtype.UUID
+	OrgID        pgtype.UUID
+	Type         string
+	Value        string
+	RangeStart   *netip.Addr
+	RangeEnd     *netip.Addr
+	Organization string
+	Description  string
+	Labels       []string
+	Silenced     bool
+	ValueSince   pgtype.Timestamptz
+	CreatedBy    pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+	UpdatedBy    pgtype.UUID
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type AssetGeneration struct {
+	OrgID             pgtype.UUID
+	Generation        int64
+	MatchedGeneration int64
+	ChangedAt         pgtype.Timestamptz
+}
+
 type Channel struct {
 	ID        pgtype.UUID
 	OrgID     pgtype.UUID

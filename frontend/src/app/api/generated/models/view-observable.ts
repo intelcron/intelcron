@@ -25,6 +25,11 @@ export interface ViewObservable {
    */
   foundBy: Array<ViewObservableQuery>;
   lastSeen: string;
+
+  /**
+   * It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+   */
+  matchesAsset: boolean;
   type: ObservableType;
   value: string;
 }

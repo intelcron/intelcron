@@ -47,6 +47,7 @@ export const EMPTY_OBSERVABLE_LIST: QueryObservableList = {
   pageSize: 25,
   total: 0,
   falsePositives: 0,
+  assetMatches: 0,
   facets: { types: [], lastSeen: [] },
 };
 export const EMPTY_ORG_OBSERVABLE_LIST: OrgObservableList = {
@@ -55,6 +56,7 @@ export const EMPTY_ORG_OBSERVABLE_LIST: OrgObservableList = {
   pageSize: 50,
   total: 0,
   falsePositives: 0,
+  assetMatches: 0,
   facets: { types: [], connectors: [], found: [], lastSeen: [], labels: [] },
 };
 export const EMPTY_RUN_LIST: RunList = { items: [], page: 1, pageSize: 50, total: 0 };

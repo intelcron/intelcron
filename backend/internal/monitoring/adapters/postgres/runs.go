@@ -288,6 +288,7 @@ func (s RunStore) EvaluationFacts(ctx context.Context, runID string, previous in
 		TrackedTypes: r.TrackedTypes,
 		Complete:     r.Status == string(domain.RunSucceeded),
 		Results:      int(r.Results),
+		StartedAt:    r.StartedAt.Time,
 		FinishedAt:   r.FinishedAt.Time,
 		Previous:     prev,
 	}, nil

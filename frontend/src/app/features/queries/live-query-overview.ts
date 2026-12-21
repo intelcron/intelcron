@@ -94,7 +94,9 @@ const onOrBefore = (a: Date, b: Date) => a.getTime() <= b.getTime();
         <ui-stat label="Total tracked Observables" [value]="totalValue()">
           across {{ ctx.runTotal() | number }} {{ ctx.runTotal() === 1 ? 'Run' : 'Runs' }}
         </ui-stat>
-        <ui-stat label="Observables matching Assets" value="–">Asset matching comes later</ui-stat>
+        <ui-stat label="Observables matching Assets" [value]="assetValue()">
+          of all types, without False positives
+        </ui-stat>
         <ui-stat
           label="New Observables in last Run"
           [value]="newValue()"
@@ -367,6 +369,22 @@ export class LiveQueryOverview {
     }
     const page = this.observableTotals.hasValue() ? this.observableTotals.value() : undefined;
     return page ? this.numbers.format(page.facets.types.reduce((n, f) => n + f.count, 0)) : '…';
+  });
+  /** Distinct Observables of all types that match an Asset, without False positives (the list's own count). */
+  private readonly assetMatches = rxResource({
+    params: () => {
+      this.ctx.dataVersion(); // reload when a Run ends
+      const id = this.query()?.id;
+      return id && this.last() ? { queryId: id, show: 'all' as const, pageSize: 1 } : undefined;
+    },
+    stream: ({ params }) => this.observablesApi.list(params),
+  });
+  protected readonly assetValue = computed(() => {
+    if (!this.last()) {
+      return '–';
+    }
+    const page = this.assetMatches.hasValue() ? this.assetMatches.value() : undefined;
+    return page ? this.numbers.format(page.assetMatches) : '…';
   });
   protected readonly newValue = computed(() => {
     const run = this.last();

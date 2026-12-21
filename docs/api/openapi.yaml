@@ -15,7 +15,7 @@ security:
   - session: []
 tags:
   - name: alerting
-    description: Channels and Alert rules (bounded context `alerting`).
+    description: Assets, Channels and Alert rules (bounded context `alerting`).
   - name: collection
     description: Connectors, fetching, rate limits and quota (bounded context `collection`).
   - name: identity
@@ -25,6 +25,18 @@ tags:
   - name: monitoring
     description: Queries, Schedules, Folders, Runs, Events and Unified views (bounded context `monitoring`).
 paths:
+  /assets:
+    $ref: paths/alerting/assets.yaml
+  /assets/bulk:
+    $ref: paths/alerting/assets-bulk.yaml
+  /assets/export:
+    $ref: paths/alerting/assets-export.yaml
+  /assets/import:
+    $ref: paths/alerting/assets-import.yaml
+  /assets/sample:
+    $ref: paths/alerting/assets-sample.yaml
+  /assets/{assetId}:
+    $ref: paths/alerting/assets-id.yaml
   /channels:
     $ref: paths/alerting/channels.yaml
   /channels/{channelId}:
@@ -61,6 +73,10 @@ paths:
     $ref: paths/intel/queries-id-observables.yaml
   /queries/{queryId}/observables/export:
     $ref: paths/intel/queries-id-observables-export.yaml
+  /queries/{queryId}/asset-matches:
+    $ref: paths/intel/queries-id-asset-matches.yaml
+  /queries/{queryId}/asset-matches/export:
+    $ref: paths/intel/queries-id-asset-matches-export.yaml
   /queries/{queryId}/false-positives:
     $ref: paths/intel/queries-id-false-positives.yaml
   /queries/{queryId}/false-positives/remove:
@@ -93,6 +109,10 @@ paths:
     $ref: paths/intel/unified-views-id-observables.yaml
   /unified-views/{viewId}/observables/export:
     $ref: paths/intel/unified-views-id-observables-export.yaml
+  /unified-views/{viewId}/asset-matches:
+    $ref: paths/intel/unified-views-id-asset-matches.yaml
+  /unified-views/{viewId}/asset-matches/export:
+    $ref: paths/intel/unified-views-id-asset-matches-export.yaml
   /unified-views/{viewId}/summary:
     $ref: paths/intel/unified-views-id-summary.yaml
   /unified-views/{viewId}/trend:

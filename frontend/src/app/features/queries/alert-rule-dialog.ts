@@ -189,8 +189,9 @@ const keysOf = <K extends string>(record: Record<K, string>) => Object.keys(reco
             }
             @case ('asset-hit') {
               <p class="text-muted-foreground text-sm">
-                Matches every IP, domain and URL Observable against all Assets of the Organization.
-                It fires once Assets are added.
+                Fires once per Observable when a Run sees an IP, domain or URL Observable that
+                matches an Asset of the Organization, including Observables seen before. Silenced
+                Assets, Assets added during the Run and False positives are left out.
               </p>
             }
           }

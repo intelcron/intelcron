@@ -90,12 +90,15 @@ var viewSortColumns = map[string]string{
 	"observable": "value", "type": "type", "queries": "length(qs)", "firstSeen": "first_seen", "lastSeen": "last_seen",
 }
 
-// viewConds is the WHERE part over viewRows for the fp, Found by and Connector filters.
-func viewConds(f domain.ViewObservableFilter, members []domain.ViewMember) (string, []any) {
+// viewConds is the WHERE part over viewRows for the fp, asset, Found by and Connector filters.
+func viewConds(orgID string, f domain.ViewObservableFilter, members []domain.ViewMember) (string, []any) {
 	var conds []string
 	var args []any
 	if c := fpCond(f.FP); c != "" {
 		conds = append(conds, c)
+	}
+	if f.AssetMatch {
+		conds, args = append(conds, assetMatched("cityHash64(type, value)")), append(args, orgID)
 	}
 	if len(f.Found) == 1 {
 		if f.Found[0] == domain.FoundSeveral {
@@ -130,14 +133,14 @@ func (s ViewObservables) ListViewObservables(
 		dir = "DESC"
 	}
 	sub, args := viewRows(orgID, members, f.Types, f.Search)
-	where, whereArgs := viewConds(f, members)
+	where, whereArgs := viewConds(orgID, f, members)
 	args = append(args, whereArgs...)
 	var total uint64
 	if err := s.conn.QueryRow(ctx, "SELECT count() FROM ("+sub+")"+where, args...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("view observables: %w", err)
 	}
-	if total == 0 {
-		return nil, 0, nil
+	if total == 0 || f.Limit == 0 { // Limit 0: the count only
+		return nil, int(total), nil
 	}
 	list := "SELECT type, value, first_seen, last_seen, arrayMap(x -> toString(x), qs), toString(first_by), fp " +
 		"FROM (" + sub + ")" + where + " ORDER BY " + col + " " + dir + ", type, value LIMIT ? OFFSET ?"

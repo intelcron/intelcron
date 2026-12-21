@@ -82,6 +82,7 @@ describe('Query detail page', () => {
     for (const [path, tab, selector] of [
       ['observables', 'Observables', 'app-query-observables'],
       ['runs', 'Runs', 'app-query-runs'],
+      ['assets', 'Assets', 'app-query-assets'],
       ['alerts', 'Alerts', 'app-query-alerts'],
     ] as const) {
       await harness.navigateByUrl(`/queries/q-danfoss-shodan/${path}`);
@@ -271,6 +272,7 @@ describe('Query detail page', () => {
       'Overview',
       'Observables',
       'Runs',
+      'Assets',
       'Alerts',
     ]);
     expect(tabs[0].getAttribute('aria-current')).toBe('page');
@@ -318,7 +320,7 @@ describe('Query detail page', () => {
     expect(labels).toContain('Active');
     expect(labels).not.toContain('Every 6 hours');
     expect(page).not.toContain('Created by');
-    expect(page).toContain('Asset matching comes later');
+    expect(page).toContain('Observables matching Assets');
     // Line breaks in the description are kept on display.
     expect(
       (harness.routeNativeElement as HTMLElement).querySelector(
@@ -465,6 +467,7 @@ const OBSERVABLE_PAGE: QueryObservableList = {
       firstSeen: '2026-11-25T06:00:01Z',
       lastSeen: '2026-11-27T06:00:01Z',
       timesSeen: 2,
+      matchesAsset: false,
     },
     {
       type: 'port',
@@ -472,12 +475,14 @@ const OBSERVABLE_PAGE: QueryObservableList = {
       firstSeen: '2026-11-25T06:00:01Z',
       lastSeen: '2026-11-27T06:00:01Z',
       timesSeen: 2,
+      matchesAsset: false,
     },
   ],
   page: 1,
   pageSize: 25,
   total: 2,
   falsePositives: 0,
+  assetMatches: 2,
   facets: {
     types: [
       { value: 'ip', label: 'IP', count: 2 },
@@ -541,10 +546,11 @@ describe('Query detail page with Runs and Observables', () => {
   it('Overview: key numbers (tracked Observables of the Query) and Recent runs from the API', async () => {
     const page = await openReal('');
     expect(stats()).toContain('Total tracked Observables3 across 1 Run');
-    expect(stats()).toContain('Observables matching Assets–');
+    expect(stats()).toContain('Observables matching Assets2');
     expect(stats()).toContain('+101');
     expect(observableRequests).toEqual([
       `/api/v1/queries/${S7_QUERY.id}/observables?show=tracked&pageSize=1`,
+      `/api/v1/queries/${S7_QUERY.id}/observables?show=all&pageSize=1`,
     ]);
     expect(page).toContain('Last 1 of 1 Runs');
     expect(page).not.toContain('No Results yet');

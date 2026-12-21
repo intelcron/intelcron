@@ -1,0 +1,6 @@
+type: object
+required: [affected]
+properties:
+  affected:
+    type: integer
+    description: How many Assets changed (ids not found, or already in that state, are skipped).

@@ -38,6 +38,7 @@ import {
   type UrlSort,
 } from '../../routing/url-state';
 import { ObservableDetailsSheet } from './observable-details-sheet';
+import { assetFilterField, assetParam } from './asset-filter';
 import { FOUND_IN_LABELS, LAST_SEEN_LABELS } from './observable-filters';
 import { OBSERVABLES_PAGE_SIZE, type ObservableRow, ObservablesTable } from './observables-table';
 
@@ -45,7 +46,7 @@ import { OBSERVABLES_PAGE_SIZE, type ObservableRow, ObservablesTable } from './o
 const SORT_FIELDS = ['observable', 'type', 'queries', 'firstSeen', 'lastSeen'] as const;
 const DEFAULT_SORT: UrlSort<(typeof SORT_FIELDS)[number]> = { id: 'lastSeen', desc: true };
 /** The multi-value filters of the Filters dialog (False positives is a single choice). */
-const LIST_FILTER_KEYS = ['connector', 'found', 'seen', 'label'] as const;
+const LIST_FILTER_KEYS = ['connector', 'found', 'seen', 'label', 'asset'] as const;
 const DEFAULT_SEARCH_TYPE: ObservableType = 'ip';
 const OBSERVABLE_TYPES = Object.keys(OBSERVABLE_TYPE_LABELS) as ObservableType[];
 const SEARCH_EXAMPLES: Record<ObservableType, string> = {
@@ -188,6 +189,7 @@ export class ObservablesPage {
     found: listParam<string>(Object.keys(FOUND_IN_LABELS)),
     seen: listParam<string>(Object.keys(LAST_SEEN_LABELS)),
     label: listParam(),
+    asset: listParam<string>(['match']),
     fp: choiceParam<FpFilter>(['hide', 'include', 'only'], 'hide'),
     sort: sortParam(SORT_FIELDS, DEFAULT_SORT),
     page: pageParam(),
@@ -214,6 +216,7 @@ export class ObservablesPage {
       lastSeen: join(this.state.seen()),
       label: join(this.state.label()),
       fp: this.fpFilter() === 'hide' ? undefined : this.fpFilter(),
+      asset: assetParam(this.state.asset()),
       q: this.state.q() || undefined,
       sort: formatSort(sort) === formatSort(DEFAULT_SORT) ? undefined : formatSort(sort),
     };
@@ -240,6 +243,7 @@ export class ObservablesPage {
       firstSeen: new Date(i.firstSeen),
       lastSeen: new Date(i.lastSeen),
       falsePositive: i.falsePositive,
+      matchesAsset: i.matchesAsset,
     })),
   );
   protected readonly fpFilter = this.state.fp;
@@ -277,6 +281,7 @@ export class ObservablesPage {
       { key: 'found', label: 'Found in', options: options(f?.found) },
       { key: 'seen', label: 'Last observed', options: options(f?.lastSeen) },
       { key: 'label', label: 'Label (of the Queries that found it)', options: options(f?.labels) },
+      assetFilterField(this.pageData()?.assetMatches),
       {
         key: 'fp',
         label: 'False positives',
@@ -330,6 +335,7 @@ export class ObservablesPage {
       found: values['found'] ?? [],
       seen: values['seen'] ?? [],
       label: values['label'] ?? [],
+      asset: values['asset'] ?? [],
       fp: fp === 'include' || fp === 'only' ? fp : 'hide',
     });
   }
@@ -342,6 +348,7 @@ export class ObservablesPage {
       found: [],
       seen: [],
       label: [],
+      asset: [],
       fp: 'hide',
     });
   }

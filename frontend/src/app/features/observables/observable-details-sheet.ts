@@ -7,6 +7,7 @@ import { lucideExternalLink } from '@ng-icons/lucide';
 import { HlmBadgeImports } from '@spartan-ng/helm/badge';
 import { HlmButtonImports } from '@spartan-ng/helm/button';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
+import { ASSET_TYPE_LABELS } from '../../data-access/assets-api';
 import { OrgObservablesApi } from '../../data-access/org-observables-api';
 import { OBSERVABLE_TYPE_LABELS, type ObservableType } from '../../mock/query-detail';
 import { FP_REASON_LABELS } from '../../mock/false-positives';
@@ -109,6 +110,34 @@ export interface ObservableRef {
               }
             }
 
+            @if (sightings()?.assets; as assets) {
+              @if (assets.length) {
+                <section aria-labelledby="observable-assets-title" class="space-y-2">
+                  <h4 id="observable-assets-title" class="text-sm font-medium">Matching Assets</h4>
+                  <ul class="divide-y rounded-md border">
+                    @for (a of assets; track a.id) {
+                      <li class="space-y-1 px-3 py-2.5" data-matching-asset>
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="font-mono text-xs break-all">{{ a.value }}</span>
+                          <span hlmBadge variant="outline">{{ assetTypeLabels[a.type] }}</span>
+                          @if (a.silenced) {
+                            <span
+                              hlmBadge
+                              variant="outline"
+                              class="text-muted-foreground font-normal"
+                              title="Still matches, but causes no Asset hit Alerts"
+                              >Silenced</span
+                            >
+                          }
+                        </div>
+                        <p class="text-muted-foreground text-xs">{{ a.organization }}</p>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            }
+
             <section aria-labelledby="observable-queries-title" class="space-y-2">
               <h4 id="observable-queries-title" class="text-sm font-medium">Found by Queries</h4>
               @if (failed()) {
@@ -204,6 +233,7 @@ export class ObservableDetailsSheet {
 
   protected readonly typeLabels = OBSERVABLE_TYPE_LABELS;
   protected readonly connectorLabels = CONNECTOR_LABELS;
+  protected readonly assetTypeLabels = ASSET_TYPE_LABELS;
   protected readonly reasonLabels = FP_REASON_LABELS;
   protected readonly connectors = computed(() => [
     ...new Set((this.sightings()?.queries ?? []).filter((q) => !q.deleted).map((q) => q.connector)),

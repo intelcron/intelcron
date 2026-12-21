@@ -476,6 +476,7 @@ export class UnifiedViewPage {
     { label: 'Overview', path: 'overview' },
     { label: 'Observables', path: 'observables' },
     { label: 'Queries', path: 'queries' },
+    { label: 'Assets', path: 'assets' },
     { label: 'Alerts', path: 'alerts' },
   ] as const;
 

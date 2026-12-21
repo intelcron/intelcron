@@ -62,6 +62,8 @@ type ObservableRow struct {
 	TimesSeen           int
 	// FalsePositive is the mark that applies on this Query, if any.
 	FalsePositive *domain.Mark
+	// MatchesAsset: it matches an Asset (ADR-0021).
+	MatchesAsset bool
 }
 
 // ObservableFacets count a Query's Observables per type and per Last seen bucket.
@@ -93,9 +95,9 @@ type ObservableStore interface {
 
 // ObservableListRequest is the Observables tab's request, as in its URL.
 type ObservableListRequest struct {
-	AllTypes                     bool // show=all; else only the Tracked Observable types
-	Types, LastSeen, Q, Sort, FP string
-	Page, PageSize               int
+	AllTypes                            bool // show=all; else only the Tracked Observable types
+	Types, LastSeen, Q, Sort, FP, Asset string
+	Page, PageSize                      int
 }
 
 // ObservablePage is one page of a Query's Observables with facets over the tracked/all choice.
@@ -104,7 +106,9 @@ type ObservablePage struct {
 	Page, PageSize, Total int
 	// FalsePositives counts the marked Observables among the shown types, whatever the fp filter.
 	FalsePositives int
-	Facets         ObservableFacets
+	// AssetMatches counts the Observables among the shown types that match an Asset, after the fp filter only.
+	AssetMatches int
+	Facets       ObservableFacets
 }
 
 // ListQueryObservables lists a Query's unique Observables for its Observables tab. Every signed-in user may read them.
@@ -113,7 +117,9 @@ type ListQueryObservables struct {
 	Store   ObservableStore
 	Marks   MarkReader
 	Names   UserNames
-	Now     func() time.Time
+	// Assets marks the Observables on the page that match an Asset (nil: none do).
+	Assets AssetMatchReader
+	Now    func() time.Time
 }
 
 // Handle returns domain.ErrNotFound for a Query outside the Organization, domain.InvalidFieldError for bad input.
@@ -165,6 +171,12 @@ func (l ListQueryObservables) Handle(
 		for _, n := range marked.Types {
 			out.FalsePositives += n
 		}
+		matching := domain.ObservableListFilter{
+			Types: shown, FP: fpMode, AssetMatch: true, Now: now, SortField: "firstSeen",
+		}
+		if _, out.AssetMatches, err = l.Store.ListQueryObservables(ctx, p.OrgID, facts.ID, matching); err != nil {
+			return ObservablePage{}, err // Limit 0: count only
+		}
 	}
 	if len(listed) == 0 {
 		return out, nil
@@ -185,6 +197,13 @@ func (l ListQueryObservables) Handle(
 	marks, err := l.Marks.CurrentMarks(ctx, p.OrgID, onPage)
 	if err != nil {
 		return ObservablePage{}, err
+	}
+	matched, err := matchedOnPage(ctx, l.Assets, p.OrgID, onPage)
+	if err != nil {
+		return ObservablePage{}, err
+	}
+	for i, it := range out.Items {
+		out.Items[i].MatchesAsset = matched[domain.Key(it.Type, it.Value)]
 	}
 	used := make([]domain.Mark, 0, len(marks))
 	for _, m := range domain.ApplyingMarks(marks, facts.ID) {
@@ -225,6 +244,9 @@ func queryListFilter(
 		return f, nil, domain.InvalidFieldError{Field: "/q", Reason: "Search for at most 200 characters."}
 	}
 	if f.FP, err = domain.ParseFPFilter(r.FP); err != nil {
+		return f, nil, err
+	}
+	if f.AssetMatch, err = domain.ParseAssetFilter(r.Asset); err != nil {
 		return f, nil, err
 	}
 	return f, types, nil

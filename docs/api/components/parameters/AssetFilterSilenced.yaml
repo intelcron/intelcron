@@ -1,0 +1,5 @@
+name: silenced
+in: query
+description: "`true` for silenced Assets only, `false` for the others; left out for both."
+schema:
+  type: boolean

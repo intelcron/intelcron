@@ -31,6 +31,7 @@ type HTTP struct {
 	ExportQuery      query.ExportQueryObservables
 	ExportView       query.ExportViewObservables
 	ExportOrg        query.ExportOrgObservables
+	AssetMatches     query.AssetMatches
 }
 
 // Display labels for the facets (docs/PRODUCT.md: Observable; the Observables tab's Last seen filter).
@@ -64,6 +65,9 @@ func (h HTTP) ListQueryObservables(
 	if p.Fp != nil {
 		r.FP = string(*p.Fp)
 	}
+	if p.Asset != nil {
+		r.Asset = string(*p.Asset)
+	}
 	r.Page, r.PageSize = pageOf(p.Page), pageOf(p.PageSize)
 	res, err := h.QueryObservables.Handle(ctx, req.QueryID.String(), r)
 	if pr, ok := invalid(err); ok {
@@ -84,6 +88,7 @@ func (h HTTP) ListQueryObservables(
 		PageSize:       res.PageSize,
 		Total:          res.Total,
 		FalsePositives: res.FalsePositives,
+		AssetMatches:   res.AssetMatches,
 		Items:          make([]gen.QueryObservable, len(res.Items)),
 	}
 	for i, observable := range res.Items {
@@ -94,6 +99,7 @@ func (h HTTP) ListQueryObservables(
 			LastSeen:      observable.LastSeen.UTC(),
 			TimesSeen:     observable.TimesSeen,
 			FalsePositive: toMark(observable.FalsePositive),
+			MatchesAsset:  observable.MatchesAsset,
 		}
 	}
 	out.Facets.Types = typeFacets(res.Facets.Types)
@@ -122,6 +128,9 @@ func (h HTTP) ListOrgObservables(
 	if p.Fp != nil {
 		r.FP = string(*p.Fp)
 	}
+	if p.Asset != nil {
+		r.Asset = string(*p.Asset)
+	}
 	res, err := h.OrgObservables.Handle(ctx, r)
 	if pr, ok := invalid(err); ok {
 		return gen.ListOrgObservables400ApplicationProblemPlusJSONResponse{
@@ -136,6 +145,7 @@ func (h HTTP) ListOrgObservables(
 		PageSize:       res.PageSize,
 		Total:          res.Total,
 		FalsePositives: res.FalsePositives,
+		AssetMatches:   res.AssetMatches,
 		Items:          make([]gen.OrgObservable, len(res.Items)),
 	}
 	for i, observable := range res.Items {
@@ -146,6 +156,7 @@ func (h HTTP) ListOrgObservables(
 			FirstSeen:     observable.FirstSeen.UTC(),
 			LastSeen:      observable.LastSeen.UTC(),
 			FalsePositive: observable.FalsePositive,
+			MatchesAsset:  observable.MatchesAsset,
 		}
 	}
 	f := res.Facets
@@ -212,6 +223,16 @@ func (h HTTP) GetObservableSightings(
 	}, len(res.PlatformLinks))
 	for i, l := range res.PlatformLinks {
 		out.PlatformLinks[i].Connector, out.PlatformLinks[i].URL = gen.ConnectorID(l.Connector), l.URL
+	}
+	out.Assets = make([]gen.MatchingAsset, len(res.Assets))
+	for i, a := range res.Assets {
+		out.Assets[i] = gen.MatchingAsset{
+			ID:           idOf(a.ID),
+			Type:         gen.AssetType(a.Type),
+			Value:        a.Value,
+			Organization: a.Organization,
+			Silenced:     a.Silenced,
+		}
 	}
 	return out, nil
 }

@@ -78,7 +78,7 @@ describe('Alerts tab of a real Query', () => {
     button('Asset hit')?.click();
     await settle();
     expect(document.querySelector('hlm-dialog-content')?.textContent).toContain(
-      'fires once Assets are added',
+      'including Observables seen before',
     );
     [...document.querySelectorAll<HTMLButtonElement>('hlm-dialog-content button')]
       .find((b) => b.textContent?.trim() === 'Add Alert rule')

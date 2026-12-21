@@ -363,3 +363,48 @@ func TestRecordObservablesLeavesDeletedQueriesOutOfTheOrganization(t *testing.T)
 		t.Errorf("removal: %v %+v", err, state.org)
 	}
 }
+
+// insideLock is a lock that knows whether fn is running.
+type insideLock struct{ inside bool }
+
+func (l *insideLock) WithOrgLock(_ context.Context, _ string, fn func(time.Time) error) error {
+	l.inside = true
+	defer func() { l.inside = false }()
+	return fn(time.Now())
+}
+
+// fakeAssets records the Observables MatchNew was called with; outside the lock it fails.
+type fakeAssets struct {
+	lock *insideLock
+	got  [][]domain.Observable
+}
+
+func (f *fakeAssets) MatchNew(_ context.Context, _ string, _ time.Time, observables []domain.Observable) error {
+	if !f.lock.inside {
+		return errors.New("MatchNew outside the Organization lock")
+	}
+	f.got = append(f.got, observables)
+	return nil
+}
+
+func TestRecordObservablesMatchesObservablesNewToTheOrganization(t *testing.T) {
+	state, lock := &fakeState{}, &insideLock{}
+	assets := &fakeAssets{lock: lock}
+	record := command.RecordObservables{State: state, Lock: lock, Assets: assets}
+	a := domain.Observable{Type: domain.IP, Value: "192.0.2.1"}
+	b := domain.Observable{Type: domain.Domain, Value: "acme.example"}
+	run := func(queryID string, observables ...domain.Observable) {
+		t.Helper()
+		target := command.ExtractTarget{RunID: "r-" + queryID, OrgID: "org", QueryID: queryID, FetchedAt: time.Now()}
+		if _, err := record.Handle(t.Context(), target, observables, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run("q1", a)
+	run("q2", a, b) // a is known to the Organization (another Query saw it): only b is new
+	run("q1", a, b) // nothing new
+	want := [][]domain.Observable{{a}, {b}, nil}
+	if !slices.EqualFunc(assets.got, want, slices.Equal) {
+		t.Errorf("MatchNew got %v, want %v", assets.got, want)
+	}
+}

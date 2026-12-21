@@ -16,6 +16,7 @@ import { downloadCsv } from '../../data-access/csv-file';
 import type { FacetValue } from '../../api/generated/models/facet-value';
 import { UnifiedViewsApi, type ViewObservableList } from '../../data-access/unified-views-api';
 import { FP_FILTER_LABELS, type FpFilter } from '../../mock/false-positives';
+import { assetFilterField, assetParam } from '../observables/asset-filter';
 import { OBSERVABLE_TYPE_LABELS, type ObservableType } from '../../mock/query-detail';
 import { CONNECTOR_LABELS, type ConnectorId } from '../../mock/query-tree';
 import { typeList } from '../../mock/tracked-types';
@@ -34,7 +35,7 @@ import {
   VIEW_OBSERVABLE_SORT_FIELDS,
 } from './view-observables-state';
 
-const LIST_FILTER_KEYS = ['type', 'connector', 'found'] as const;
+const LIST_FILTER_KEYS = ['type', 'connector', 'found', 'asset'] as const;
 
 /**
  * The Observables tab of a real Unified view (U2): its distinct Observables from the API with Found by and First found by, the
@@ -184,6 +185,7 @@ export class LiveViewObservables {
     connector: this.state.connector().join(',') || undefined,
     found: this.state.found().join(',') || undefined,
     fp: this.fpFilter() === 'hide' ? undefined : this.fpFilter(),
+    asset: assetParam(this.state.asset()),
     q: this.state.q().trim() || undefined,
     sort:
       formatSort(this.state.sort()) === formatSort(DEFAULT_VIEW_OBSERVABLE_SORT)
@@ -226,6 +228,7 @@ export class LiveViewObservables {
         firstSeen: new Date(i.firstSeen),
         lastSeen: new Date(i.lastSeen),
         falsePositive: i.falsePositive,
+        matchesAsset: i.matchesAsset,
       };
     }),
   );
@@ -262,6 +265,7 @@ export class LiveViewObservables {
       { key: 'type', label: 'Type', options: options(f?.types) },
       { key: 'connector', label: 'Connector', options: options(f?.connectors) },
       { key: 'found', label: 'Found by', options: options(f?.found) },
+      assetFilterField(this.page()?.assetMatches),
       {
         key: 'fp',
         label: 'False positives',
@@ -301,12 +305,13 @@ export class LiveViewObservables {
       type: values['type'] ?? [],
       connector: values['connector'] ?? [],
       found: values['found'] ?? [],
+      asset: values['asset'] ?? [],
       fp: fpFromDialog(values['fp']),
     });
   }
 
   protected clearFilters(): void {
-    this.state.set({ q: '', type: [], connector: [], found: [], fp: 'hide' });
+    this.state.set({ q: '', type: [], connector: [], found: [], asset: [], fp: 'hide' });
   }
 
   protected setShow(value: unknown): void {

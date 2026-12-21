@@ -35,6 +35,14 @@ type HTTP struct {
 	// Alerts a Query's rules fired, and acknowledging them.
 	Alerts      query.ListAlerts
 	Acknowledge command.AcknowledgeAlerts
+	// Assets of the Organization (docs/PRODUCT.md: Asset).
+	Assets       query.ListAssets
+	NewAsset     command.CreateAsset
+	ChangeAsset  command.UpdateAsset
+	RemoveAsset  command.DeleteAsset
+	AssetsBulk   command.BulkAssets
+	AssetsImport command.ImportAssets
+	AssetsExport query.ExportAssets
 }
 
 // ListChannels handles GET /api/v1/channels.

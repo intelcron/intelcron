@@ -38,6 +38,7 @@ func (f fakeMarks) CurrentMarks(_ context.Context, _ string, observables []domai
 
 type fakeStore struct {
 	listed     *domain.ObservableListFilter
+	counted    *domain.ObservableListFilter // the count of Observables matching an Asset
 	facetTypes []domain.ObservableType
 	facetFP    domain.FPFilter
 	org, query string
@@ -48,6 +49,10 @@ func (s *fakeStore) ListQueryObservables(
 	orgID, queryID string,
 	f domain.ObservableListFilter,
 ) ([]query.ObservableRow, int, error) {
+	if f.Limit == 0 {
+		s.counted = &f
+		return nil, 3, nil
+	}
 	s.listed, s.org, s.query = &f, orgID, queryID
 	return []query.ObservableRow{{Type: domain.IP, Value: "198.51.100.7", TimesSeen: 2}}, 1, nil
 }
@@ -125,6 +130,18 @@ func TestListQueryObservables(t *testing.T) {
 	if err != nil || s.listed != nil || page.Total != 0 || page.Facets.Types[domain.IP] != 1 {
 		t.Errorf("untracked type: %+v %v", page, err)
 	}
+	// The count of Observables matching an Asset: over the shown types, after the fp filter only.
+	if c := s.counted; c == nil || !c.AssetMatch || c.FP != domain.FPHide || len(c.Types) != 2 ||
+		page.AssetMatches != 3 {
+		t.Errorf("asset matches: %+v %d", c, page.AssetMatches)
+	}
+
+	// The asset filter.
+	s = &fakeStore{}
+	if _, err = newList(s).Handle(ctx, "q", query.ObservableListRequest{Asset: "match"}); err != nil ||
+		s.listed == nil || !s.listed.AssetMatch {
+		t.Errorf("asset filter: %+v %v", s.listed, err)
+	}
 
 	// Bad input names the field; unknown Query is not found; no session is refused.
 	for req, field := range map[query.ObservableListRequest]string{
@@ -134,6 +151,7 @@ func TestListQueryObservables(t *testing.T) {
 		{Sort: "lastSeen"}:  "/sort",
 		{PageSize: 500}:     "/pageSize",
 		{Page: -1}:          "/pageSize",
+		{Asset: "none"}:     "/asset",
 	} {
 		_, err := newList(&fakeStore{}).Handle(ctx, "q", req)
 		var invalid domain.InvalidFieldError

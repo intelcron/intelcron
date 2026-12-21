@@ -1,0 +1,5 @@
+name: label
+in: query
+description: Comma-separated Labels; an Asset matches when it has any of them.
+schema:
+  type: string

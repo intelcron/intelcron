@@ -1,0 +1,28 @@
+post:
+  operationId: importAssets
+  tags: [alerting]
+  summary: Upload Assets as CSV (Analysts and Admins)
+  description: >-
+    The CSV of `GET /assets/sample` (columns `type`, `value` and `organization` required; `description`, `labels` and
+    `silenced` optional; any order), at most 100,000 rows and 32 MiB. Adds new Assets and updates those whose type
+    and value exist; never deletes. All or nothing: when any row is invalid nothing is saved, and the 400 problem lists
+    the rows (`errors[].pointer` as `/rows/<line>/<column>`, at most 100).
+  requestBody:
+    required: true
+    content:
+      text/csv:
+        schema:
+          type: string
+  responses:
+    "200":
+      description: What the upload changed.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/AssetImportResult.yaml
+    "400":
+      $ref: ../../components/responses/Problem.yaml
+    "403":
+      $ref: ../../components/responses/Problem.yaml
+    default:
+      $ref: ../../components/responses/Problem.yaml

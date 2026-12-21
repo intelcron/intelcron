@@ -18,10 +18,13 @@ export function fileNameOf(headers: HttpHeaders, fallback: string): string {
 }
 
 /** Reads an export response as a CsvFile; failures become ApiError (e.g. 422: too many rows, with the count). */
-export function toCsvFile(request: Observable<StrictHttpResponse<string>>): Promise<CsvFile> {
+export function toCsvFile(
+  request: Observable<StrictHttpResponse<string>>,
+  fallbackName = 'intelcron-observables.csv',
+): Promise<CsvFile> {
   return firstValueFrom(
     request.pipe(
-      map((r) => ({ name: fileNameOf(r.headers, 'intelcron-observables.csv'), text: r.body })),
+      map((r) => ({ name: fileNameOf(r.headers, fallbackName), text: r.body })),
       catchError((e: unknown) => throwError(() => toApiError(e))),
     ),
   );

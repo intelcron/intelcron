@@ -41,6 +41,11 @@ export interface ExportViewObservables$Params {
   fp?: 'hide' | 'include' | 'only';
 
 /**
+ * `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+ */
+  asset?: 'match';
+
+/**
  * Search in Observable values (case-insensitive).
  */
   q?: string;
@@ -60,6 +65,7 @@ export function exportViewObservables(http: HttpClient, rootUrl: string, params:
     rb.query('connector', params.connector, {});
     rb.query('found', params.found, {});
     rb.query('fp', params.fp, {});
+    rb.query('asset', params.asset, {});
     rb.query('q', params.q, {});
     rb.query('sort', params.sort, {});
   }

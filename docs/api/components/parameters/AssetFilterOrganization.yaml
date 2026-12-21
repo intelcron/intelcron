@@ -1,0 +1,10 @@
+name: organization
+in: query
+description: Organization names, one parameter each (a name may contain a comma); an Asset matches any of them.
+explode: true
+schema:
+  type: array
+  maxItems: 50
+  items:
+    type: string
+    maxLength: 200

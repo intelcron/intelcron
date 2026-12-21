@@ -8,6 +8,11 @@ import { OrgObservable } from '../models/org-observable';
  * One page of the Organization's unique Observables, with facet counts over all of them.
  */
 export interface OrgObservableList {
+
+  /**
+   * Observables that match an Asset, after the `fp` filter only.
+   */
+  assetMatches: number;
   facets: {
 'types': Array<FacetValue>;
 'connectors': Array<FacetValue>;

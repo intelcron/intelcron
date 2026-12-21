@@ -1,0 +1,13 @@
+description: >-
+  The CSV (RFC 4180, UTF-8, header row), one row per Observable and Asset it matches, in the list's order. Columns:
+  `organization` (whose Asset it is), `asset_type`, `asset_value` (a range as `start-end`), `observable_type` and
+  `observable_value`. Types are their API values (e.g. `ip-range`, `url`). A value starting with `=`, `+`, `-`, `@`, a
+  tab or a carriage return gets a leading `'`, so spreadsheets do not run it as a formula. The rows are counted first:
+  more than 100,000 gives 422 instead.
+headers:
+  Content-Disposition:
+    $ref: ../headers/ContentDisposition.yaml
+content:
+  text/csv:
+    schema:
+      type: string

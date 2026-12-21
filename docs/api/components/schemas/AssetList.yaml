@@ -1,0 +1,39 @@
+type: object
+description: One page of Assets, plus the filter options across the whole Organization.
+required: [items, page, pageSize, total, facets, matchingPending]
+properties:
+  items:
+    type: array
+    items:
+      $ref: ./Asset.yaml
+  page:
+    type: integer
+  pageSize:
+    type: integer
+  total:
+    type: integer
+  matchingPending:
+    type: boolean
+    description: >-
+      An Asset change is not in the matches yet: the rescan that matches the Organization's Observables against the
+      current Assets has not finished (seconds to about a minute).
+  facets:
+    type: object
+    required: [types, organizations, labels, silenced]
+    properties:
+      types:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      organizations:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      labels:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml
+      silenced:
+        type: array
+        items:
+          $ref: ./FacetValue.yaml

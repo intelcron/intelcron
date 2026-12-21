@@ -1,8 +1,9 @@
 -- name: InsertObservableAlerts :many
--- New hit (and later Asset hit) Alerts, one per Observable; those the rule already has are skipped.
-INSERT INTO alerts (org_id, query_id, rule_id, run_id, rule_type, observable_type, observable_value)
+-- New hit and Asset hit Alerts, one per Observable (an Asset hit with the Asset it matched in details); those the
+-- rule already has are skipped.
+INSERT INTO alerts (org_id, query_id, rule_id, run_id, rule_type, observable_type, observable_value, details)
 SELECT sqlc.arg(org_id)::uuid, sqlc.arg(query_id)::uuid, sqlc.arg(rule_id)::uuid, sqlc.arg(run_id)::uuid,
-       sqlc.arg(rule_type)::text, o ->> 'type', o ->> 'value'
+       sqlc.arg(rule_type)::text, o ->> 'type', o ->> 'value', coalesce(o -> 'details', '{}'::jsonb)
 FROM jsonb_array_elements(sqlc.arg(observables)::jsonb) AS o
 ON CONFLICT (rule_id, observable_type, observable_value) WHERE observable_type IS NOT NULL DO NOTHING
 RETURNING id, observable_type, observable_value, fired_at;

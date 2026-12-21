@@ -212,6 +212,11 @@ const HEADERS: Record<string, string> = {
                       False positive{{ mark.scope === 'org' ? ' · all Queries' : '' }}
                     </button>
                   }
+                  @if (observable.matchesAsset) {
+                    <span hlmBadge variant="secondary" class="shrink-0" title="Matches an Asset"
+                      >Asset</span
+                    >
+                  }
                 </div>
               </td>
               <td hlmTd class="whitespace-nowrap">

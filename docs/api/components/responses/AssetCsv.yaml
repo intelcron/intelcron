@@ -1,0 +1,12 @@
+description: >-
+  Assets as CSV (RFC 4180, UTF-8, header row), in the upload format of `POST /assets/import`: `type` (`ip`, `ip-range`,
+  `domain`), `value` (an IP range as `start-end`), `organization`, `description`, `labels` (comma-separated in one
+  field) and `silenced` (`true` or `false`). A value starting with `=`, `+`, `-`, `@`, a tab or a carriage return gets
+  a leading `'`, so spreadsheets do not run it as a formula; an upload removes it again.
+headers:
+  Content-Disposition:
+    $ref: ../headers/ContentDisposition.yaml
+content:
+  text/csv:
+    schema:
+      type: string

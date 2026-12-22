@@ -183,9 +183,13 @@ func (l ListViewObservables) Handle(
 	if err != nil {
 		return ViewObservablePage{}, err
 	}
-	onPage := make([]domain.Observable, len(out.Items))
-	for i, it := range out.Items {
-		onPage[i] = domain.Observable{Type: it.Type, Value: it.Value}
+	// Only an Observable whose type a member that found it tracks can match an Asset (ADR-0021).
+	keys := keySet(domain.MemberTrackedKeys(view.Members))
+	onPage := make([]domain.Observable, 0, len(out.Items))
+	for _, it := range out.Items {
+		if domain.TrackedByAny(keys, it.FoundBy, it.Type) {
+			onPage = append(onPage, domain.Observable{Type: it.Type, Value: it.Value})
+		}
 	}
 	matched, err := matchedOnPage(ctx, l.Assets, p.OrgID, onPage)
 	if err != nil {

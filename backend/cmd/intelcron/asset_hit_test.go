@@ -22,9 +22,10 @@ import (
 )
 
 // TestAssetHit runs the Asset hit rule end to end on real PostgreSQL and ClickHouse: the Query's first complete Run
-// fires (no baseline) for every IP and URL Observable that matches an Asset, naming the most specific Asset, in one
-// message; a silenced Asset, a False positive and an Asset newer than the Run fire nothing; an Observable seen before
-// its Asset existed fires on the next Run that sees it; each rule fires once per Observable.
+// fires (no baseline) for every Observable of a Tracked Observable type that matches an Asset, naming the most specific
+// Asset, in one message; an untracked type, a silenced Asset, a False positive and an Asset newer than the Run fire
+// nothing; an Observable seen before its Asset existed fires on the next Run that sees it; each rule fires once per
+// Observable.
 func TestAssetHit(t *testing.T) {
 	if testing.Short() {
 		t.Skip("needs Docker (testcontainers); skipped with -short")
@@ -135,8 +136,8 @@ func TestAssetHit(t *testing.T) {
 	}
 	ip := func(v string) inteldomain.Observable { return inteldomain.Observable{Type: inteldomain.IP, Value: v} }
 
-	// The first complete Run fires: the most specific Asset per Observable; the silenced domain and the IP outside
-	// every Asset fire nothing.
+	// The first complete Run fires: the most specific Asset per Observable; the silenced domain, the IP outside every
+	// Asset and the URL on an IP Asset (a Shodan Query tracks IP and port by default) fire nothing.
 	run1 := startRun()
 	finishRun(run1, ip("192.0.2.10"), ip("192.0.2.77"), ip("198.51.100.1"), ip("203.0.113.5"),
 		inteldomain.Observable{Type: inteldomain.Domain, Value: "acme.example"},
@@ -144,7 +145,6 @@ func TestAssetHit(t *testing.T) {
 	want := []string{
 		"192.0.2.10 → 192.0.2.10 of Acme DC",
 		"192.0.2.77 → 192.0.2.0-192.0.2.255 of Acme NL",
-		"http://192.0.2.10:8080/ → 192.0.2.10 of Acme DC",
 	}
 	if got := fired(run1); !slices.Equal(got, want) {
 		t.Errorf("first Run:\n%v\nwant\n%v", got, want)
@@ -157,7 +157,7 @@ func TestAssetHit(t *testing.T) {
 		WHERE run_id = $1`, run1).Scan(&alerts, &more, &title, &table); err != nil {
 		t.Fatal(err)
 	}
-	if alerts != 3 || more != 0 || title != "Asset hit on Exposed (NL)" ||
+	if alerts != 2 || more != 0 || title != "Asset hit on Exposed (NL)" ||
 		!strings.Contains(table, "192.0.2.0 - 192.0.2.255") || !strings.Contains(table, "Acme DC") {
 		t.Errorf("one message: %d alerts, %d more, %q, %s", alerts, more, title, table)
 	}
@@ -196,8 +196,8 @@ func TestAssetHit(t *testing.T) {
 		t.Fatal(err)
 	}
 	var total int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM alerts`).Scan(&total); err != nil || total != 5 {
-		t.Errorf("Alerts after evaluating again: %d (%v), want 5", total, err)
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM alerts`).Scan(&total); err != nil || total != 4 {
+		t.Errorf("Alerts after evaluating again: %d (%v), want 4", total, err)
 	}
 	resp, page := viewer.do(http.MethodGet, "/queries/"+queryID+"/alerts?status=open", nil)
 	if resp.StatusCode != http.StatusOK {

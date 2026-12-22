@@ -75,7 +75,7 @@ Upcoming changes on the way to the first beta:
 - [X] Add the VirusTotal Intelligence search connector.
 - [ ] Alert query owners when a query reaches its "max results".
 - [ ] Add alerting to Unified Views.
-- [ ] Asset Management: manage your organization's assets (such as IP addresses and URLs) and receive alerts when observables match them.
+- [X] Asset Management: manage your organization's assets (such as IP addresses and URLs) and receive alerts when observables match them.
 - [ ] Add a "history" tab on the query detail page too see who made what changes to a query.
 - [ ] Add integration for exporting observables to OpenCTI and possibly marking them as indicators.
 - [ ] Manage folders.

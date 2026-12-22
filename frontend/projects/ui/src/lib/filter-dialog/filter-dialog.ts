@@ -18,6 +18,23 @@ export interface FilterField {
    * `defaultValue` is chosen, so the default does not count as an active filter.
    */
   single?: { defaultValue: string };
+  /**
+   * For long option lists (e.g. hundreds of organizations): a search box over the field's options, which shows
+   * only the checked options and the first `SEARCHABLE_FIELD_LIMIT` others (most items first, or those matching
+   * the search), with how many more there are.
+   */
+  searchable?: boolean;
+}
+
+/** Unchecked options a searchable field shows at once. */
+export const SEARCHABLE_FIELD_LIMIT = 10;
+
+/** The options a field shows, and how many it leaves out. */
+interface VisibleOptions {
+  options: readonly FacetOption[];
+  /** How many of `options` are checked (they come first). */
+  checked: number;
+  hidden: number;
 }
 
 /** Selected option values per field key. */
@@ -126,10 +143,31 @@ let nextId = 0;
                 </hlm-toggle-group>
               </div>
             } @else {
+              @let shown = visible()[field.key];
               <fieldset class="grid gap-2">
                 <legend class="mb-2 text-sm font-medium">{{ field.label }}</legend>
-                <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-                  @for (option of field.options; track option.value) {
+                @if (field.searchable) {
+                  <hlm-input-group class="h-8">
+                    <hlm-input-group-addon
+                      ><ng-icon name="lucideSearch" aria-hidden="true"
+                    /></hlm-input-group-addon>
+                    <input
+                      hlmInputGroupInput
+                      type="search"
+                      [attr.aria-label]="'Search ' + field.label"
+                      [attr.aria-controls]="uid + '-' + field.key + '-options'"
+                      [placeholder]="'Find ' + field.label.toLowerCase() + '…'"
+                      [value]="optionSearch()[field.key] ?? ''"
+                      (input)="setOptionSearch(field.key, $event)"
+                      (keydown.enter)="$event.preventDefault()"
+                    />
+                  </hlm-input-group>
+                }
+                <div
+                  class="grid gap-x-4 gap-y-2 sm:grid-cols-2"
+                  [id]="uid + '-' + field.key + '-options'"
+                >
+                  @for (option of shown.options; track option.value) {
                     <div class="flex items-center gap-2">
                       <hlm-checkbox
                         [inputId]="uid + '-' + field.key + '-' + option.value"
@@ -150,6 +188,15 @@ let nextId = 0;
                     </div>
                   }
                 </div>
+                @if (field.searchable) {
+                  <p class="text-muted-foreground text-xs" aria-live="polite">
+                    @if (optionSearch()[field.key]?.trim() && shown.options.length === shown.checked) {
+                      No {{ field.label.toLowerCase() }} matches “{{ optionSearch()[field.key] }}”.
+                    } @else if (shown.hidden) {
+                      And {{ shown.hidden }} more: search to find them.
+                    }
+                  </p>
+                }
               </fieldset>
             }
           }
@@ -188,6 +235,20 @@ export class FilterDialog {
   protected readonly open = signal(false);
   protected readonly draft = signal<FilterValues>({});
   protected readonly draftSearch = signal('');
+  /** Search text per searchable field. */
+  protected readonly optionSearch = signal<Readonly<Record<string, string>>>({});
+
+  /** Per field: the options to show (all, unless the field is searchable). */
+  protected readonly visible = computed<Readonly<Record<string, VisibleOptions>>>(() =>
+    Object.fromEntries(
+      this.fields().map((f) => [
+        f.key,
+        f.searchable
+          ? this.searchOptions(f, this.draft()[f.key] ?? [], this.optionSearch()[f.key] ?? '')
+          : { options: f.options, checked: 0, hidden: 0 },
+      ]),
+    ),
+  );
 
   private readonly count = (values: FilterValues, search: string) =>
     Object.values(values).filter((v) => v.length > 0).length + (search.trim() ? 1 : 0);
@@ -204,6 +265,7 @@ export class FilterDialog {
   protected openDialog(): void {
     this.draft.set({ ...this.values() });
     this.draftSearch.set(this.search());
+    this.optionSearch.set({});
     this.open.set(true);
   }
 
@@ -231,6 +293,32 @@ export class FilterDialog {
 
   protected setSearch(event: Event): void {
     this.draftSearch.set(event.target instanceof HTMLInputElement ? event.target.value : '');
+  }
+
+  protected setOptionSearch(key: string, event: Event): void {
+    const text = event.target instanceof HTMLInputElement ? event.target.value : '';
+    this.optionSearch.update((s) => ({ ...s, [key]: text }));
+  }
+
+  /**
+   * A searchable field's options: the checked ones (always, in their order), then up to SEARCHABLE_FIELD_LIMIT of the
+   * others whose label contains the search (case-insensitive), most items first.
+   */
+  private searchOptions(
+    field: FilterField,
+    checked: readonly string[],
+    search: string,
+  ): VisibleOptions {
+    const q = search.trim().toLowerCase();
+    const picked = field.options.filter((o) => checked.includes(o.value));
+    const rest = field.options
+      .filter((o) => !checked.includes(o.value) && (!q || o.label.toLowerCase().includes(q)))
+      .sort((a, b) => (b.count ?? 0) - (a.count ?? 0));
+    return {
+      options: [...picked, ...rest.slice(0, SEARCHABLE_FIELD_LIMIT)],
+      checked: picked.length,
+      hidden: Math.max(0, rest.length - SEARCHABLE_FIELD_LIMIT),
+    };
   }
 
   protected reset(): void {

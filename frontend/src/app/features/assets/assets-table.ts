@@ -179,7 +179,7 @@ const HEADERS: Record<string, string> = {
                 </div>
                 @if (asset.description) {
                   <p
-                    class="text-muted-foreground mt-1 max-w-md truncate text-xs"
+                    class="text-muted-foreground mt-1 max-w-xs truncate text-xs"
                     [title]="asset.description"
                   >
                     {{ asset.description }}
@@ -203,13 +203,11 @@ const HEADERS: Record<string, string> = {
               <td hlmTd class="text-right tabular-nums">
                 {{ (asset.matches ?? 0).toLocaleString('en-US') }}
               </td>
-              <td
-                hlmTd
-                class="whitespace-nowrap"
-                [title]="(asset.updatedAt | date: 'MMM d, y, HH:mm') ?? ''"
-              >
-                {{ timeAgo(asset.updatedAt) }}
-                <span class="text-muted-foreground">by {{ asset.updatedBy.displayName }}</span>
+              <td hlmTd [title]="(asset.updatedAt | date: 'MMM d, y, HH:mm') ?? ''">
+                <span class="block whitespace-nowrap">{{ timeAgo(asset.updatedAt) }}</span>
+                <span class="text-muted-foreground block text-xs"
+                  >by {{ asset.updatedBy.displayName }}</span
+                >
               </td>
               @if (manageable()) {
                 <td hlmTd class="text-right whitespace-nowrap">

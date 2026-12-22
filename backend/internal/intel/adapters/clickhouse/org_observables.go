@@ -38,7 +38,15 @@ WHERE org_id = toUUID(?)%s`
 // condition is a PREWHERE: with FINAL, ClickHouse does not move conditions there itself, and filtering on key_hash
 // before the merge is safe, as every version of an Observable has the same one. Only the matching rows' other
 // columns are then read (about a third faster at 10 million Observables).
-func mergedOrg(orgID string, types []domain.ObservableType, search string, asset bool) (string, []any) {
+//
+// With asset, an Observable also needs a Query that found it to track its type (trackedKeys, ADR-0021).
+func mergedOrg(
+	orgID string,
+	types []domain.ObservableType,
+	search string,
+	asset bool,
+	trackedKeys []string,
+) (string, []any) {
 	var args []any
 	prewhere := ""
 	if asset {
@@ -55,6 +63,10 @@ func mergedOrg(orgID string, types []domain.ObservableType, search string, asset
 	if search != "" {
 		extra += " AND positionCaseInsensitiveUTF8(value, ?) > 0"
 		args = append(args, search)
+	}
+	if asset {
+		extra += " AND " + trackedBy("queries")
+		args = append(args, keysArg(trackedKeys))
 	}
 	return fmt.Sprintf(orgRows, prewhere, extra), args
 }
@@ -95,13 +107,20 @@ func (s OrgObservables) OrgFalsePositives(ctx context.Context, orgID string) (in
 	return int(n), nil
 }
 
-// OrgAssetMatches implements query.OrgObservableStore. It counts on the matches, not on the Organization's
-// Observables: every match is of an Observable in org_observable_state, whose rows are never removed (ADR-0021), so
-// the count reads the matches and the False positive marks only, not 10 million rows.
-func (s OrgObservables) OrgAssetMatches(ctx context.Context, orgID string, fp domain.FPFilter) (int, error) {
-	q := `SELECT count() FROM (
-    SELECT DISTINCT type, value FROM asset_matches FINAL WHERE org_id = toUUID(?) AND removed = 0)`
-	args := []any{orgID}
+// OrgAssetMatches implements query.OrgObservableStore. It counts on the matches: only the matched Observables are
+// looked up in org_observable_state (a PREWHERE on key_hash, as in mergedOrg), to keep those whose type a Query that
+// found them tracks (ADR-0021), so the count does not read 10 million rows.
+func (s OrgObservables) OrgAssetMatches(
+	ctx context.Context,
+	orgID string,
+	fp domain.FPFilter,
+	trackedKeys []string,
+) (int, error) {
+	if len(trackedKeys) == 0 {
+		return 0, nil
+	}
+	q := `SELECT count() FROM (` + trackedMatches + `)`
+	args := []any{orgID, orgID, keysArg(trackedKeys)}
 	switch fp {
 	case domain.FPHide:
 		q += " WHERE (type, value) NOT IN (" + orgFalsePositives + ")"
@@ -117,6 +136,12 @@ func (s OrgObservables) OrgAssetMatches(ctx context.Context, orgID string, fp do
 	}
 	return int(n), nil
 }
+
+// trackedMatches: the Organization's matched Observables (type, value) whose type a Query that found them tracks.
+// Arguments: org id twice, domain.TrackedKeys.
+var trackedMatches = `SELECT type, value FROM org_observable_state FINAL
+    PREWHERE ` + assetMatched("key_hash") + `
+    WHERE org_id = toUUID(?) AND ` + trackedBy("queries")
 
 // fpCond is the WHERE condition for the overview's False positive filter (empty: none).
 func fpCond(mode domain.FPFilter) string {
@@ -191,7 +216,7 @@ func (s OrgObservables) ListOrgObservables(
 // orgFiltered returns the org Observables subquery (with the fp column) and the WHERE part for the overview's
 // filters, with their arguments in order.
 func orgFiltered(orgID string, f domain.OrgObservableFilter) (sub, where string, args []any) {
-	sub, args = mergedOrg(orgID, f.Types, f.Search, f.AssetMatch)
+	sub, args = mergedOrg(orgID, f.Types, f.Search, f.AssetMatch, f.TrackedKeys)
 	sub, args = withFP(sub, args, orgID)
 	var conds []string
 	if cond := fpCond(f.FP); cond != "" {

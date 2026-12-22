@@ -58,8 +58,9 @@ UNION ALL
 SELECT 'label', l.label, count(*)::int FROM queries q CROSS JOIN LATERAL unnest(q.labels) AS l (label) WHERE q.org_id = $1 AND NOT q.is_deleted GROUP BY l.label;
 
 -- name: QueryTree :many
--- Every Query of the Organization in brief, for the Folder tree and the Observables export (deleted Queries left out).
-SELECT id, name, connector, status, folder_id, labels, author_id, confidence, tlp FROM queries WHERE org_id = $1 AND NOT is_deleted ORDER BY lower(name), id;
+-- Every Query of the Organization in brief, for the Folder tree, the Observables export and Asset matching (only
+-- Tracked Observable types count, ADR-0021); deleted Queries left out.
+SELECT id, name, connector, status, folder_id, labels, author_id, confidence, tlp, tracked_types FROM queries WHERE org_id = $1 AND NOT is_deleted ORDER BY lower(name), id;
 
 -- name: DeletedQueries :many
 -- The Organization's deleted Queries in brief: the Observables overview's side panel still lists them (faded).

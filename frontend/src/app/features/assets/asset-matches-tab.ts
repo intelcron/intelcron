@@ -17,6 +17,7 @@ import {
 import { ASSET_TYPE_LABELS } from '../../data-access/assets-api';
 import { downloadCsv } from '../../data-access/csv-file';
 import { OBSERVABLE_TYPE_LABELS } from '../../mock/query-detail';
+import { ObservableDetailsSheet, type ObservableRef } from '../observables/observable-details-sheet';
 import { injectUrlState, pageParam } from '../../routing/url-state';
 
 /** Rows per page of an Assets tab. */
@@ -29,8 +30,9 @@ export function assetValueLabel(type: string, value: string): string {
 
 /**
  * Assets tab of a Query or Unified view: one row per Observable and the Asset it matches (organization, Asset,
- * Observable), every Observable type, without False positives, silenced Assets included, and a CSV export of all
- * rows. The page number lives in the URL.
+ * Observable), the Tracked Observable types (for a view: those a member that found the Observable tracks), without
+ * False positives, silenced Assets included, and a CSV export of all
+ * rows. A row opens its Observable in the side panel, as on the Observables tab. The page number lives in the URL.
  */
 @Component({
   selector: 'app-asset-matches-tab',
@@ -42,6 +44,7 @@ export function assetValueLabel(type: string, value: string): string {
     HlmCardImports,
     HlmTableImports,
     NgIcon,
+    ObservableDetailsSheet,
     RouterLink,
   ],
   providers: [provideIcons({ lucideChevronLeft, lucideChevronRight })],
@@ -52,8 +55,8 @@ export function assetValueLabel(type: string, value: string): string {
         <div class="space-y-1.5">
           <h3 hlmCardTitle id="asset-matches-title">Matching Assets</h3>
           <p hlmCardDescription>
-            The Assets of the Organization that {{ subject() }} Observables match, without False
-            positives.
+            The Assets of the Organization that {{ subject() }} Observables of a Tracked Observable
+            type match, without False positives.
             @if (page(); as p) {
               {{ p.total | number }} {{ p.total === 1 ? 'match' : 'matches' }}.
             }
@@ -100,7 +103,13 @@ export function assetValueLabel(type: string, value: string): string {
                 </thead>
                 <tbody hlmTBody>
                   @for (m of p.items; track $index) {
-                    <tr hlmTr data-match>
+                    <tr
+                      hlmTr
+                      data-match
+                      class="cursor-pointer"
+                      [class.bg-muted]="isOpened(m)"
+                      (click)="open(m)"
+                    >
                       <td hlmTd>{{ m.asset.organization }}</td>
                       <td hlmTd>
                         <div class="flex min-w-0 flex-wrap items-center gap-2">
@@ -119,11 +128,15 @@ export function assetValueLabel(type: string, value: string): string {
                       </td>
                       <td hlmTd class="max-w-md">
                         <div class="flex min-w-0 flex-wrap items-center gap-2">
-                          <code
-                            class="block max-w-96 truncate font-mono text-xs"
+                          <button
+                            type="button"
+                            class="block max-w-96 truncate text-left font-mono text-xs underline-offset-4 hover:underline"
                             [title]="m.observableValue"
-                            >{{ m.observableValue }}</code
+                            [attr.aria-label]="'Show details of ' + m.observableValue"
+                            (click)="$event.stopPropagation(); open(m)"
                           >
+                            {{ m.observableValue }}
+                          </button>
                           <span hlmBadge variant="outline">{{
                             observableTypes[m.observableType]
                           }}</span>
@@ -176,6 +189,7 @@ export function assetValueLabel(type: string, value: string): string {
         }
       </div>
     </section>
+    <app-observable-details-sheet [observable]="opened()" (closed)="opened.set(null)" />
   `,
 })
 export class AssetMatchesTab {
@@ -190,6 +204,8 @@ export class AssetMatchesTab {
   protected readonly assetTypes = ASSET_TYPE_LABELS as Record<string, string>;
   protected readonly observableTypes = OBSERVABLE_TYPE_LABELS as Record<string, string>;
   protected readonly exporting = signal(false);
+  /** The Observable shown in the side panel; null while it is closed. */
+  protected readonly opened = signal<ObservableRef | null>(null);
 
   protected readonly noun = computed(() => (this.scope() === 'query' ? 'Query' : 'Unified view'));
   protected readonly subject = computed(() =>
@@ -209,6 +225,15 @@ export class AssetMatchesTab {
 
   protected assetValue(m: ObservableAssetMatch): string {
     return assetValueLabel(m.asset.type, m.asset.value);
+  }
+
+  protected open(m: ObservableAssetMatch): void {
+    this.opened.set({ type: m.observableType, value: m.observableValue });
+  }
+
+  protected isOpened(m: ObservableAssetMatch): boolean {
+    const o = this.opened();
+    return !!o && o.type === m.observableType && o.value === m.observableValue;
   }
 
   /** Downloads every match as CSV. */

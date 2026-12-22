@@ -77,3 +77,38 @@ func OverlapPct(distinct, shared int) int {
 	}
 	return (shared*100 + distinct/2) / distinct
 }
+
+// TrackedKey says in SQL that a Query tracks an Observable type: "<query id>:<type>". Only Observables of a Tracked
+// Observable type of a Query that found them count as matching an Asset (docs/PRODUCT.md: Asset, ADR-0021).
+func TrackedKey(queryID, typ string) string { return queryID + ":" + typ }
+
+// TrackedKeys are the keys of every Tracked Observable type of each Query, by Query id.
+func TrackedKeys(tracked map[string][]string) []string {
+	out := []string{}
+	for id, types := range tracked {
+		for _, t := range types {
+			out = append(out, TrackedKey(id, t))
+		}
+	}
+	slices.Sort(out)
+	return out
+}
+
+// MemberTrackedKeys are the TrackedKeys of a view's members.
+func MemberTrackedKeys(members []ViewMember) []string {
+	tracked := make(map[string][]string, len(members))
+	for _, m := range members {
+		tracked[m.QueryID] = m.TrackedTypes
+	}
+	return TrackedKeys(tracked)
+}
+
+// TrackedByAny tells whether one of these Queries tracks the type, by TrackedKeys.
+func TrackedByAny(keys map[string]bool, queryIDs []string, t ObservableType) bool {
+	for _, id := range queryIDs {
+		if keys[TrackedKey(id, string(t))] {
+			return true
+		}
+	}
+	return false
+}

@@ -17,12 +17,14 @@ import (
 	"github.com/intelcron/intelcron/internal/platform/migrate"
 )
 
-// benchQueries: 300 Queries over 4 Connectors and 6 Labels (some with two).
+// benchQueries: 300 Queries over 4 Connectors and 6 Labels (some with two), tracking their Connector's default types
+// (only those match an Asset).
 type benchQueries struct{}
 
 func (benchQueries) Queries(context.Context) ([]query.QueryInfo, error) {
 	out := make([]query.QueryInfo, 300)
 	connectors := []string{"shodan", "censys", "urlscan", "virustotal"}
+	tracked := [][]string{{"ip", "port"}, {"ip", "port"}, {"url", "domain"}, {"hash"}}
 	labels := []string{"NL", "OT", "Ransomware", "ICS", "DE", "Finance"}
 	for i := range out {
 		ls := []string{labels[i%6]}
@@ -30,10 +32,11 @@ func (benchQueries) Queries(context.Context) ([]query.QueryInfo, error) {
 			ls = append(ls, labels[(i+1)%6])
 		}
 		out[i] = query.QueryInfo{
-			ID:        benchQueryID(i),
-			Name:      fmt.Sprintf("Q%d", i),
-			Connector: connectors[i%4],
-			Labels:    ls,
+			ID:           benchQueryID(i),
+			Name:         fmt.Sprintf("Q%d", i),
+			Connector:    connectors[i%4],
+			Labels:       ls,
+			TrackedTypes: tracked[i%4],
 		}
 	}
 	return out, nil

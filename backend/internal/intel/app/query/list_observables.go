@@ -171,12 +171,17 @@ func (l ListQueryObservables) Handle(
 		for _, n := range marked.Types {
 			out.FalsePositives += n
 		}
-		matching := domain.ObservableListFilter{
-			Types: shown, FP: fpMode, AssetMatch: true, Now: now, SortField: "firstSeen",
+		if matchable := TrackedOnly(shown, facts.TrackedTypes); len(matchable) > 0 {
+			matching := domain.ObservableListFilter{
+				Types: matchable, FP: fpMode, AssetMatch: true, Now: now, SortField: "firstSeen",
+			}
+			if _, out.AssetMatches, err = l.Store.ListQueryObservables(ctx, p.OrgID, facts.ID, matching); err != nil {
+				return ObservablePage{}, err // Limit 0: count only
+			}
 		}
-		if _, out.AssetMatches, err = l.Store.ListQueryObservables(ctx, p.OrgID, facts.ID, matching); err != nil {
-			return ObservablePage{}, err // Limit 0: count only
-		}
+	}
+	if f.AssetMatch {
+		listed = TrackedOnly(listed, facts.TrackedTypes) // only tracked types match an Asset (ADR-0021)
 	}
 	if len(listed) == 0 {
 		return out, nil
@@ -198,7 +203,7 @@ func (l ListQueryObservables) Handle(
 	if err != nil {
 		return ObservablePage{}, err
 	}
-	matched, err := matchedOnPage(ctx, l.Assets, p.OrgID, onPage)
+	matched, err := matchedOnPage(ctx, l.Assets, p.OrgID, trackedObservables(onPage, facts.TrackedTypes))
 	if err != nil {
 		return ObservablePage{}, err
 	}

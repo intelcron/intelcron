@@ -1720,7 +1720,7 @@ type ObservableRef struct {
 
 // ObservableSightings An Observable and the Queries that found it.
 type ObservableSightings struct {
-	// Assets The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges and domains, each by value.
+	// Assets The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges and domains, each by value. Empty unless a Query that found it (not deleted) tracks its type.
 	Assets []MatchingAsset `json:"assets"`
 
 	// FalsePositive The Organization-wide mark, if any.
@@ -1767,7 +1767,7 @@ type OrgObservable struct {
 	FirstSeen     time.Time `json:"firstSeen"`
 	LastSeen      time.Time `json:"lastSeen"`
 
-	// MatchesAsset It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+	// MatchesAsset It matches an Asset of the Organization and a Query that found it (not deleted) tracks its type (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
 	MatchesAsset bool `json:"matchesAsset"`
 
 	// Queries How many Queries found it.
@@ -1940,7 +1940,7 @@ type QueryObservable struct {
 	FirstSeen     time.Time          `json:"firstSeen"`
 	LastSeen      time.Time          `json:"lastSeen"`
 
-	// MatchesAsset It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+	// MatchesAsset It matches an Asset of the Organization and its type is one of the Query's Tracked Observable types (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
 	MatchesAsset bool `json:"matchesAsset"`
 
 	// TimesSeen In how many complete Runs the Observable was seen (approximate for very large counts).
@@ -2296,7 +2296,7 @@ type ViewObservable struct {
 	FoundBy  []ViewObservableQuery `json:"foundBy"`
 	LastSeen time.Time             `json:"lastSeen"`
 
-	// MatchesAsset It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+	// MatchesAsset It matches an Asset of the Organization and a member Query that found it tracks its type (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
 	MatchesAsset bool `json:"matchesAsset"`
 
 	// Type Observable type (glossary: Observable): IP, domain, URL, hash, ASN, open port/service.
@@ -2554,7 +2554,7 @@ type ListOrgObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`. An Observable counts as one when the Organization marked it, or when every Query that found it marked it.
 	Fp *ListOrgObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
-	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one), of a Tracked Observable type (a Query's own; in a Unified view or the Organization's list, tracked by a Query that found it). Combined with the other filters with AND.
 	Asset *ListOrgObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
 
 	// Q Search in the values of the Observables of the one type in `type` (case-insensitive). Without exactly one type the request fails with 400 and the pointer `/type`.
@@ -2596,7 +2596,7 @@ type ExportOrgObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ExportOrgObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
-	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one), of a Tracked Observable type (a Query's own; in a Unified view or the Organization's list, tracked by a Query that found it). Combined with the other filters with AND.
 	Asset *ExportOrgObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
 
 	// Q Search in the values of the one type in `type` (case-insensitive).
@@ -2688,7 +2688,7 @@ type ListQueryObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ListQueryObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
-	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one), of a Tracked Observable type (a Query's own; in a Unified view or the Organization's list, tracked by a Query that found it). Combined with the other filters with AND.
 	Asset *ListQueryObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
 
 	// Q Search in Observable values (case-insensitive).
@@ -2727,7 +2727,7 @@ type ExportQueryObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ExportQueryObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
-	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one), of a Tracked Observable type (a Query's own; in a Unified view or the Organization's list, tracked by a Query that found it). Combined with the other filters with AND.
 	Asset *ExportQueryObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
 
 	// Q Search in Observable values (case-insensitive).
@@ -2831,7 +2831,7 @@ type ListViewObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ListViewObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
-	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one), of a Tracked Observable type (a Query's own; in a Unified view or the Organization's list, tracked by a Query that found it). Combined with the other filters with AND.
 	Asset *ListViewObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
 
 	// Q Search in Observable values (case-insensitive).
@@ -2873,7 +2873,7 @@ type ExportViewObservablesParams struct {
 	// Fp False positives: `hide` (default), `include`, or `only`.
 	Fp *ExportViewObservablesParamsFp `form:"fp,omitempty" json:"fp,omitempty"`
 
-	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+	// Asset `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one), of a Tracked Observable type (a Query's own; in a Unified view or the Organization's list, tracked by a Query that found it). Combined with the other filters with AND.
 	Asset *ExportViewObservablesParamsAsset `form:"asset,omitempty" json:"asset,omitempty"`
 
 	// Q Search in Observable values (case-insensitive).

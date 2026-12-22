@@ -12,7 +12,7 @@ import { ObservableType } from '../models/observable-type';
 export interface ObservableSightings {
 
   /**
-   * The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges and domains, each by value.
+   * The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges and domains, each by value. Empty unless a Query that found it (not deleted) tracks its type.
    */
   assets: Array<MatchingAsset>;
 

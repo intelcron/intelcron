@@ -23,3 +23,35 @@ func TestViewFacts(t *testing.T) {
 		t.Error("unknown Found by choice")
 	}
 }
+
+func TestTrackedKeys(t *testing.T) {
+	members := []ViewMember{
+		{QueryID: "q2", TrackedTypes: []string{"url", "domain"}},
+		{QueryID: "q1", TrackedTypes: []string{"ip"}},
+	}
+	keys := MemberTrackedKeys(members)
+	if want := []string{"q1:ip", "q2:domain", "q2:url"}; !slices.Equal(keys, want) {
+		t.Fatalf("keys = %v, want %v", keys, want)
+	}
+	set := map[string]bool{}
+	for _, k := range keys {
+		set[k] = true
+	}
+	for _, c := range []struct {
+		found []string
+		typ   ObservableType
+		want  bool
+	}{
+		{[]string{"q1"}, IP, true},
+		{[]string{"q1"}, URL, false}, // q2 tracks URL, but did not find it
+		{[]string{"q1", "q2"}, URL, true},
+		{nil, IP, false},
+	} {
+		if got := TrackedByAny(set, c.found, c.typ); got != c.want {
+			t.Errorf("TrackedByAny(%v, %s) = %v", c.found, c.typ, got)
+		}
+	}
+	if got := TrackedKeys(nil); got == nil || len(got) != 0 {
+		t.Errorf("no Queries: %#v, want an empty list", got)
+	}
+}

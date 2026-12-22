@@ -62,6 +62,6 @@ properties:
     type: array
     description: >-
       The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges
-      and domains, each by value.
+      and domains, each by value. Empty unless a Query that found it (not deleted) tracks its type.
     items:
       $ref: ./MatchingAsset.yaml

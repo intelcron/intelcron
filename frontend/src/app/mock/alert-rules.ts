@@ -74,7 +74,7 @@ export const ALERT_RULE_OPTIONS: readonly {
   {
     type: 'asset-hit',
     label: 'Asset hit',
-    description: 'An IP, domain or URL Observable matches one of your Assets.',
+    description: 'An Observable of a tracked IP, domain or URL type matches one of your Assets.',
   },
 ];
 
@@ -192,6 +192,6 @@ export function describeCondition(
     case 'anomaly':
       return `Result count is outside the normal range of the previous 14 Runs (${rule.sensitivity ?? 'medium'} sensitivity)`;
     case 'asset-hit':
-      return 'An IP, domain or URL Observable matches one of your Assets';
+      return 'An Observable of a tracked IP, domain or URL type matches one of your Assets';
   }
 }

@@ -1244,22 +1244,24 @@ func (q *Queries) QueryIsDeleted(ctx context.Context, id pgtype.UUID) (bool, err
 }
 
 const queryTree = `-- name: QueryTree :many
-SELECT id, name, connector, status, folder_id, labels, author_id, confidence, tlp FROM queries WHERE org_id = $1 AND NOT is_deleted ORDER BY lower(name), id
+SELECT id, name, connector, status, folder_id, labels, author_id, confidence, tlp, tracked_types FROM queries WHERE org_id = $1 AND NOT is_deleted ORDER BY lower(name), id
 `
 
 type QueryTreeRow struct {
-	ID         pgtype.UUID
-	Name       string
-	Connector  string
-	Status     string
-	FolderID   pgtype.UUID
-	Labels     []string
-	AuthorID   pgtype.UUID
-	Confidence string
-	Tlp        string
+	ID           pgtype.UUID
+	Name         string
+	Connector    string
+	Status       string
+	FolderID     pgtype.UUID
+	Labels       []string
+	AuthorID     pgtype.UUID
+	Confidence   string
+	Tlp          string
+	TrackedTypes []string
 }
 
-// Every Query of the Organization in brief, for the Folder tree and the Observables export (deleted Queries left out).
+// Every Query of the Organization in brief, for the Folder tree, the Observables export and Asset matching (only
+// Tracked Observable types count, ADR-0021); deleted Queries left out.
 func (q *Queries) QueryTree(ctx context.Context, orgID pgtype.UUID) ([]QueryTreeRow, error) {
 	rows, err := q.db.Query(ctx, queryTree, orgID)
 	if err != nil {
@@ -1279,6 +1281,7 @@ func (q *Queries) QueryTree(ctx context.Context, orgID pgtype.UUID) ([]QueryTree
 			&i.AuthorID,
 			&i.Confidence,
 			&i.Tlp,
+			&i.TrackedTypes,
 		); err != nil {
 			return nil, err
 		}

@@ -156,3 +156,70 @@ describe('FilterDialog single-choice field', () => {
     expect(fixture.componentInstance.results).toEqual([{ values: { fp: ['only'] }, search: '' }]);
   });
 });
+
+@Component({
+  imports: [FilterDialog],
+  template: `<ui-filter-dialog [fields]="fields" [values]="values" (applied)="results.push($event)" />`,
+})
+class SearchableHost {
+  readonly fields: FilterField[] = [
+    {
+      key: 'organization',
+      label: 'Organization',
+      searchable: true,
+      options: Array.from({ length: 25 }, (_, i) => ({
+        value: `Org ${i}`,
+        label: `Org ${i}`,
+        count: i,
+      })),
+    },
+  ];
+  values: Record<string, string[]> = { organization: ['Org 1'] };
+  readonly results: FilterDialogResult[] = [];
+}
+
+describe('FilterDialog with a searchable field', () => {
+  const labels = () =>
+    [...document.querySelectorAll('hlm-dialog-content label')].map(
+      (l) => l.querySelector('span')?.textContent?.trim(),
+    );
+  const note = () => document.querySelector('hlm-dialog-content fieldset p')?.textContent?.trim();
+  const search = async (fixture: { whenStable(): Promise<unknown> }, text: string) => {
+    const input = document.querySelector<HTMLInputElement>(
+      'hlm-dialog-content input[aria-label="Search Organization"]',
+    );
+    if (!input) throw new Error('no search box');
+    input.value = text;
+    input.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+  };
+
+  it('shows the checked options and the ten with the most items, then how many more there are', async () => {
+    const fixture = TestBed.createComponent(SearchableHost);
+    await fixture.whenStable();
+    (fixture.nativeElement as HTMLElement).querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(labels()).toEqual([
+      'Org 1',
+      'Org 24',
+      'Org 23',
+      'Org 22',
+      'Org 21',
+      'Org 20',
+      'Org 19',
+      'Org 18',
+      'Org 17',
+      'Org 16',
+      'Org 15',
+    ]);
+    expect(note()).toBe('And 14 more: search to find them.');
+
+    await search(fixture, 'org 2');
+    expect(labels()).toEqual(['Org 1', 'Org 24', 'Org 23', 'Org 22', 'Org 21', 'Org 20', 'Org 2']);
+    expect(note()).toBe('');
+
+    await search(fixture, 'acme');
+    expect(labels()).toEqual(['Org 1']);
+    expect(note()).toBe('No organization matches “acme”.');
+  });
+});

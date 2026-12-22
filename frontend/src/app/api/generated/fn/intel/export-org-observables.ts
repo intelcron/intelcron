@@ -41,7 +41,7 @@ export interface ExportOrgObservables$Params {
   fp?: 'hide' | 'include' | 'only';
 
 /**
- * `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.
+ * `match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one), of a Tracked Observable type (a Query's own; in a Unified view or the Organization's list, tracked by a Query that found it). Combined with the other filters with AND.
  */
   asset?: 'match';
 

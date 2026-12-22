@@ -10,6 +10,8 @@ import (
 // AssetMatchScope is whose Observables an Assets tab lists: a Query's (Members nil), or a Unified view's members'.
 type AssetMatchScope struct {
 	QueryID string
+	// Tracked are the Query's Tracked Observable types that can match an Asset (IP, domain, URL; ADR-0021).
+	Tracked []domain.ObservableType
 	Members []domain.ViewMember
 }
 
@@ -114,7 +116,8 @@ func (a AssetMatches) scope(ctx context.Context, queryID, viewID string) (*Asset
 			}
 		}
 	}
-	return &AssetMatchScope{QueryID: facts.ID}, name, nil
+	matchable := []domain.ObservableType{domain.IP, domain.Domain, domain.URL}
+	return &AssetMatchScope{QueryID: facts.ID, Tracked: TrackedOnly(matchable, facts.TrackedTypes)}, name, nil
 }
 
 // List returns one page for a Query, or for a Unified view when viewID is set. domain.ErrNotFound for one outside

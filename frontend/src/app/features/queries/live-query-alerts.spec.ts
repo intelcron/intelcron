@@ -77,9 +77,9 @@ describe('Alerts tab of a real Query', () => {
     await settle();
     button('Asset hit')?.click();
     await settle();
-    expect(document.querySelector('hlm-dialog-content')?.textContent).toContain(
-      'including Observables seen before',
-    );
+    expect(
+      document.querySelector('hlm-dialog-content')?.textContent?.replace(/\s+/g, ' '),
+    ).toContain('an Observable of a Tracked Observable type (IP, domain or URL)');
     [...document.querySelectorAll<HTMLButtonElement>('hlm-dialog-content button')]
       .find((b) => b.textContent?.trim() === 'Add Alert rule')
       ?.click();

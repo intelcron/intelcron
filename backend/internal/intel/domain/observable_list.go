@@ -129,8 +129,10 @@ type OrgObservableFilter struct {
 	Found      []string
 	QueriesAny [][]string
 	FP         FPFilter
-	// AssetMatch lists only Observables that match an Asset (ADR-0021).
-	AssetMatch bool
+	// AssetMatch lists only Observables that match an Asset (ADR-0021) and whose type a Query that found them tracks
+	// (by TrackedKeys).
+	AssetMatch  bool
+	TrackedKeys []string
 	// SkipTotal: the caller knows the total (from the facets), so the list does not count.
 	SkipTotal  bool
 	Search     string

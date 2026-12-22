@@ -98,7 +98,8 @@ func viewConds(orgID string, f domain.ViewObservableFilter, members []domain.Vie
 		conds = append(conds, c)
 	}
 	if f.AssetMatch {
-		conds, args = append(conds, assetMatched("cityHash64(type, value)")), append(args, orgID)
+		conds = append(conds, assetMatched("cityHash64(type, value)"), trackedBy("qs"))
+		args = append(args, orgID, keysArg(domain.MemberTrackedKeys(members)))
 	}
 	if len(f.Found) == 1 {
 		if f.Found[0] == domain.FoundSeveral {

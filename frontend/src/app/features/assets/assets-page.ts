@@ -124,7 +124,7 @@ export function importSummary(r: AssetImportResult): string {
           </p>
         </div>
 
-        <div class="flex shrink-0 flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <ui-export-button
             hint="The listed Assets with the current search, filters and sort, in the upload format"
             [busy]="exporting()"
@@ -363,8 +363,18 @@ export class AssetsPage {
     const f = this.data()?.facets;
     return [
       { key: 'type', label: 'Type', options: this.facet(f?.types) },
-      { key: 'organization', label: 'Organization', options: this.facet(f?.organizations) },
-      { key: 'label', label: 'Label', options: this.facet(f?.labels) },
+      {
+        key: 'organization',
+        label: 'Organization',
+        options: this.facet(f?.organizations),
+        searchable: true,
+      },
+      {
+        key: 'label',
+        label: 'Label',
+        options: this.facet(f?.labels),
+        searchable: true,
+      },
       { key: 'silenced', label: 'Silenced', options: this.facet(f?.silenced) },
     ];
   });

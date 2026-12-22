@@ -1056,7 +1056,7 @@ paths:
       tags:
         - intel
       summary: The Assets a Query's Observables match
-      description: One row per Observable and Asset it matches, for the Observables the Query found, of every type, without False positives. Silenced Assets are included. Every signed-in user may read it.
+      description: One row per Observable and Asset it matches, for the Observables the Query found, of its Tracked Observable types, without False positives. Silenced Assets are included. Every signed-in user may read it.
       parameters:
         - $ref: '#/components/parameters/QueryId'
         - $ref: '#/components/parameters/Page'
@@ -1823,7 +1823,7 @@ paths:
       tags:
         - intel
       summary: The Assets a Unified view's Observables match
-      description: One row per Observable and Asset it matches, for the distinct Observables of the view's member Queries (deleted ones left out), of every type, without False positives. Silenced Assets are included. Every signed-in user may read it.
+      description: One row per Observable and Asset it matches, for the distinct Observables of the view's member Queries (deleted ones left out), of a type tracked by a member that found it, without False positives. Silenced Assets are included. Every signed-in user may read it.
       parameters:
         - $ref: '#/components/parameters/ViewId'
         - $ref: '#/components/parameters/Page'
@@ -2460,7 +2460,7 @@ components:
     AssetMatchFilter:
       name: asset
       in: query
-      description: '`match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one). Combined with the other filters with AND.'
+      description: '`match`: only Observables that match an Asset of the Organization (an IP in an IP or IP range Asset, a domain Asset, or a URL whose host is one), of a Tracked Observable type (a Query''s own; in a Unified view or the Organization''s list, tracked by a Query that found it). Combined with the other filters with AND.'
       schema:
         type: string
         enum:
@@ -3757,7 +3757,7 @@ components:
           $ref: '#/components/schemas/FalsePositiveMark'
         matchesAsset:
           type: boolean
-          description: It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+          description: It matches an Asset of the Organization and its type is one of the Query's Tracked Observable types (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
     QueryObservableList:
       type: object
       description: One page of a Query's unique Observables, with facet counts.
@@ -4196,7 +4196,7 @@ components:
           description: Marked for the Organization, or by every Query that found it.
         matchesAsset:
           type: boolean
-          description: It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+          description: It matches an Asset of the Organization and a Query that found it (not deleted) tracks its type (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
     OrgObservableList:
       type: object
       description: One page of the Organization's unique Observables, with facet counts over all of them.
@@ -4330,7 +4330,7 @@ components:
                 format: uri
         assets:
           type: array
-          description: 'The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges and domains, each by value.'
+          description: 'The Assets the Observable matches (an IP can match an IP Asset and the ranges it is in): IPs first, then ranges and domains, each by value. Empty unless a Query that found it (not deleted) tracks its type.'
           items:
             $ref: '#/components/schemas/MatchingAsset'
     Folder:
@@ -4650,7 +4650,7 @@ components:
           description: Marked for the Organization, or by every member Query that found it.
         matchesAsset:
           type: boolean
-          description: It matches an Asset of the Organization (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
+          description: It matches an Asset of the Organization and a member Query that found it tracks its type (after an Asset change, once the rescan has run; see `matchingPending` on the Asset list).
     ViewObservableList:
       type: object
       description: One page of a Unified view's distinct Observables, with facet counts.

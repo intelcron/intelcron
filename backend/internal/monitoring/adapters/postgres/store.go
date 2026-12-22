@@ -205,15 +205,16 @@ func (s Store) QueryRefs(ctx context.Context, orgID string) ([]query.QueryRef, e
 	out := make([]query.QueryRef, len(rows))
 	for i, r := range rows {
 		out[i] = query.QueryRef{
-			ID:         uuidString(r.ID),
-			Name:       r.Name,
-			Connector:  r.Connector,
-			FolderID:   uuidString(r.FolderID),
-			Status:     domain.Status(r.Status),
-			Labels:     nonNil(r.Labels),
-			AuthorID:   uuidString(r.AuthorID),
-			Confidence: domain.Confidence(r.Confidence),
-			TLP:        domain.TLP(r.Tlp),
+			ID:           uuidString(r.ID),
+			Name:         r.Name,
+			Connector:    r.Connector,
+			FolderID:     uuidString(r.FolderID),
+			Status:       domain.Status(r.Status),
+			Labels:       nonNil(r.Labels),
+			AuthorID:     uuidString(r.AuthorID),
+			Confidence:   domain.Confidence(r.Confidence),
+			TLP:          domain.TLP(r.Tlp),
+			TrackedTypes: nonNil(r.TrackedTypes),
 		}
 	}
 	return out, nil

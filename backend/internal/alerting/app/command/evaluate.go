@@ -171,11 +171,16 @@ func (e EvaluateRun) evaluate(ctx context.Context, r domain.AlertRule, f domain.
 		if e.Seen == nil || e.Assets == nil {
 			return nil, nil
 		}
+		// Only the Query's Tracked Observable types match an Asset (docs/PRODUCT.md: Asset hit, ADR-0021).
+		types := domain.TrackedMatchableTypes(f.TrackedTypes)
+		if len(types) == 0 {
+			return nil, nil
+		}
 		assets, err := e.Assets.AlertableAssets(ctx, f.OrgID, f.StartedAt)
 		if err != nil || len(assets) == 0 {
 			return nil, err
 		}
-		seen, err := e.Seen.SeenObservables(ctx, f.OrgID, f.QueryID, f.RunID, domain.MatchableTypes)
+		seen, err := e.Seen.SeenObservables(ctx, f.OrgID, f.QueryID, f.RunID, types)
 		if err != nil {
 			return nil, err
 		}

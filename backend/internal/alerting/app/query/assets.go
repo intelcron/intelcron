@@ -16,8 +16,20 @@ type AssetReader interface {
 
 // AssetMatchCounter counts the Observables that match Assets (adapters/clickhouse: asset_matches, ADR-0021).
 type AssetMatchCounter interface {
-	// CountMatches returns the count per Asset id; an Asset without matches may have no entry.
-	CountMatches(ctx context.Context, orgID string, assetIDs []string) (map[string]int, error)
+	// CountMatches returns the count per Asset id; an Asset without matches may have no entry. Only Observables whose
+	// type a Query that found them tracks count (tracked: each Query's Tracked Observable types, by Query id).
+	CountMatches(
+		ctx context.Context,
+		orgID string,
+		assetIDs []string,
+		tracked map[string][]string,
+	) (map[string]int, error)
+}
+
+// TrackedTypes gives the Tracked Observable types of every Query of the signed-in user's Organization that is not
+// deleted, by Query id (monitoring's app layer, ADR-0007).
+type TrackedTypes interface {
+	TrackedTypes(ctx context.Context) (map[string][]string, error)
 }
 
 // AssetGenerations tells whether the Organization's matches follow its latest Asset change (adapters/postgres).
@@ -33,6 +45,7 @@ type ListAssets struct {
 	Users       UserNames
 	Matches     AssetMatchCounter
 	Generations AssetGenerations
+	Tracked     TrackedTypes
 }
 
 // Handle errors: domain.InvalidFieldError.
@@ -78,7 +91,11 @@ func (l ListAssets) addMatches(ctx context.Context, orgID string, page *domain.A
 	for i, a := range page.Items {
 		ids[i] = a.ID
 	}
-	counts, err := l.Matches.CountMatches(ctx, orgID, ids)
+	tracked, err := l.Tracked.TrackedTypes(ctx)
+	if err != nil {
+		return err
+	}
+	counts, err := l.Matches.CountMatches(ctx, orgID, ids, tracked)
 	if err != nil {
 		return err
 	}

@@ -29,7 +29,8 @@ import (
 // Organization with the current Assets; a rescan adds the matches of Observables seen before an Asset existed and
 // removes those of a changed or deleted Asset; the list shows the count per Asset and whether a rescan is pending.
 // The Observable lists then show the Asset badge, count and filter on the matches, the side panel the Assets, and the
-// exports take the filter.
+// exports take the filter. Only Observables of a Tracked Observable type match, and that follows a change of the types
+// at once.
 func TestAssetMatching(t *testing.T) {
 	if testing.Short() {
 		t.Skip("needs Docker (testcontainers); skipped with -short")
@@ -55,9 +56,11 @@ func TestAssetMatching(t *testing.T) {
 	}
 	matching := newAssetMatching(pool, ch, inserter)
 
+	// It tracks IPs, domains and URLs (a Shodan Query's default is IP and port).
 	_, query := analyst.do(http.MethodPost, "/queries", map[string]any{
 		"name": "Exposed (NL)", "connector": "shodan", "query": "country:NL",
-		"schedule": map[string]string{"kind": "preset", "value": "daily"},
+		"schedule":     map[string]string{"kind": "preset", "value": "daily"},
+		"trackedTypes": []string{"ip", "port", "domain", "url"},
 	})
 	queryID := query["id"].(string)
 	var orgID string
@@ -407,5 +410,52 @@ func TestAssetMatching(t *testing.T) {
 	if resp, _ := viewer.do(http.MethodGet, "/queries/0193a000-0000-7000-8000-000000000000/asset-matches", nil); resp.
 		StatusCode != http.StatusNotFound {
 		t.Errorf("unknown Query: %d", resp.StatusCode)
+	}
+
+	// No longer tracking URLs: the URL on the IP Asset matches nothing, everywhere, at once (no rescan); the other
+	// member of the view (Censys, IP and port) did not find it. Tracking them again brings the match back.
+	track := func(types ...string) {
+		t.Helper()
+		got, _ := analyst.do(http.MethodGet, "/queries/"+queryID, nil)
+		if resp, body := analyst.doWith(http.MethodPatch, "/queries/"+queryID, map[string]any{"trackedTypes": types},
+			map[string]string{"If-Match": got.Header.Get("ETag")}); resp.StatusCode != http.StatusOK {
+			t.Fatalf("tracked types %v: %d %v", types, resp.StatusCode, body)
+		}
+	}
+	const onIP = "http://192.0.2.10:8080/"
+	track("ip", "port", "domain")
+	matched = slices.DeleteFunc(matched, func(v string) bool { return v == onIP })
+	// The False positive is still marked: show them all, so the lists' counts are those of matched.
+	observables("overview, URLs not tracked", "/observables", "?fp=include&")
+	observables("Query, URLs not tracked", "/queries/"+queryID+"/observables", "?show=all&fp=include&")
+	observables("Unified view, URLs not tracked", "/unified-views/"+view["id"].(string)+"/observables",
+		"?show=all&fp=include&")
+	if got := assets("url", onIP); got != "" {
+		t.Errorf("side panel %s, URLs not tracked: %q, want none", onIP, got)
+	}
+	check("URLs not tracked", map[string]int{"198.51.100.0-198.51.100.255": 1, "192.0.2.10": 1, "192.0.2.77": 1}, false)
+	_, page = viewer.do(http.MethodGet, "/queries/"+queryID+"/asset-matches?pageSize=100", nil)
+	for _, it := range page["items"].([]any) {
+		if v := it.(map[string]any)["observableValue"]; v == onIP {
+			t.Errorf("Assets tab, URLs not tracked: lists %v", v)
+		}
+	}
+	track("ip", "port", "domain", "url")
+	if got := assets("url", onIP); got != "ip 192.0.2.10 Acme BE false" {
+		t.Errorf("side panel %s, URLs tracked again: %q", onIP, got)
+	}
+	check("URLs tracked again", map[string]int{
+		"198.51.100.0-198.51.100.255": 1, "192.0.2.10": 2, "192.0.2.77": 1,
+	}, false)
+
+	// A Query that tracks no type an Asset can match has no matches.
+	track("port")
+	_, page = viewer.do(http.MethodGet, "/queries/"+queryID+"/asset-matches?pageSize=100", nil)
+	if n := int(page["total"].(float64)); n != 0 {
+		t.Errorf("Assets tab, only ports tracked: %d rows, want 0", n)
+	}
+	_, page = viewer.do(http.MethodGet, "/queries/"+queryID+"/observables?show=all&fp=include", nil)
+	if n := int(page["assetMatches"].(float64)); n != 0 {
+		t.Errorf("assetMatches, only ports tracked: %d, want 0", n)
 	}
 }

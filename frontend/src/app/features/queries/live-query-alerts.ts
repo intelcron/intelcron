@@ -73,7 +73,7 @@ import { choiceParam, injectUrlState, pageParam } from '../../routing/url-state'
         </div>
       } @else if (drafts(); as list) {
         <app-alert-rules-card
-          description="Each rule sends to one Channel when a complete Run makes it fire; Asset hit once Assets exist."
+          description="Each rule sends to one Channel when a complete Run makes it fire."
           [toggleable]="true"
           [readonly]="!canChange()"
           [trackedTypes]="tracked()"

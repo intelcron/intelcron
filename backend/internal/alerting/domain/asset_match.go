@@ -18,6 +18,18 @@ const (
 // MatchableTypes are the Observable types an Asset can match.
 var MatchableTypes = []string{ObservableIP, ObservableDomain, ObservableURL}
 
+// TrackedMatchableTypes are the MatchableTypes among a Query's Tracked Observable types: only those match an Asset
+// (docs/PRODUCT.md: Asset, ADR-0021).
+func TrackedMatchableTypes(tracked []string) []string {
+	var out []string
+	for _, t := range MatchableTypes {
+		if slices.Contains(tracked, t) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
 // AssetMatch is one Observable (type, value) that matches one Asset: a row of asset_matches (ADR-0021).
 type AssetMatch struct {
 	Type, Value, AssetID string

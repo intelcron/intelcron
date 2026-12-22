@@ -179,6 +179,9 @@ func (e ExportQueryObservables) Handle(ctx context.Context, queryID string, r Ob
 		return Export{}, domain.ErrNotFound // deleted between the two reads
 	}
 	_, f.Types = queryTypes(facts.TrackedTypes, r.AllTypes, types)
+	if f.AssetMatch {
+		f.Types = TrackedOnly(f.Types, facts.TrackedTypes) // only tracked types match an Asset (ADR-0021)
+	}
 	rows := 0
 	if len(f.Types) > 0 {
 		if rows, err = e.Store.CountQueryExport(ctx, p.OrgID, facts.ID, f); err != nil {
@@ -267,6 +270,7 @@ func (e ExportOrgObservables) Handle(ctx context.Context, r OrgObservableRequest
 		return Export{}, err
 	}
 	byConnector, byLabel := queryGroups(queries)
+	f.TrackedKeys = trackedKeysOf(queries)
 	var none bool
 	if f.QueriesAny, none = queriesAny(connectors, labels, byConnector, byLabel); none || len(queries) == 0 {
 		return exportOf(ctx, e.Names, p.OrgID, exportSpec{})

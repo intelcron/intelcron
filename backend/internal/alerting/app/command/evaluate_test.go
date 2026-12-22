@@ -138,7 +138,7 @@ func TestEvaluateRunAssetHit(t *testing.T) {
 	started := time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC)
 	facts := domain.RunFacts{
 		RunID: "r1", OrgID: "org", QueryID: "q1", QueryName: "S7", Connector: "shodan",
-		TrackedTypes: []string{"port"}, Complete: true, StartedAt: started, FinishedAt: started.Add(time.Minute),
+		TrackedTypes: []string{"ip", "port"}, Complete: true, StartedAt: started, FinishedAt: started.Add(time.Minute),
 	}
 	ip := netip.MustParseAddr("192.0.2.10")
 	rules := []domain.AlertRule{{ID: "asset", Type: domain.AssetHit, Enabled: true, CreatedAt: started.Add(-time.Hour)}}
@@ -147,7 +147,7 @@ func TestEvaluateRunAssetHit(t *testing.T) {
 		{ID: "a1", Type: domain.AssetIP, Value: "192.0.2.10", Start: ip, End: ip, Organization: "Acme"},
 	}}
 	e := command.EvaluateRun{Runs: fakeRunFacts{f: facts}, Alerts: alerts, Seen: seen, Assets: assets}
-	// The Query's first complete Run: Asset hit has no baseline, and ignores the Tracked Observable types.
+	// The Query's first complete Run: Asset hit has no baseline; it asks for its tracked matchable types only.
 	got, err := e.Handle(t.Context(), "r1")
 	if err != nil {
 		t.Fatal(err)
@@ -162,8 +162,8 @@ func TestEvaluateRunAssetHit(t *testing.T) {
 	if len(assets.before) != 1 || !assets.before[0].Equal(started) {
 		t.Errorf("Assets read as of the Run's start: %v", assets.before)
 	}
-	if len(seen.asked) != 1 || !slices.Equal(seen.asked[0], domain.MatchableTypes) {
-		t.Errorf("asks for the matchable types: %v", seen.asked)
+	if len(seen.asked) != 1 || !slices.Equal(seen.asked[0], []string{"ip"}) {
+		t.Errorf("asks for the tracked matchable types: %v", seen.asked)
 	}
 	if msg := alerts.firing[0].Message(alerts.firing[0].Alerts); msg.Title != "Asset hit on S7" ||
 		msg.Table.Rows[0][3].Text != "192.0.2.10" {
@@ -175,5 +175,16 @@ func TestEvaluateRunAssetHit(t *testing.T) {
 	e = command.EvaluateRun{Runs: fakeRunFacts{f: facts}, Alerts: alerts, Seen: seen, Assets: &fakeAssets{}}
 	if _, err := e.Handle(t.Context(), "r1"); err != nil || len(alerts.firing) != 0 || len(seen.asked) != 0 {
 		t.Errorf("no Assets: %+v %v %v", alerts.firing, seen.asked, err)
+	}
+
+	// A Query that tracks no IP, domain or URL: nothing can match, nothing is read.
+	untracked := facts
+	untracked.TrackedTypes = []string{"port", "hash"}
+	alerts, seen = &fakeAlerts{rules: rules}, &fakeSeen{}
+	assets = &fakeAssets{assets: assets.assets}
+	e = command.EvaluateRun{Runs: fakeRunFacts{f: untracked}, Alerts: alerts, Seen: seen, Assets: assets}
+	if _, err := e.Handle(t.Context(), "r1"); err != nil || len(alerts.firing) != 0 || len(seen.asked) != 0 ||
+		len(assets.before) != 0 {
+		t.Errorf("untracked: %+v %v %v %v", alerts.firing, seen.asked, assets.before, err)
 	}
 }

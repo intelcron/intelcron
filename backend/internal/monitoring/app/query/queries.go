@@ -56,6 +56,8 @@ type QueryRef struct {
 	AuthorID   string
 	Confidence domain.Confidence
 	TLP        domain.TLP
+	// TrackedTypes are not set for deleted Queries.
+	TrackedTypes []string
 }
 
 // Store is the persistence the reads need (implemented by adapters/postgres).

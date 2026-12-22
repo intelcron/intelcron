@@ -95,7 +95,7 @@ const onOrBefore = (a: Date, b: Date) => a.getTime() <= b.getTime();
           across {{ ctx.runTotal() | number }} {{ ctx.runTotal() === 1 ? 'Run' : 'Runs' }}
         </ui-stat>
         <ui-stat label="Observables matching Assets" [value]="assetValue()">
-          of all types, without False positives
+          of the tracked types, without False positives
         </ui-stat>
         <ui-stat
           label="New Observables in last Run"
@@ -370,7 +370,10 @@ export class LiveQueryOverview {
     const page = this.observableTotals.hasValue() ? this.observableTotals.value() : undefined;
     return page ? this.numbers.format(page.facets.types.reduce((n, f) => n + f.count, 0)) : '…';
   });
-  /** Distinct Observables of all types that match an Asset, without False positives (the list's own count). */
+  /**
+   * Distinct Observables that match an Asset, without False positives (the list's own count; only the Tracked
+   * Observable types match, so the API counts those whatever `show`).
+   */
   private readonly assetMatches = rxResource({
     params: () => {
       this.ctx.dataVersion(); // reload when a Run ends

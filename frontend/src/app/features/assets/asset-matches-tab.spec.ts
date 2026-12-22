@@ -67,8 +67,8 @@ describe('AssetMatchesTab', () => {
     await settle();
     const rows = [...el.querySelectorAll('tr[data-match]')].map((r) =>
       [...r.querySelectorAll('td')].map((td) =>
-        [...td.querySelectorAll('span, code')].length
-          ? [...td.querySelectorAll('span, code')]
+        [...td.querySelectorAll('span, button')].length
+          ? [...td.querySelectorAll('span, button')]
               .filter((e) => !e.children.length)
               .map((e) => e.textContent?.trim())
               .join(' ')
@@ -81,6 +81,24 @@ describe('AssetMatchesTab', () => {
     ]);
     expect(el.textContent).toContain('2 matches');
     expect(el.querySelector('nav')).toBeNull();
+  });
+
+  it("opens a row's Observable in the side panel, from the row or its value button", async () => {
+    const { fixture, http, settle, el } = await render('query');
+    http.expectOne((r) => r.url.endsWith(`/queries/${ID}/asset-matches`)).flush(PAGE);
+    await settle();
+    const rows = el.querySelectorAll<HTMLElement>('tr[data-match]');
+    expect(rows[0].querySelector('button')?.getAttribute('aria-label')).toBe(
+      'Show details of 192.0.2.10',
+    );
+    rows[1].click();
+    fixture.detectChanges();
+    await settle();
+    const req = http.expectOne((r) => r.url.endsWith('/observable-sightings'));
+    expect(req.request.params.get('type')).toBe('ip');
+    expect(req.request.params.get('value')).toBe('192.0.2.10');
+    expect(rows[1].classList).toContain('bg-muted');
+    expect(rows[0].classList).toContain('bg-muted');
   });
 
   it("reads a Unified view's matches and says when nothing matches or there are no Assets", async () => {

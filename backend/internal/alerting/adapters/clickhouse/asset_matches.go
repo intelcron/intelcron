@@ -5,6 +5,7 @@ package clickhouse
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
@@ -85,15 +86,30 @@ WHERE org_id = toUUID(?) AND removed = 0`, orgID)
 }
 
 // CountMatches implements query.AssetMatchCounter: how many Observables match each of these Assets (none: no entry).
-func (s AssetMatches) CountMatches(ctx context.Context, orgID string, assetIDs []string) (map[string]int, error) {
+//
+// Only Observables whose type a Query that found them tracks count (ADR-0021): the page's matches are looked up in
+// org_observable_state on key_hash (PREWHERE, as the Observables overview does), keeping those where a Query in
+// queries has a "<query id>:<type>" key.
+func (s AssetMatches) CountMatches(
+	ctx context.Context,
+	orgID string,
+	assetIDs []string,
+	tracked map[string][]string,
+) (map[string]int, error) {
 	out := map[string]int{}
-	if len(assetIDs) == 0 {
+	keys := trackedKeys(tracked)
+	if len(assetIDs) == 0 || len(keys) == 0 {
 		return out, nil
 	}
 	rows, err := s.conn.Query(ctx, `SELECT toString(asset_id), count()
 FROM asset_matches FINAL
 WHERE org_id = toUUID(?) AND asset_id IN (?) AND removed = 0
-GROUP BY asset_id`, orgID, assetIDs)
+  AND cityHash64(type, value) IN (
+    SELECT key_hash FROM org_observable_state FINAL
+    PREWHERE key_hash IN (SELECT cityHash64(type, value) FROM asset_matches FINAL
+        WHERE org_id = toUUID(?) AND asset_id IN (?) AND removed = 0)
+    WHERE org_id = toUUID(?) AND arrayExists(q -> has(?, concat(toString(q), ':', type)), queries))
+GROUP BY asset_id`, orgID, assetIDs, orgID, assetIDs, orgID, keys)
 	if err != nil {
 		return nil, fmt.Errorf("count asset matches: %w", err)
 	}
@@ -131,4 +147,17 @@ WHERE org_id = toUUID(?) AND type = ? AND value = ? AND removed = 0`, orgID, typ
 		out = append(out, id)
 	}
 	return out, rows.Err()
+}
+
+// trackedKeys are "<query id>:<type>" for each Tracked Observable type of each Query, sorted (intel's
+// domain.TrackedKeys, the same keys in the same SQL).
+func trackedKeys(tracked map[string][]string) []string {
+	out := []string{}
+	for id, types := range tracked {
+		for _, t := range types {
+			out = append(out, id+":"+t)
+		}
+	}
+	slices.Sort(out)
+	return out
 }

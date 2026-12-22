@@ -3,7 +3,7 @@ get:
   tags: [intel]
   summary: The Assets a Unified view's Observables match
   description: >-
-    One row per Observable and Asset it matches, for the distinct Observables of the view's member Queries (deleted ones left out), of every type, without False positives. Silenced Assets
+    One row per Observable and Asset it matches, for the distinct Observables of the view's member Queries (deleted ones left out), of a type tracked by a member that found it, without False positives. Silenced Assets
     are included. Every signed-in user may read it.
   parameters:
     - $ref: ../../components/parameters/ViewId.yaml

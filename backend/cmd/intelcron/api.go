@@ -297,6 +297,7 @@ func newAlerting(
 			Users:       userNames{query.UserNames{Store: identitypg.New(pool)}},
 			Matches:     alertingch.NewAssetMatches(ch),
 			Generations: assets,
+			Tracked:     trackedTypes{monitoringquery.QueryTree{Store: monitoringpg.New(pool)}},
 		},
 		NewAsset:     alertingcmd.CreateAsset{Store: assets},
 		ChangeAsset:  alertingcmd.UpdateAsset{Store: assets},
@@ -465,7 +466,7 @@ func (d queryDirectory) Queries(ctx context.Context) ([]intelquery.QueryInfo, er
 	for i, r := range refs {
 		out[i] = intelquery.QueryInfo{
 			ID: r.ID, Name: r.Name, Connector: r.Connector, Labels: r.Labels,
-			AuthorID: r.AuthorID, Confidence: string(r.Confidence), TLP: string(r.TLP),
+			AuthorID: r.AuthorID, Confidence: string(r.Confidence), TLP: string(r.TLP), TrackedTypes: r.TrackedTypes,
 		}
 	}
 	return out, nil
@@ -633,4 +634,21 @@ func viewFactsOf(v monitoringdomain.UnifiedView) inteldomain.ViewFacts {
 		}
 	}
 	return out
+}
+
+// trackedTypes adapts monitoring's QueryTree to alerting's TrackedTypes (ADR-0007): only Observables of a Tracked
+// Observable type count as matching an Asset (ADR-0021).
+type trackedTypes struct{ q monitoringquery.QueryTree }
+
+// TrackedTypes implements alerting's TrackedTypes.
+func (t trackedTypes) TrackedTypes(ctx context.Context) (map[string][]string, error) {
+	_, refs, err := t.q.Handle(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string][]string, len(refs))
+	for _, r := range refs {
+		out[r.ID] = r.TrackedTypes
+	}
+	return out, nil
 }

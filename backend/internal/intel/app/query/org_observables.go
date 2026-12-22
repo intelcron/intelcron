@@ -19,6 +19,17 @@ type QueryInfo struct {
 	// AuthorID, Confidence (low, medium, high) and TLP (clear, green, amber, amber-strict, red) are empty for deleted
 	// Queries.
 	AuthorID, Confidence, TLP string
+	// TrackedTypes are its Tracked Observable types (empty for deleted Queries).
+	TrackedTypes []string
+}
+
+// trackedKeysOf are the domain.TrackedKeys of these Queries.
+func trackedKeysOf(queries []QueryInfo) []string {
+	tracked := make(map[string][]string, len(queries))
+	for _, q := range queries {
+		tracked[q.ID] = q.TrackedTypes
+	}
+	return domain.TrackedKeys(tracked)
 }
 
 // QueryDirectory lists the signed-in user's Organization's Queries (monitoring's app layer).
@@ -72,7 +83,8 @@ type OrgObservableStore interface {
 	// OrgFalsePositives counts the Organization's False positive Observables.
 	OrgFalsePositives(ctx context.Context, orgID string) (int, error)
 	// OrgAssetMatches counts the Organization's Observables that match an Asset, after the fp filter.
-	OrgAssetMatches(ctx context.Context, orgID string, fp domain.FPFilter) (int, error)
+	// Only Observables whose type a Query that found them tracks count (trackedKeys: domain.TrackedKeys).
+	OrgAssetMatches(ctx context.Context, orgID string, fp domain.FPFilter, trackedKeys []string) (int, error)
 	// OrgObservable returns an Observable's first and last seen and the Queries that found it (found false when none).
 	OrgObservable(
 		ctx context.Context,
@@ -135,6 +147,7 @@ func (l ListOrgObservables) Handle(ctx context.Context, r OrgObservableRequest) 
 		return OrgObservablePage{}, err
 	}
 	byConnector, byLabel := queryGroups(queries)
+	f.TrackedKeys = trackedKeysOf(queries)
 	var listNothing bool
 	f.QueriesAny, listNothing = queriesAny(connectors, labels, byConnector, byLabel)
 
@@ -155,7 +168,7 @@ func (l ListOrgObservables) Handle(ctx context.Context, r OrgObservableRequest) 
 		return err
 	})
 	g.Go(func() (err error) {
-		out.AssetMatches, err = l.Store.OrgAssetMatches(gctx, p.OrgID, f.FP)
+		out.AssetMatches, err = l.Store.OrgAssetMatches(gctx, p.OrgID, f.FP, f.TrackedKeys)
 		return err
 	})
 	if !listNothing {
@@ -177,7 +190,7 @@ func (l ListOrgObservables) Handle(ctx context.Context, r OrgObservableRequest) 
 	for i, it := range out.Items {
 		onPage[i] = domain.Observable{Type: it.Type, Value: it.Value}
 	}
-	matched, err := matchedOnPage(ctx, l.Assets, p.OrgID, onPage)
+	matched, err := matchedOnPageTracked(ctx, l.Assets, p.OrgID, onPage, f.TrackedKeys)
 	if err != nil {
 		return OrgObservablePage{}, err
 	}
@@ -407,7 +420,12 @@ func (g GetObservableSightings) Handle(
 	if out.PlatformLinks, err = g.platformLinks(ctx, p.OrgID, t, value); err != nil {
 		return ObservableSightings{}, err
 	}
-	if g.Assets != nil {
+	// Only when a Query that found it (not deleted) tracks its type does it match an Asset (ADR-0021).
+	tracked := false
+	for _, s := range out.Queries {
+		tracked = tracked || (!s.Deleted && slices.Contains(info[s.QueryID].TrackedTypes, string(t)))
+	}
+	if g.Assets != nil && tracked {
 		if out.Assets, err = g.Assets.MatchingAssets(
 			ctx,
 			p.OrgID,

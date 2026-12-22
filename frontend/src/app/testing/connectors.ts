@@ -3,10 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import type { Connector, ConnectorList } from '../data-access/connectors-api';
 
 const base = (
-  envVar: string,
+  ...envVars: string[]
 ): Pick<Connector, 'enabled' | 'organizationKey' | 'personalKey' | 'queries' | 'lastUsedAt'> => ({
   enabled: true,
-  organizationKey: { source: 'none', envVar },
+  organizationKey: { source: 'none', envVars },
   personalKey: { set: false },
   queries: { total: 0, active: 0 },
   lastUsedAt: null,
@@ -27,7 +27,7 @@ export const CONNECTOR_CATALOG: ConnectorList = {
       statusUrl: 'https://status.shodan.io/',
       quotaUnit: { singular: 'query credit', plural: 'query credits', period: 'month' },
       ...base('SHODAN_API_KEY'),
-      organizationKey: { source: 'env', envVar: 'SHODAN_API_KEY', last4: '1234' },
+      organizationKey: { source: 'env', envVars: ['SHODAN_API_KEY'], last4: '1234' },
     },
     {
       id: 'censys',
@@ -36,8 +36,12 @@ export const CONNECTOR_CATALOG: ConnectorList = {
       website: 'https://censys.com/',
       statusUrl: 'https://status.censys.com/',
       quotaUnit: { singular: 'query credit', plural: 'query credits', period: 'month' },
-      ...base('CENSYS_API_TOKEN'),
-      organizationKey: { source: 'stored', envVar: 'CENSYS_API_TOKEN', last4: 'ABCD' },
+      ...base('CENSYS_CLIENT_ID', 'CENSYS_CLIENT_SECRET'),
+      organizationKey: {
+        source: 'stored',
+        envVars: ['CENSYS_CLIENT_ID', 'CENSYS_CLIENT_SECRET'],
+        last4: 'ABCD',
+      },
     },
     {
       id: 'urlscan',

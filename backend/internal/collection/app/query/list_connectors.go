@@ -98,7 +98,7 @@ func (q ListConnectors) Handle(ctx context.Context) ([]ConnectorState, error) {
 		}
 		envKey := ""
 		if q.Env != nil {
-			envKey = q.Env(c.EnvVar)
+			envKey = c.EnvKey(q.Env)
 		}
 		storedLast4, hasStored := stored[c.ID]
 		s.OrgKey = domain.OrgKeySource(envKey != "", hasStored)

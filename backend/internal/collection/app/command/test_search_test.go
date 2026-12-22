@@ -3,6 +3,7 @@ package command_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -159,9 +160,9 @@ func TestTestSearch(t *testing.T) {
 	}
 }
 
-// censysEnv sets Censys's Organization key in its environment variable (from the catalog).
+// censysEnv sets Censys's Organization key in its environment variables (from the catalog).
 func censysEnv(name string) string {
-	if c, _ := domain.FindConnector(domain.Censys); name == c.EnvVar {
+	if c, _ := domain.FindConnector(domain.Censys); slices.Contains(c.EnvVars, name) {
 		return "env-key-5678"
 	}
 	return ""

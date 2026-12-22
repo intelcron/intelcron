@@ -1,7 +1,7 @@
 # Requests behind the fixtures
 
 **Synthetic (2026-12-03): no real key yet.** Written by hand from the models of Censys's Go SDK
-(`github.com/censys/censys-sdk-go` v0.27.6, generated from Censys's OpenAPI spec) with documentation IPs and example
+(`github.com/censys/censys-sdk-go` v0.28.0, generated from Censys's OpenAPI spec) with documentation IPs and example
 domains. Replace each with a recorded, cleaned answer once a key is available, and note the request here.
 
 | File | Request | Notes |

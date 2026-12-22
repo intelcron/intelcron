@@ -38,9 +38,9 @@ export interface Connector {
 'last4'?: string;
 
 /**
- * The environment variable that may hold the key.
+ * The environment variables that may hold the key; when more than one, all of them are needed.
  */
-'envVar': string;
+'envVars': Array<string>;
 };
 
   /**

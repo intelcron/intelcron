@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -34,15 +35,15 @@ func TestOrgKeySourceAndEnvVars(t *testing.T) {
 		OrgKeySource(false, false) != KeyNone {
 		t.Error("OrgKeySource: env wins, then stored")
 	}
-	want := map[ConnectorID]string{
-		Shodan:     "SHODAN_API_KEY",
-		Censys:     "CENSYS_API_TOKEN",
-		URLScan:    "URLSCAN_API_KEY",
-		VirusTotal: "VIRUSTOTAL_API_KEY",
+	want := map[ConnectorID][]string{
+		Shodan:     {"SHODAN_API_KEY"},
+		Censys:     {"CENSYS_CLIENT_ID", "CENSYS_CLIENT_SECRET"},
+		URLScan:    {"URLSCAN_API_KEY"},
+		VirusTotal: {"VIRUSTOTAL_API_KEY"},
 	}
 	for id, env := range want {
-		if c, ok := FindConnector(id); !ok || c.EnvVar != env {
-			t.Errorf("%s: env var %q, want %q", id, c.EnvVar, env)
+		if c, ok := FindConnector(id); !ok || !slices.Equal(c.EnvVars, env) {
+			t.Errorf("%s: env vars %q, want %q", id, c.EnvVars, env)
 		}
 	}
 	if _, ok := FindConnector("nope"); ok {

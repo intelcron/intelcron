@@ -13,7 +13,7 @@ import (
 const extractorName = Schema + "/1"
 
 // New returns the Censys Connector, with its client as opts says, for the Censys organization (empty for a Free
-// account; CENSYS_ORGANIZATION_ID).
+// account; CENSYS_ORG_ID).
 func New(opts connectors.Options, organizationID string) connectors.Connector {
 	return connectors.Connector{
 		ID:            domain.Censys,

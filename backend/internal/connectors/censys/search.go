@@ -41,8 +41,8 @@ func (c Client) Search(ctx context.Context, key, q, cursor string) (domain.Searc
 	if cursor != "" {
 		body.PageToken = censyssdk.Pointer(cursor)
 	}
-	sdk, rec := c.call(key)
-	_, err := sdk.GlobalData.Search(ctx, operations.V3GlobaldataSearchQueryRequest{
+	ctx, rec := c.call(ctx, key)
+	_, err := c.sdk.GlobalData.Search(ctx, operations.V3GlobaldataSearchQueryRequest{
 		SearchQueryInputBody: body,
 	})
 	if err != nil {

@@ -39,7 +39,8 @@ func TestConnectorsAndAPIKeys(t *testing.T) {
 		censysOrgKey = "censys-org-key-ABCD"
 	)
 	t.Setenv("SHODAN_API_KEY", shodanEnvKey)
-	t.Setenv("CENSYS_API_TOKEN", "")
+	t.Setenv("CENSYS_CLIENT_ID", "")
+	t.Setenv("CENSYS_CLIENT_SECRET", "")
 	masterKey := bytes.Repeat([]byte{42}, 32)
 	const publicURL = "https://intelcron.example.org"
 	// A fake Shodan: it knows only the environment key; each search uses one query credit.
@@ -140,7 +141,7 @@ func TestConnectorsAndAPIKeys(t *testing.T) {
 	all := byID(viewer)
 	if len(all) != 4 || all["shodan"]["enabled"] != true || orgKey(all["shodan"]) != "env:1234" ||
 		orgKey(all["censys"]) != "none:" ||
-		all["shodan"]["organizationKey"].(map[string]any)["envVar"] != "SHODAN_API_KEY" {
+		all["shodan"]["organizationKey"].(map[string]any)["envVars"].([]any)[0] != "SHODAN_API_KEY" {
 		t.Fatalf("initial state: %v", all)
 	}
 	const replacementKey = "replace-env-key"

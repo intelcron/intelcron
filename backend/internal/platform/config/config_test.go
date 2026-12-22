@@ -360,3 +360,28 @@ func TestLoadAppName(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadCensysAccount(t *testing.T) {
+	for name, tc := range map[string]struct {
+		orgID, clientID, secret string
+		ok                      bool
+	}{
+		"nothing set":                           {"", "", "", true},
+		"all three":                             {"org-1", "id", "hush", true},
+		"organization id only (keys in the UI)": {"org-1", "", "", true},
+		"no client secret":                      {"org-1", "id", "", false},
+		"no client id":                          {"org-1", "", "hush", false},
+		"no organization id":                    {"", "id", "hush", false},
+	} {
+		cfg, err := Load(env(map[string]string{
+			"CENSYS_ORG_ID": tc.orgID, "CENSYS_CLIENT_ID": tc.clientID, "CENSYS_CLIENT_SECRET": tc.secret,
+		}))
+		if (err == nil) != tc.ok || cfg.CensysOrganizationID != tc.orgID {
+			t.Errorf("%s: organization %q, error %v", name, cfg.CensysOrganizationID, err)
+		}
+		if err != nil &&
+			(!strings.Contains(err.Error(), "CENSYS_CLIENT_SECRET") || strings.Contains(err.Error(), "hush")) {
+			t.Errorf("%s: the error names the variables, never the secret: %v", name, err)
+		}
+	}
+}

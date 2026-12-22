@@ -3,7 +3,6 @@ package query
 import (
 	"context"
 	"log/slog"
-	"strings"
 
 	"github.com/intelcron/intelcron/internal/collection/domain"
 )
@@ -98,7 +97,7 @@ func (q ResolveAPIKey) Handle(
 		return q.open(*personal, orgID, connector, userID, UsePersonal)
 	}
 	if q.Env != nil {
-		if env := strings.TrimSpace(q.Env(c.EnvVar)); env != "" {
+		if env := c.EnvKey(q.Env); env != "" {
 			return ResolvedKey{Key: env, Use: UseEnv}, nil
 		}
 	}

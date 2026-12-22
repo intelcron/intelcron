@@ -70,8 +70,9 @@ type Config struct {
 	// client's DefaultBaseURL), for tests, proxies and the dev stand-in server. VirusTotal's Connector is boilerplate
 	// only (docs/ROADMAP.md item 1).
 	ShodanBaseURL, URLScanBaseURL, CensysBaseURL, VirusTotalBaseURL string
-	// CensysOrganizationID is the Censys organization searches and credits belong to (CENSYS_ORGANIZATION_ID):
-	// needed for Starter and Enterprise accounts, empty for a Free one. Not a secret.
+	// CensysOrganizationID is the Censys organization searches and credits belong to (CENSYS_ORG_ID): needed with a
+	// service account (CENSYS_CLIENT_ID, CENSYS_CLIENT_SECRET; read where keys are used, like the other platform keys)
+	// and for Starter and Enterprise accounts, empty for a Free one. Not a secret.
 	CensysOrganizationID string
 	// SMTP is the mail server that sends Alert emails (INTELCRON_SMTP_*); email Channels cannot send without it.
 	SMTP SMTP
@@ -211,7 +212,10 @@ func Load(getenv func(string) string) (Config, error) {
 	cfg.ShodanBaseURL = strings.TrimRight(get("INTELCRON_SHODAN_URL", ""), "/")
 	cfg.URLScanBaseURL = strings.TrimRight(get("INTELCRON_URLSCAN_URL", ""), "/")
 	cfg.CensysBaseURL = strings.TrimRight(get("INTELCRON_CENSYS_URL", ""), "/")
-	cfg.CensysOrganizationID = get("CENSYS_ORGANIZATION_ID", "")
+	cfg.CensysOrganizationID = get("CENSYS_ORG_ID", "")
+	if err := checkCensysAccount(get, cfg.CensysOrganizationID); err != nil {
+		errs = append(errs, err)
+	}
 	cfg.VirusTotalBaseURL = strings.TrimRight(get("INTELCRON_VIRUSTOTAL_URL", ""), "/")
 	cfg.SlackBaseURL = strings.TrimRight(get("INTELCRON_SLACK_URL", ""), "/")
 	cfg.SMTP, err = readSMTP(get)
@@ -239,6 +243,20 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 
 	return cfg, errors.Join(errs...)
+}
+
+// checkCensysAccount reports a Censys service account that is only partly set: its client id, client secret and
+// organization id work only together. An organization id alone is fine (keys entered in the UI use it).
+func checkCensysAccount(get func(key, def string) string, organizationID string) error {
+	id, secret := get("CENSYS_CLIENT_ID", ""), get("CENSYS_CLIENT_SECRET", "")
+	if id == "" && secret == "" {
+		return nil
+	}
+	if id == "" || secret == "" || organizationID == "" {
+		return errors.New("CENSYS_CLIENT_ID, CENSYS_CLIENT_SECRET and CENSYS_ORG_ID: set all three, or no client id " +
+			"and secret")
+	}
+	return nil
 }
 
 // ParsePrefixes parses a comma-separated list of IP addresses and CIDR ranges ("10.0.0.0/8, 192.0.2.7"); an

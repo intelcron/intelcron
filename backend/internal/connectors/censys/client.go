@@ -18,6 +18,7 @@ import (
 	"time"
 
 	censyssdk "github.com/censys/censys-sdk-go"
+	"github.com/censys/censys-sdk-go/models/components"
 	"github.com/censys/censys-sdk-go/models/operations"
 	"github.com/censys/censys-sdk-go/models/sdkerrors"
 
@@ -30,14 +31,26 @@ import (
 // defaultBaseURL is the Censys Platform API; INTELCRON_CENSYS_URL overrides it.
 const defaultBaseURL = "https://api.platform.censys.io"
 
+// Where a service account's client id and secret are exchanged for an access token: Censys's own server, or
+// tokenPath on the override of the API address, so a test or stand-in server never gets real credentials sent on.
+const (
+	defaultTokenURL = "https://oauth2.censys.io/oauth2/token" //nolint:gosec // G101: an address, not a credential
+	tokenPath       = "/oauth2/token"                         //nolint:gosec // G101: a path, not a credential
+)
+
 // maxBodyBytes bounds one answer: a page of 100 hosts with all their services stays far below it.
 const maxBodyBytes = 64 << 20
 
-// Client calls Censys through its SDK. The Personal Access Token is sent as a Bearer token; OrganizationID is needed
-// for Starter and Enterprise accounts and empty for Free ones. Errors never include the token.
+// Client calls Censys through its SDK. A key is a service account's client id and secret (domain.KeySeparator between
+// them; the Organization key from CENSYS_CLIENT_ID and CENSYS_CLIENT_SECRET) or a Personal Access Token (a key entered
+// in the UI). The organization id is needed for service accounts and for tokens of Starter and Enterprise accounts, and
+// empty for Free ones. Errors never include the key.
+//
+// One SDK serves every call, as it keeps the service accounts' access tokens in memory and renews them; each call's
+// credentials and recorder travel in its context.
 type Client struct {
-	baseURL        string
-	httpClient     *http.Client
+	sdk            *censyssdk.SDK
+	tokenURL       string
 	organizationID string
 }
 
@@ -47,61 +60,138 @@ var (
 )
 
 // newClient returns a Client for baseURL (defaultBaseURL when empty) and the Censys organization (empty for a Free
-// account) that logs its calls to log at debug (nil: not).
+// account) that logs its calls to log at debug (nil: not). The SDK's own retries stay off (collection retries pages and
+// keeps the shared rate limit).
 func newClient(baseURL, organizationID string, log *slog.Logger) Client {
+	tokenURL := defaultTokenURL
 	if baseURL == "" {
 		baseURL = defaultBaseURL
+	} else {
+		baseURL = strings.TrimRight(baseURL, "/")
+		tokenURL = baseURL + tokenPath
 	}
-	return Client{
-		baseURL:        strings.TrimRight(baseURL, "/"),
-		httpClient:     httpx.NewClient(log, domain.Censys),
-		organizationID: organizationID,
-	}
-}
-
-// call returns an SDK client for one call with key, and the recorder that sees its HTTP answer: a new pair per call,
-// as keys differ per user. The SDK's own retries stay off (collection retries pages and keeps the shared rate limit).
-func (c Client) call(key string) (*censyssdk.SDK, *recorder) {
-	rec := &recorder{http: c.httpClient}
 	opts := []censyssdk.SDKOption{
-		censyssdk.WithServerURL(c.baseURL),
-		censyssdk.WithClient(rec),
-		censyssdk.WithSecurity(key),
+		censyssdk.WithServerURL(baseURL),
+		censyssdk.WithClient(recordingClient{http: httpx.NewClient(log, domain.Censys), tokenURL: tokenURL}),
+		censyssdk.WithSecuritySource(func(ctx context.Context) (components.Security, error) {
+			return recorderFrom(ctx).security, nil
+		}),
 	}
-	if c.organizationID != "" {
-		opts = append(opts, censyssdk.WithOrganizationID(c.organizationID))
+	if organizationID != "" {
+		opts = append(opts, censyssdk.WithOrganizationID(organizationID))
 	}
-	return censyssdk.New(opts...), rec
+	return Client{sdk: censyssdk.New(opts...), tokenURL: tokenURL, organizationID: organizationID}
 }
 
-// recorder is the SDK's HTTP client for one call: it keeps the answer's status, Retry-After and body (up to
-// maxBodyBytes), so Search can store the Results exactly as Censys sent them and errors can be told apart.
+// call returns the context for one SDK call with key, and the recorder that sees its HTTP answer.
+func (c Client) call(ctx context.Context, key string) (context.Context, *recorder) {
+	rec := &recorder{security: c.security(key)}
+	return context.WithValue(ctx, recorderKey{}, rec), rec
+}
+
+// security is key as the SDK's credentials: a service account when it has two parts, else a Personal Access Token.
+func (c Client) security(key string) components.Security {
+	if id, secret, ok := strings.Cut(key, domain.KeySeparator); ok {
+		return components.Security{ServiceAccount: &components.SchemeServiceAccount{
+			ClientID: id, ClientSecret: secret, TokenURL: c.tokenURL,
+		}}
+	}
+	return components.Security{PersonalAccessToken: censyssdk.Pointer(key)}
+}
+
+// recorder holds one call's credentials and keeps its answer's status, Retry-After and body (up to maxBodyBytes), so
+// Search can store the Results exactly as Censys sent them and errors can be told apart.
 //
 // A search page is therefore in memory about three times while it is handled: the recorded body, the SDK's own
 // decoding (discarded) and Search's. Accepted: the backend rules ask for the official SDK, and it is still one page.
 type recorder struct {
-	http       *http.Client
+	security   components.Security
 	status     int
 	retryAfter time.Duration
 	body       []byte
 }
 
+// recorderKey is the context key of a call's recorder.
+type recorderKey struct{}
+
+// recorderFrom returns the recorder of the call ctx belongs to; an empty one outside a call.
+func recorderFrom(ctx context.Context) *recorder {
+	if rec, ok := ctx.Value(recorderKey{}).(*recorder); ok {
+		return rec
+	}
+	return &recorder{}
+}
+
+// recordingClient is the SDK's HTTP client: it records each API answer in its call's recorder, and turns a refused
+// access token request into a tokenError.
+type recordingClient struct {
+	http     *http.Client
+	tokenURL string
+}
+
 // Do implements the SDK's HTTPClient.
-func (r *recorder) Do(req *http.Request) (*http.Response, error) {
-	resp, err := r.http.Do(req) //nolint:gosec // G704: the SDK builds req for the configured Censys base URL
+func (c recordingClient) Do(req *http.Request) (*http.Response, error) {
+	if req.URL.String() == c.tokenURL {
+		return c.requestToken(req)
+	}
+	rec := recorderFrom(req.Context())
+	resp, err := c.http.Do(req) //nolint:gosec // G704: the SDK builds req for the configured Censys base URL
 	if err != nil {
 		return nil, fmt.Errorf("send censys request: %w", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
-	r.status = resp.StatusCode
-	r.retryAfter = httpx.RetryAfter(resp.Header, "Retry-After")
+	rec.status = resp.StatusCode
+	rec.retryAfter = httpx.RetryAfter(resp.Header, "Retry-After")
 	body, err := httpx.ReadAll(resp.Body, maxBodyBytes)
 	if err != nil {
 		return nil, fmt.Errorf("read censys response: %w", err)
 	}
-	r.body = body
+	rec.body = body
 	resp.Body = io.NopCloser(bytes.NewReader(body))
 	return resp, nil
+}
+
+// requestToken sends a service account's access token request. The SDK shares one request between all calls waiting for
+// the same token, so it does not end with the call that happened to start it, only after httpx.KeyCheckTimeout.
+func (c recordingClient) requestToken(req *http.Request) (*http.Response, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(req.Context()), httpx.KeyCheckTimeout)
+	defer cancel()
+	resp, err := c.http.Do(req.WithContext(ctx)) //nolint:gosec // G704: tokenURL is Censys's, or from configuration
+	if err != nil {
+		return nil, fmt.Errorf("send censys token request: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, tokenError{status: resp.StatusCode, retryAfter: httpx.RetryAfter(resp.Header, "Retry-After")}
+	}
+	body, err := httpx.ReadAll(resp.Body, httpx.MaxKeyCheckBytes)
+	if err != nil {
+		return nil, fmt.Errorf("read censys token response: %w", err)
+	}
+	resp.Body = io.NopCloser(bytes.NewReader(body))
+	return resp, nil
+}
+
+// tokenError reports that Censys refused to give a service account an access token. The SDK wraps it, so every call
+// that waited for the token sees it.
+type tokenError struct {
+	status     int
+	retryAfter time.Duration
+}
+
+func (e tokenError) Error() string { return fmt.Sprintf("censys token request: HTTP %d", e.status) }
+
+// platformError is e as one of collection's platform errors: an unknown client id or a wrong secret (400 or 401,
+// RFC 6749) is a rejected key.
+func (e tokenError) platformError() error {
+	switch e.status {
+	case http.StatusBadRequest, http.StatusUnauthorized:
+		return domain.ErrKeyRejected
+	case http.StatusTooManyRequests:
+		return domain.PlatformThrottledError{RetryAfter: e.retryAfter}
+	}
+	return fmt.Errorf("%w: Censys answered HTTP %d to the service account's sign-in",
+		domain.ErrPlatformUnreachable, e.status)
 }
 
 // platformError turns what the SDK or the HTTP client returned into collection's platform errors, using the status
@@ -112,6 +202,10 @@ func platformError(ctx context.Context, err error, rec *recorder, what string) e
 		return context.Canceled
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		return domain.ErrPlatformTimeout
+	}
+	var refused tokenError
+	if errors.As(err, &refused) {
+		return refused.platformError()
 	}
 	if rec.status == 0 || rec.body == nil && rec.status < http.StatusBadRequest {
 		// No answer, or one that could not be read: a transport failure.
@@ -128,7 +222,7 @@ func platformError(ctx context.Context, err error, rec *recorder, what string) e
 	case status == http.StatusForbidden:
 		return fmt.Errorf(
 			"%w: Censys refused the %s (403: the key's plan may not include the API, or an organization id is "+
-				"needed: CENSYS_ORGANIZATION_ID)",
+				"needed: CENSYS_ORG_ID)",
 			domain.ErrPlatformUnreachable, what,
 		)
 	case status == http.StatusBadRequest || status == http.StatusUnprocessableEntity:
@@ -154,13 +248,13 @@ func problemDetail(err error) string {
 }
 
 // CheckKey implements query.KeyChecker with Censys's credit balance, which costs no credits: the Free user balance,
-// or the organization's when OrganizationID is set. The balance and reset date go in Balance and the detail; Quota
+// or the organization's when organizationID is set. The balance and reset date go in Balance and the detail; Quota
 // stays empty, as Censys sells credits instead of a limit per period.
 func (c Client) CheckKey(ctx context.Context, key string) (domain.KeyCheck, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.KeyCheckTimeout)
 	defer cancel()
-	sdk, rec := c.call(key)
-	balance, resets, err := c.credits(ctx, sdk)
+	ctx, rec := c.call(ctx, key)
+	balance, resets, err := c.credits(ctx)
 	if err != nil {
 		return keyCheckError(platformError(ctx, err, rec, "key check"), rec)
 	}
@@ -177,9 +271,9 @@ func (c Client) CheckKey(ctx context.Context, key string) (domain.KeyCheck, erro
 
 // credits reads the credit balance, and for a Free user its reset date: the organization's when organizationID is
 // set, else the user's.
-func (c Client) credits(ctx context.Context, sdk *censyssdk.SDK) (int64, *time.Time, error) {
+func (c Client) credits(ctx context.Context) (int64, *time.Time, error) {
 	if c.organizationID != "" {
-		res, err := sdk.AccountManagement.GetOrganizationCredits(
+		res, err := c.sdk.AccountManagement.GetOrganizationCredits(
 			ctx,
 			operations.V3AccountmanagementOrgCreditsRequest{OrganizationID: c.organizationID},
 		)
@@ -191,7 +285,7 @@ func (c Client) credits(ctx context.Context, sdk *censyssdk.SDK) (int64, *time.T
 		}
 		return 0, nil, errNoResult
 	}
-	res, err := sdk.AccountManagement.GetUserCredits(ctx)
+	res, err := c.sdk.AccountManagement.GetUserCredits(ctx)
 	if err != nil {
 		return 0, nil, err //nolint:wrapcheck // platformError classifies the SDK's error
 	}

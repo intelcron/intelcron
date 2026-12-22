@@ -176,8 +176,12 @@ func TestResolveAPIKey(t *testing.T) {
 	if k, err := resolve("ana"); err != nil || k.Key != "org-stored-key" || k.Use != query.UseStored {
 		t.Errorf("stored Organization key: %+v %v", k, err)
 	}
-	env["CENSYS_API_TOKEN"] = "org-env-key"
-	if k, _ := resolve("ana"); k.Key != "org-env-key" || k.Use != query.UseEnv {
+	env["CENSYS_CLIENT_ID"] = "client-id"
+	if k, _ := resolve("ana"); k.Use != query.UseStored {
+		t.Errorf("a client id without its secret is no key: %+v", k)
+	}
+	env["CENSYS_CLIENT_SECRET"] = " client-secret "
+	if k, _ := resolve("ana"); k.Key != "client-id:client-secret" || k.Use != query.UseEnv {
 		t.Errorf("environment variable wins over the stored key: %+v", k)
 	}
 	_ = command.SetPersonalAPIKey{

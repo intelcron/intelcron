@@ -6,7 +6,7 @@ toolchain go1.27.5
 
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.51.0
-	github.com/censys/censys-sdk-go v0.27.6
+	github.com/censys/censys-sdk-go v0.28.0
 	github.com/coreos/go-oidc/v3 v3.21.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0

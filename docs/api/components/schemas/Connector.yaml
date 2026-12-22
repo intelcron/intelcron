@@ -24,7 +24,7 @@ properties:
   organizationKey:
     type: object
     description: The Organization's API key, shown only as its source and last 4 characters (ADR-0010).
-    required: [source, envVar]
+    required: [source, envVars]
     properties:
       source:
         type: string
@@ -33,10 +33,13 @@ properties:
       last4:
         type: string
         description: The key's last 4 characters, when there is a key.
-      envVar:
-        type: string
-        description: The environment variable that may hold the key.
-        examples: [SHODAN_API_KEY]
+      envVars:
+        type: array
+        description: The environment variables that may hold the key; when more than one, all of them are needed.
+        items:
+          type: string
+        minItems: 1
+        examples: [[SHODAN_API_KEY], [CENSYS_CLIENT_ID, CENSYS_CLIENT_SECRET]]
   personalKey:
     type: object
     description: The signed-in user's own key, used for their Runs and Test searches instead of the Organization key.

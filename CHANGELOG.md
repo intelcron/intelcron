@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.9](https://github.com/intelcron/intelcron/compare/v0.1.8...v0.1.9) (2026-12-22)
+
+
+### Bug Fixes
+
+* asset matching improvements ([#44](https://github.com/intelcron/intelcron/issues/44)) ([eb8fbcc](https://github.com/intelcron/intelcron/commit/eb8fbcc2f57db6d21868ef325f3aba142063b088))
+* bump censys sdk and use service accounts ([#41](https://github.com/intelcron/intelcron/issues/41)) ([9630586](https://github.com/intelcron/intelcron/commit/963058618d94b33f145ff371b62c937416872db7))
+* limit censys fields ([#48](https://github.com/intelcron/intelcron/issues/48)) ([29e5a90](https://github.com/intelcron/intelcron/commit/29e5a906bb062609f08dfcf0ca4e45f3efafb287))
+
 ## [0.1.8](https://github.com/intelcron/intelcron/compare/v0.1.7...v0.1.8) (2026-12-21)
 
 

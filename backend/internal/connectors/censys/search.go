@@ -33,11 +33,13 @@ type searchAnswer struct {
 
 // Search implements command.Searcher: one page (up to pageSize Results) of POST /v3/global/search/query. The
 // cursor is Censys's page token (empty = the first page); Next is the answer's next_page_token, empty on the last
-// page. Each Result is one hit exactly as Censys sent it.
+// page. Each Result is one hit exactly as Censys sent it, which holds only searchFields.
 func (c Client) Search(ctx context.Context, key, q, cursor string) (domain.SearchPage, error) {
 	ctx, cancel := context.WithTimeout(ctx, httpx.SearchTimeout)
 	defer cancel()
-	body := components.SearchQueryInputBody{Query: q, PageSize: censyssdk.Pointer[int64](pageSize)}
+	body := components.SearchQueryInputBody{
+		Query: q, PageSize: censyssdk.Pointer[int64](pageSize), Fields: searchFields,
+	}
 	if cursor != "" {
 		body.PageToken = censyssdk.Pointer(cursor)
 	}

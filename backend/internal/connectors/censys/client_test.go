@@ -145,6 +145,9 @@ func TestSearch(t *testing.T) {
 	if got := fake.searches[0]; got["query"] != "host.services.port: 102" || got["page_size"] != float64(pageSize) {
 		t.Errorf("search body: %v", got)
 	}
+	if got, ok := fake.searches[0]["fields"].([]any); !ok || len(got) != len(searchFields) || got[0] != "host.ip" {
+		t.Errorf("a search asks for searchFields only: %v", fake.searches[0]["fields"])
+	}
 	// Results are stored as Censys sent them: each hit's own JSON.
 	var hit map[string]json.RawMessage
 	if err := json.Unmarshal(page.Results[0], &hit); err != nil || hit["host_v1"] == nil {

@@ -197,7 +197,7 @@ const WARNING_PCT = 80;
                     <span
                       >Set via
                       <code class="bg-muted rounded px-1 text-xs">{{
-                        c.organizationKey.envVar
+                        c.organizationKey.envVars.join(' + ')
                       }}</code>
                       · ••••{{ c.organizationKey.last4 }}</span
                     >
@@ -252,7 +252,7 @@ const WARNING_PCT = 80;
           </div>
           @if (canManage() && c.organizationKey.source === 'none' && !keyStorage()) {
             <p class="text-muted-foreground text-xs">
-              Set <code>{{ c.organizationKey.envVar }}</code> on the server, or set
+              Set <code>{{ c.organizationKey.envVars.join(' + ') }}</code> on the server, or set
               <code>INTELCRON_SECRET_KEY</code> to enter keys here.
             </p>
           }

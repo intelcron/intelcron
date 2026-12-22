@@ -1,6 +1,8 @@
 // Package domain holds the collection context's business types and rules (standard library only).
 package domain
 
+import "strings"
+
 // ConnectorID identifies a Connector (glossary: Connector).
 type ConnectorID string
 
@@ -38,8 +40,25 @@ type Connector struct {
 	// StatusURL is the platform's public status page; empty when it has none.
 	StatusURL string
 	QuotaUnit QuotaUnit
-	// EnvVar names the environment variable that may hold the Organization's API key (ADR-0010).
-	EnvVar string
+	// EnvVars names the environment variables that may hold the Organization's API key (ADR-0010): one, or for Censys
+	// a service account's client id and client secret, which only work together.
+	EnvVars []string
+}
+
+// KeySeparator joins the parts of an API key that comes from more than one environment variable.
+const KeySeparator = ":"
+
+// EnvKey is the Organization's API key from the environment, read with env (os.Getenv): the values of EnvVars joined
+// with KeySeparator, or empty when any of them is not set.
+func (c Connector) EnvKey(env func(name string) string) string {
+	parts := make([]string, len(c.EnvVars))
+	for i, name := range c.EnvVars {
+		parts[i] = strings.TrimSpace(env(name))
+		if parts[i] == "" {
+			return ""
+		}
+	}
+	return strings.Join(parts, KeySeparator)
 }
 
 // Catalog returns the Connectors IntelCron supports in the MVP (docs/PRODUCT.md, Scope), in display
@@ -53,7 +72,7 @@ func Catalog() []Connector {
 			Website:     "https://www.shodan.io/",
 			StatusURL:   "https://status.shodan.io/",
 			QuotaUnit:   QuotaUnit{Singular: "query credit", Plural: "query credits", Period: PerMonth},
-			EnvVar:      "SHODAN_API_KEY",
+			EnvVars:     []string{"SHODAN_API_KEY"},
 		},
 		{
 			ID:          Censys,
@@ -62,7 +81,7 @@ func Catalog() []Connector {
 			Website:     "https://censys.com/",
 			StatusURL:   "https://status.censys.com/",
 			QuotaUnit:   QuotaUnit{Singular: "query credit", Plural: "query credits", Period: PerMonth},
-			EnvVar:      "CENSYS_API_TOKEN",
+			EnvVars:     []string{"CENSYS_CLIENT_ID", "CENSYS_CLIENT_SECRET"},
 		},
 		{
 			ID:          URLScan,
@@ -71,7 +90,7 @@ func Catalog() []Connector {
 			Website:     "https://urlscan.io/",
 			StatusURL:   "https://status.urlscan.io/",
 			QuotaUnit:   QuotaUnit{Singular: "search", Plural: "searches", Period: PerDay},
-			EnvVar:      "URLSCAN_API_KEY",
+			EnvVars:     []string{"URLSCAN_API_KEY"},
 		},
 		{
 			ID:          VirusTotal,
@@ -79,7 +98,7 @@ func Catalog() []Connector {
 			Description: "Files, hashes, URLs and domains checked by many security engines.",
 			Website:     "https://www.virustotal.com/",
 			QuotaUnit:   QuotaUnit{Singular: "API request", Plural: "API requests", Period: PerDay},
-			EnvVar:      "VIRUSTOTAL_API_KEY",
+			EnvVars:     []string{"VIRUSTOTAL_API_KEY"},
 		},
 	}
 }

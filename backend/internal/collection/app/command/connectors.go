@@ -80,7 +80,7 @@ func (c SetOrgAPIKey) Handle(ctx context.Context, id domain.ConnectorID, apiKey 
 	if err != nil {
 		return err
 	}
-	if c.Env != nil && c.Env(conn.EnvVar) != "" {
+	if c.Env != nil && conn.EnvKey(c.Env) != "" {
 		return domain.ErrKeyFromEnv
 	}
 	return save(ctx, c.Store, c.Cipher, p.OrgID, id, "", p.UserID, apiKey)

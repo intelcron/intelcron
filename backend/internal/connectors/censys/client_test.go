@@ -9,6 +9,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -16,6 +18,12 @@ import (
 )
 
 const testKey = "censys-test-token-1234"
+
+// testAccount is a service account's client id and secret as one key; testAccessToken is what the fake gives for it.
+const (
+	testAccount     = "test-client:test-secret"
+	testAccessToken = "test-access-token"
+)
 
 // fixture reads a file from testdata.
 func fixture(t *testing.T, name string) string {
@@ -35,14 +43,25 @@ type fakeCensys struct {
 	body     string
 	header   map[string]string
 	searches []map[string]any
+	mu       sync.Mutex // guards orgIDs: TestServiceAccount calls concurrently
 	orgIDs   []string
+	// tokenStatus overrides the answer to access token requests, which tokenRequests counts.
+	tokenStatus   int
+	tokenRequests atomic.Int32
 }
 
 func (f *fakeCensys) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.Header.Get("Authorization") != "Bearer "+testKey || strings.Contains(r.URL.RawQuery, testKey) {
+	if r.URL.Path == tokenPath {
+		f.serveToken(w, r)
+		return
+	}
+	auth := r.Header.Get("Authorization")
+	if auth != "Bearer "+testKey && auth != "Bearer "+testAccessToken || strings.Contains(r.URL.RawQuery, testKey) {
 		f.t.Errorf("the token goes in the Authorization header only: %q %s", r.Header.Get("Authorization"), r.URL)
 	}
+	f.mu.Lock()
 	f.orgIDs = append(f.orgIDs, r.URL.Query().Get("organization_id"))
+	f.mu.Unlock()
 	for k, v := range f.header {
 		w.Header().Set(k, v)
 	}
@@ -85,12 +104,35 @@ func (f *fakeCensys) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// serveToken answers a service account's access token request (OAuth 2 client credentials).
+func (f *fakeCensys) serveToken(w http.ResponseWriter, r *http.Request) {
+	f.tokenRequests.Add(1)
+	if r.PostFormValue("grant_type") != "client_credentials" || r.PostFormValue("client_id") != "test-client" ||
+		r.PostFormValue("client_secret") != "test-secret" {
+		f.t.Errorf("token request: %v", r.PostForm)
+	}
+	if f.tokenStatus != 0 {
+		w.Header().Set("Retry-After", "7")
+		w.WriteHeader(f.tokenStatus)
+		_, _ = w.Write([]byte(`{"error":"invalid_client"}`))
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write([]byte(`{"access_token":"` + testAccessToken + `","token_type":"bearer","expires_in":3600}`))
+}
+
 func newFake(t *testing.T) (*fakeCensys, Client) {
+	t.Helper()
+	return newOrgFake(t, "")
+}
+
+// newOrgFake is newFake with a Censys organization id.
+func newOrgFake(t *testing.T, organizationID string) (*fakeCensys, Client) {
 	t.Helper()
 	fake := &fakeCensys{t: t}
 	srv := httptest.NewServer(fake)
 	t.Cleanup(srv.Close)
-	return fake, newClient(srv.URL, "", nil)
+	return fake, newClient(srv.URL, organizationID, nil)
 }
 
 func TestSearch(t *testing.T) {
@@ -139,8 +181,7 @@ func TestSearch(t *testing.T) {
 }
 
 func TestSearchWithOrganization(t *testing.T) {
-	fake, c := newFake(t)
-	c.organizationID = "org-1"
+	fake, c := newOrgFake(t, "org-1")
 	if _, err := c.Search(t.Context(), testKey, "host.services.port: 102", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +215,7 @@ func TestSearchErrors(t *testing.T) {
 	fake.header = nil
 	fake.status, fake.body = http.StatusForbidden, `{"type":"about:blank","title":"Forbidden","status":403}`
 	if err := search(); !errors.Is(err, domain.ErrPlatformUnreachable) ||
-		!strings.Contains(err.Error(), "CENSYS_ORGANIZATION_ID") {
+		!strings.Contains(err.Error(), "CENSYS_ORG_ID") {
 		t.Errorf("403: %v", err)
 	}
 	fake.status, fake.body = http.StatusBadGateway, "upstream down"
@@ -192,7 +233,7 @@ func TestSearchErrors(t *testing.T) {
 }
 
 func TestCheckKey(t *testing.T) {
-	fake, c := newFake(t)
+	_, c := newFake(t)
 	check, err := c.CheckKey(t.Context(), testKey)
 	if err != nil || !check.Valid || check.Quota != nil || check.Detail != "87 credits left, resets Dec 31." {
 		t.Errorf("Free account: %+v %v", check, err)
@@ -200,7 +241,7 @@ func TestCheckKey(t *testing.T) {
 	if b := check.Balance; b == nil || b.Left != 87 || b.ResetsAt == nil || b.ResetsAt.Month() != time.December {
 		t.Errorf("Free account balance: %+v", b)
 	}
-	c.organizationID = "org-1"
+	fake, c := newOrgFake(t, "org-1")
 	check, err = c.CheckKey(t.Context(), testKey)
 	if err != nil || !check.Valid || check.Detail != "12,500 credits left." {
 		t.Errorf("organization: %+v %v", check, err)
@@ -233,5 +274,79 @@ func TestUnreadableAnswers(t *testing.T) {
 	if check.Valid || !errors.Is(err, domain.ErrPlatformUnreachable) ||
 		!strings.Contains(err.Error(), "unexpected answer") {
 		t.Errorf("credits without a result: %+v %v", check, err)
+	}
+}
+
+// A service account signs in once: its access token is shared by concurrent calls and kept for the next ones.
+func TestServiceAccount(t *testing.T) {
+	fake, c := newOrgFake(t, "org-1")
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			if check, err := c.CheckKey(t.Context(), testAccount); err != nil || !check.Valid {
+				t.Errorf("key check: %+v %v", check, err)
+			}
+		})
+	}
+	wg.Wait()
+	page, err := c.Search(t.Context(), testAccount, "host.services.port: 102", "")
+	if err != nil || len(page.Results) != 3 {
+		t.Errorf("search: %+v %v", page, err)
+	}
+	if n := fake.tokenRequests.Load(); n != 1 {
+		t.Errorf("%d token requests, want 1", n)
+	}
+	// A Personal Access Token on the same client does not use the service account.
+	if _, err := c.Search(t.Context(), testKey, "nothing", ""); err != nil || fake.tokenRequests.Load() != 1 {
+		t.Errorf("Personal Access Token: %v (%d token requests)", err, fake.tokenRequests.Load())
+	}
+	// A 401 drops the access token: the next call signs in again.
+	fake.status, fake.body = http.StatusUnauthorized, fixture(t, "error_401.json")
+	if _, err := c.Search(t.Context(), testAccount, "x", ""); !errors.Is(err, domain.ErrKeyRejected) {
+		t.Errorf("401: %v", err)
+	}
+	fake.status = 0
+	if _, err := c.Search(t.Context(), testAccount, "nothing", ""); err != nil || fake.tokenRequests.Load() != 2 {
+		t.Errorf("after a 401: %v (%d token requests)", err, fake.tokenRequests.Load())
+	}
+}
+
+func TestServiceAccountRefused(t *testing.T) {
+	fake, c := newOrgFake(t, "org-1")
+	for _, status := range []int{http.StatusBadRequest, http.StatusUnauthorized} {
+		fake.tokenStatus = status
+		check, err := c.CheckKey(t.Context(), testAccount)
+		if err != nil || check.Valid || check.Detail != "Censys rejected this API key." {
+			t.Errorf("token request %d: %+v %v", status, check, err)
+		}
+	}
+	fake.tokenStatus = http.StatusTooManyRequests
+	_, err := c.Search(t.Context(), testAccount, "x", "")
+	var throttled domain.PlatformThrottledError
+	if !errors.As(err, &throttled) || throttled.RetryAfter != 7*time.Second {
+		t.Errorf("token request 429: %v", err)
+	}
+	fake.tokenStatus = http.StatusBadGateway
+	_, err = c.Search(t.Context(), testAccount, "x", "")
+	if !errors.Is(err, domain.ErrPlatformUnreachable) || !strings.Contains(err.Error(), "502") ||
+		strings.Contains(err.Error(), "test-secret") {
+		t.Errorf("token request 502: %v", err)
+	}
+	if len(fake.orgIDs) != 0 {
+		t.Errorf("no API call without an access token: %d", len(fake.orgIDs))
+	}
+}
+
+// Real credentials only go to Censys: with an overridden API address, access tokens come from there too.
+func TestTokenURL(t *testing.T) {
+	if c := newClient("", "", nil); c.tokenURL != "https://oauth2.censys.io/oauth2/token" {
+		t.Errorf("default: %s", c.tokenURL)
+	}
+	if c := newClient(
+		"http://stand-in:8090/censys/",
+		"",
+		nil,
+	); c.tokenURL != "http://stand-in:8090/censys/oauth2/token" {
+		t.Errorf("override: %s", c.tokenURL)
 	}
 }

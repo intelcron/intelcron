@@ -14,10 +14,10 @@ type ConnectorFixture = Connector;
 
 const base = (
   id: Connector['id'],
-  envVar: string,
+  ...envVars: string[]
 ): Pick<Connector, 'enabled' | 'organizationKey' | 'personalKey' | 'queries' | 'lastUsedAt'> => ({
   enabled: true,
-  organizationKey: { source: 'none', envVar },
+  organizationKey: { source: 'none', envVars },
   personalKey: { set: false },
   queries: { total: 0, active: 0 },
   lastUsedAt: null,
@@ -35,7 +35,7 @@ const CATALOG: { items: ConnectorFixture[]; keyStorage: boolean } = {
       statusUrl: 'https://status.shodan.io/',
       quotaUnit: { singular: 'query credit', plural: 'query credits', period: 'month' },
       ...base('shodan', 'SHODAN_API_KEY'),
-      organizationKey: { source: 'env', envVar: 'SHODAN_API_KEY', last4: '1234' },
+      organizationKey: { source: 'env', envVars: ['SHODAN_API_KEY'], last4: '1234' },
       queries: { total: 3, active: 2 },
       lastUsedAt: new Date(Date.now() - 5 * 60_000).toISOString(),
     },
@@ -46,8 +46,12 @@ const CATALOG: { items: ConnectorFixture[]; keyStorage: boolean } = {
       website: 'https://censys.com/',
       statusUrl: 'https://status.censys.com/',
       quotaUnit: { singular: 'query credit', plural: 'query credits', period: 'month' },
-      ...base('censys', 'CENSYS_API_TOKEN'),
-      organizationKey: { source: 'stored', envVar: 'CENSYS_API_TOKEN', last4: 'ABCD' },
+      ...base('censys', 'CENSYS_CLIENT_ID', 'CENSYS_CLIENT_SECRET'),
+      organizationKey: {
+        source: 'stored',
+        envVars: ['CENSYS_CLIENT_ID', 'CENSYS_CLIENT_SECRET'],
+        last4: 'ABCD',
+      },
     },
     {
       id: 'urlscan',
@@ -328,7 +332,7 @@ describe('Connectors page', () => {
     put = await nextRequest('/api/v1/connectors/urlscan/api-key');
     put.flush({
       ...connector('urlscan'),
-      organizationKey: { source: 'stored', envVar: 'URLSCAN_API_KEY', last4: 'WXYZ' },
+      organizationKey: { source: 'stored', envVars: ['URLSCAN_API_KEY'], last4: 'WXYZ' },
     });
     await settle();
     expect(card('urlscan').textContent).toContain('Set · ••••WXYZ');
@@ -353,7 +357,7 @@ describe('Connectors page', () => {
     expect(del.request.method).toBe('DELETE');
     del.flush({
       ...connector('censys'),
-      organizationKey: { source: 'none', envVar: 'CENSYS_API_TOKEN' },
+      organizationKey: { source: 'none', envVars: ['CENSYS_CLIENT_ID', 'CENSYS_CLIENT_SECRET'] },
     });
     await settle();
     expect(card('Censys').textContent).toContain('No API key');

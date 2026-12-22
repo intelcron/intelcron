@@ -76,14 +76,14 @@ func TestListConnectorsMapsCatalogAndState(t *testing.T) {
 	}
 	for _, c := range list.Items {
 		if !c.ID.Valid() || !c.QuotaUnit.Period.Valid() || !c.OrganizationKey.Source.Valid() ||
-			c.OrganizationKey.EnvVar == "" {
+			len(c.OrganizationKey.EnvVars) == 0 {
 			t.Errorf("%s: id, period or key source not in the API enum, or no env var", c.ID)
 		}
 	}
 	shodan, censys, urlscan, vt := list.Items[0], list.Items[1], list.Items[2], list.Items[3]
 	if shodan.OrganizationKey.Source != gen.ConnectorOrganizationKeySourceEnv ||
 		*shodan.OrganizationKey.Last4 != "1234" ||
-		shodan.OrganizationKey.EnvVar != "SHODAN_API_KEY" ||
+		shodan.OrganizationKey.EnvVars[0] != "SHODAN_API_KEY" ||
 		shodan.StatusURL == nil {
 		t.Errorf("shodan = %+v", shodan)
 	}

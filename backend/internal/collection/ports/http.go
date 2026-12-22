@@ -216,7 +216,7 @@ func toAPI(c query.ConnectorState) gen.Connector {
 		out.StatusURL = &status
 	}
 	out.OrganizationKey.Source = gen.ConnectorOrganizationKeySource(c.OrgKey)
-	out.OrganizationKey.EnvVar = c.EnvVar
+	out.OrganizationKey.EnvVars = c.EnvVars
 	if c.OrgKeyLast4 != "" {
 		last4 := c.OrgKeyLast4
 		out.OrganizationKey.Last4 = &last4

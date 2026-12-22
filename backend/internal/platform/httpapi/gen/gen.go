@@ -1355,10 +1355,10 @@ type Connector struct {
 
 	// OrganizationKey The Organization's API key, shown only as its source and last 4 characters (ADR-0010).
 	OrganizationKey struct {
-		// EnvVar The environment variable that may hold the key.
+		// EnvVars The environment variables that may hold the key; when more than one, all of them are needed.
 		//
-		// Examples: SHODAN_API_KEY
-		EnvVar string `json:"envVar"`
+		// Examples: ["SHODAN_API_KEY"], ["CENSYS_CLIENT_ID","CENSYS_CLIENT_SECRET"]
+		EnvVars []string `json:"envVars"`
 
 		// Last4 The key's last 4 characters, when there is a key.
 		Last4 *string `json:"last4,omitempty"`

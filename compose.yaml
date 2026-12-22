@@ -70,8 +70,10 @@ services:
       INTELCRON_SECRET_KEY: ${INTELCRON_SECRET_KEY:-}
       # Organization API keys per Connector (optional; read-only in the UI when set).
       SHODAN_API_KEY: ${SHODAN_API_KEY:-}
-      CENSYS_API_TOKEN: ${CENSYS_API_TOKEN:-}
-      CENSYS_ORGANIZATION_ID: ${CENSYS_ORGANIZATION_ID:-}
+      # Censys: a service account (its client id and secret) and the id of its Censys organization, all three together.
+      CENSYS_ORG_ID: ${CENSYS_ORG_ID:-}
+      CENSYS_CLIENT_ID: ${CENSYS_CLIENT_ID:-}
+      CENSYS_CLIENT_SECRET: ${CENSYS_CLIENT_SECRET:-}
       URLSCAN_API_KEY: ${URLSCAN_API_KEY:-}
       VIRUSTOTAL_API_KEY: ${VIRUSTOTAL_API_KEY:-}
       # Sending Alerts (ADR-0014). Email: your mail server (optional; without it email Channels cannot send).
